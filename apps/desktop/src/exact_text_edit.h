@@ -17,6 +17,9 @@ public:
     void clearExact();
     bool setExactUtf8(QByteArrayView bytes, bool preserveLineEndings = false);
 
+public slots:
+    void paste();
+
 signals:
     void exactTextChanged();
     void inputRejected(int reason);
