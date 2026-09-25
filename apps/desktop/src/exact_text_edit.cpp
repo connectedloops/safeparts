@@ -183,12 +183,8 @@ void ExactTextEdit::inputMethodEvent(QInputMethodEvent *event) {
     event->accept();
 }
 
-void ExactTextEdit::insertFromMimeData(const QMimeData *source) {
-    if (source == nullptr || !source->hasText()) {
-        emit inputRejected(static_cast<int>(ClipboardRead::Status::InvalidUtf8));
-        return;
-    }
-    insertExact(source->text());
+void ExactTextEdit::insertFromMimeData(const QMimeData *) {
+    pasteFromClipboard();
 }
 
 void ExactTextEdit::contextMenuEvent(QContextMenuEvent *event) {
@@ -217,7 +213,13 @@ void ExactTextEdit::contextMenuEvent(QContextMenuEvent *event) {
     event->accept();
 }
 
+void ExactTextEdit::paste() {
+    pasteFromClipboard();
+}
+
 void ExactTextEdit::pasteFromClipboard() {
+    if (isReadOnly() || !isEnabled())
+        return;
     const ClipboardRead paste = readClipboardUtf8(kMaximumPasteBytes);
     if (paste.status != ClipboardRead::Status::Ok) {
         emit inputRejected(static_cast<int>(paste.status));

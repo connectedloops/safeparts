@@ -119,6 +119,17 @@ if(BUILD_TESTING)
     -Wno-c++20-attribute-extensions -Wno-variadic-macro-arguments-omitted)
   add_test(NAME desktop-file-io COMMAND desktop-file-io)
 
+  add_executable(desktop-paste-admission
+    tests/exact_text_edit_paste.cpp
+    src/exact_text_edit.cpp
+  )
+  set_target_properties(desktop-paste-admission PROPERTIES NO_SYSTEM_FROM_IMPORTED ON)
+  target_include_directories(desktop-paste-admission PRIVATE src)
+  target_link_libraries(desktop-paste-admission PRIVATE Qt6::Widgets Qt6::Test)
+  target_compile_options(desktop-paste-admission PRIVATE -Wall -Wextra -Wpedantic -Werror)
+  add_test(NAME desktop-paste-admission COMMAND desktop-paste-admission)
+  set_tests_properties(desktop-paste-admission PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
   add_executable(desktop-actions tests/desktop_actions.cpp)
   set_target_properties(desktop-actions PROPERTIES NO_SYSTEM_FROM_IMPORTED ON)
   target_link_libraries(desktop-actions PRIVATE desktop-ui Qt6::Test)
