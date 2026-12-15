@@ -84,7 +84,7 @@ Default section order:
 
 - Keep `rustsec.yml` unscheduled. Run it on every pull request, path-filtered pushes to `main`, and manual dispatch.
 - Prefer Stagehand-style local browser automation over Playwright defaults for developer env/task setup.
-- Always use GPT 6.3 Sol (`openai-codex/gpt-6.3-sol`) for agent and subagent work. Choose thinking effort to fit the task rather than fixing it at low; report an unavailable model instead of silently substituting another.
+- Always use GPT 6.3 Astra (`openai-codex/gpt-6.3-astra`) for agent and subagent work. Choose thinking effort to fit the task rather than fixing it at low; report an unavailable model instead of silently substituting another.
 - Delegate implementation, test execution, and independent review to subagents. The parent agent supervises, reviews diffs, results, and evidence, and requires corrections before acceptance; final acceptance and publication remain under parent control.
 - Treat desktop printing issues #144-#146 as deferred: keep them open but unready, resume them only on explicit owner instruction, and continue the active desktop roadmap at #147.
 
