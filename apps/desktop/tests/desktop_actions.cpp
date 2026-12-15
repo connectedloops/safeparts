@@ -536,9 +536,9 @@ private slots:
         DesktopWindow window;
         window.show();
         chooseRecover(window);
-        const QStringList shares = fixtureText(QStringLiteral(
-            "crates/safeparts_core/tests/fixtures/protected_surface_interoperability/desktop/base64url.txt"))
-                                       .split(u'\n', Qt::SkipEmptyParts);
+        const QString path = QStringLiteral(
+            "crates/safeparts_core/tests/fixtures/protected_surface_interoperability/desktop/base64url.txt");
+        const QStringList shares = fixtureText(path).split(u'\n', Qt::SkipEmptyParts);
         QVERIFY(shares.size() >= 2);
         QTRY_VERIFY(required<QPushButton>(&window, "addRecoveryShareButton")->isEnabled());
         QVERIFY(required<ExactTextEdit>(&window, "recoveryShare1")->setExactUtf8(shares.at(0).toUtf8()));
@@ -548,7 +548,15 @@ private slots:
         QVERIFY(passphrase->setExactUtf8("synthetic"));
         QTRY_VERIFY(required<QPushButton>(&window, "recoverButton")->isEnabled());
 
+        // Leave a worker reply outstanding and a newer edit queued at reset.
+        const QString file = QStringLiteral(SAFEPARTS_REPO_ROOT "/") + path;
+        window.setFileServicesForTests(std::make_shared<FileIo>(), {},
+                                       [&] { return QStringList{file}; }, {});
         QSignalSpy inspections(&window, &DesktopWindow::requestReplaceRecovery);
+        required<QPushButton>(&window, "loadRecoveryFilesButton")->click();
+        QCOMPARE(inspections.size(), 1);
+        inspections.clear();
+        QVERIFY(passphrase->setExactUtf8("replacement"));
         required<QAction>(&window, qPrintable(action))->trigger();
         QVERIFY(passphrase->exactUtf8().isEmpty());
         const bool split = action == QStringLiteral("splitModeAction");
@@ -569,6 +577,63 @@ private slots:
     void malformed_and_mixed_inputs_block_without_filtering();
     void maximum_valid_workload_remains_bounded_and_resettable();
     void web_terms_icons_and_selector_keyboard_match();
+    void discreteRecoveryEditsSkipTypingDelay() {
+        DesktopWindow window;
+        window.show();
+        chooseRecover(window);
+        QTRY_VERIFY(required<QPushButton>(&window, "addRecoveryShareButton")->isEnabled());
+        auto *timer = required<QTimer>(&window, "recoverySyncTimer");
+        const QStringList shares = fixtureText(QStringLiteral(
+            "crates/safeparts_core/tests/fixtures/surface_interoperability/cli/base64url.txt"))
+                                       .split(u'\n', Qt::SkipEmptyParts);
+        QVERIFY(shares.size() >= 2);
+        auto *first = required<ExactTextEdit>(&window, "recoveryShare1");
+        auto *second = required<ExactTextEdit>(&window, "recoveryShare2");
+        auto *combine = required<QPushButton>(&window, "recoverButton");
+        QSignalSpy inspections(&window, &DesktopWindow::requestReplaceRecovery);
+        replaceExact(first, shares.at(0));
+        replaceExact(second, shares.at(1));
+        QVERIFY(timer->isActive());
+        QCOMPARE(timer->interval(), 0);
+        QVERIFY(inspections.isEmpty());
+        QTRY_VERIFY(combine->isEnabled());
+        QCOMPARE(inspections.size(), 1);
+
+        QTest::keyClick(second, Qt::Key_X);
+        QVERIFY(!combine->isEnabled());
+        QVERIFY(timer->isActive() && timer->interval() > 0);
+        QInputMethodEvent ime;
+        ime.setCommitString({}, -1, 1);
+        QApplication::sendEvent(second, &ime);
+        QVERIFY(timer->isActive() && timer->interval() > 0);
+        required<QComboBox>(&window, "recoveryEncoding")->setCurrentIndex(1);
+        QCOMPARE(timer->interval(), 0);
+        QTRY_VERIFY(combine->isEnabled());
+        QCOMPARE(inspections.size(), 2);
+    }
+
+    void recoveryLoadsWaitForOutstandingInspection() {
+        DesktopWindow window;
+        window.show();
+        chooseRecover(window);
+        QTRY_VERIFY(required<QPushButton>(&window, "addRecoveryShareButton")->isEnabled());
+        const QString path = QStringLiteral(SAFEPARTS_REPO_ROOT
+            "/crates/safeparts_core/tests/fixtures/surface_interoperability/cli/base64url.txt");
+        window.setFileServicesForTests(std::make_shared<FileIo>(), {},
+                                       [&] { return QStringList{path}; }, {});
+        QList<qsizetype> batches;
+        connect(&window, &DesktopWindow::requestReplaceRecovery, &window,
+                [&](quint64, const QList<SecureByteBuffer> &inputs) { batches.append(inputs.size()); });
+        auto *load = required<QPushButton>(&window, "loadRecoveryFilesButton");
+        load->click();
+        load->click();
+        load->click();
+        QCOMPARE(batches, QList<qsizetype>{1});
+        QTRY_COMPARE(batches, (QList<qsizetype>{1, 3}));
+        QTRY_VERIFY(required<QPushButton>(&window, "addRecoveryShareButton")->isEnabled());
+        QVERIFY(!required<QPushButton>(&window, "recoverButton")->isEnabled());
+    }
+
     void recovery_fields_add_remove_renumber_and_invalidate();
     void recovery_worker_replaces_the_complete_visible_set_transactionally();
     void all_share_formats_round_trip_with_auto_and_manual_selection();
