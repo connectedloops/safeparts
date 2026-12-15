@@ -526,6 +526,46 @@ private slots:
     void masked_passphrase_admission_and_disclosure_are_bounded();
     void protected_create_and_recovery_require_exact_confirmed_passphrase();
     void passphrase_edits_invalidate_outputs_and_lifecycle_clears_controls();
+    void protectedCombineResetDoesNotRestartInspection_data() {
+        QTest::addColumn<QString>("action");
+        QTest::newRow("split") << QStringLiteral("splitModeAction");
+        QTest::newRow("start-over") << QStringLiteral("startOverAction");
+        QTest::newRow("close") << QStringLiteral("closeAction");
+    }
+
+    void protectedCombineResetDoesNotRestartInspection() {
+        QFETCH(QString, action);
+        DesktopWindow window;
+        window.show();
+        chooseRecover(window);
+        const QStringList shares = fixtureText(QStringLiteral(
+            "crates/safeparts_core/tests/fixtures/protected_surface_interoperability/desktop/base64url.txt"))
+                                       .split(u'\n', Qt::SkipEmptyParts);
+        QVERIFY(shares.size() >= 2);
+        QTRY_VERIFY(required<QPushButton>(&window, "addRecoveryShareButton")->isEnabled());
+        QVERIFY(required<ExactTextEdit>(&window, "recoveryShare1")->setExactUtf8(shares.at(0).toUtf8()));
+        QVERIFY(required<ExactTextEdit>(&window, "recoveryShare2")->setExactUtf8(shares.at(1).toUtf8()));
+        auto *passphrase = required<ExactTextEdit>(&window, "recoveryPassphrase");
+        QTRY_VERIFY(passphrase->isVisible());
+        QVERIFY(passphrase->setExactUtf8("synthetic"));
+        QTRY_VERIFY(required<QPushButton>(&window, "recoverButton")->isEnabled());
+
+        QSignalSpy inspections(&window, &DesktopWindow::requestReplaceRecovery);
+        required<QAction>(&window, qPrintable(action))->trigger();
+        QVERIFY(passphrase->exactUtf8().isEmpty());
+        const bool split = action == QStringLiteral("splitModeAction");
+        if (split) {
+            QTRY_VERIFY(required<QPushButton>(&window, "createButton")->isEnabled());
+            QVERIFY(required<ExactTextEdit>(&window, "secretInput")->setExactUtf8("next operation"));
+            required<QPushButton>(&window, "createButton")->click();
+        }
+        // Observe two recovery debounce intervals, including while the next Split runs.
+        QVERIFY(!inspections.wait(500));
+        QVERIFY(inspections.isEmpty());
+        if (split)
+            QTRY_VERIFY(required<QWidget>(&window, "createdShares")->isVisible());
+    }
+
     void in_flight_passphrase_edits_reject_stale_protected_results();
     void duplicate_blocks_and_correctable_input_is_preserved();
     void malformed_and_mixed_inputs_block_without_filtering();

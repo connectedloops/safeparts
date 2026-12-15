@@ -1429,8 +1429,10 @@ void DesktopWindow::clearVisibleState() {
     if (recoveryCount_ != nullptr)
         recoveryCount_->setText(QStringLiteral("0 of 2 Recovery shares entered"));
     recoveryProtected_ = false;
-    if (recoveryPassphrase_ != nullptr)
+    if (recoveryPassphrase_ != nullptr) {
+        const QSignalBlocker blocker(recoveryPassphrase_);
         recoveryPassphrase_->clearExact();
+    }
     if (recoveryPassphrasePanel_ != nullptr)
         recoveryPassphrasePanel_->hide();
     if (recoveryStatus_ != nullptr)
