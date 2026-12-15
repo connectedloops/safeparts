@@ -1521,7 +1521,12 @@ void DesktopActions::recovery_fields_add_remove_renumber_and_invalidate() {
     auto *firstEditor = required<ExactTextEdit>(&window, "recoveryShare1");
     firstEditor->moveCursor(QTextCursor::End);
     firstEditor->setFocus();
-    QTest::keyClicks(firstEditor, QStringLiteral(" abandon"));
+    QTest::keyClick(firstEditor, Qt::Key_Space);
+    auto *recovered = required<QPlainTextEdit>(&window, "recoveredText");
+    QVERIFY(recovered->document()->isEmpty());
+    QSignalSpy changes(recovered->document(), &QTextDocument::contentsChange);
+    QTest::keyClicks(firstEditor, QStringLiteral("abandon"));
+    QVERIFY(changes.isEmpty());
     QVERIFY(!required<QWidget>(&window, "recoveryResult")->isVisible());
     QVERIFY(!required<QPushButton>(&window, "recoverButton")->isEnabled());
     QTRY_VERIFY_WITH_TIMEOUT(required<QLabel>(&window, "recoveryStatus")
@@ -2050,6 +2055,10 @@ void DesktopActions::generated_shares_show_authoritative_text_and_clear_stale_pr
     QTest::keyClicks(secret, QStringLiteral("!"));
     QTRY_VERIFY_WITH_TIMEOUT(!required<QWidget>(&window, "createdShares")->isVisible(), 10'000);
     QTest::qWait(500);
+    auto *cleared = required<QPlainTextEdit>(&window, "generatedShare1");
+    QSignalSpy changes(cleared->document(), &QTextDocument::contentsChange);
+    QTest::keyClicks(secret, QStringLiteral("next"));
+    QVERIFY(changes.isEmpty());
     for (QPlainTextEdit *share : window.findChildren<QPlainTextEdit *>(QRegularExpression(
              QStringLiteral("generatedShare\\d+"))))
         QVERIFY(share->toPlainText().isEmpty());
