@@ -58,6 +58,8 @@ class CiTriggerPolicyTests(unittest.TestCase):
         text = self.workflow_text("rustsec.yml")
 
         self.assertIn("  pull_request:\n  push:\n    branches: [main]\n", text)
+        self.assertIn("  workflow_dispatch:\n", text)
+        self.assertNotIn("  schedule:", text)
 
     def test_rust_ci_owns_lightweight_workflow_validation(self) -> None:
         text = self.workflow_text("rust-ci.yml")
