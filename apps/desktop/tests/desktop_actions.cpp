@@ -400,27 +400,25 @@ private slots:
         }
         QVERIFY(help && about);
         QCOMPARE(help->menuRole(), QAction::NoRole);
-        QTimer::singleShot(0, &window, [&] {
-            auto *dialog = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
-            QVERIFY(dialog);
-            QVERIFY(dialog->text().contains(QStringLiteral("threshold of 2")));
-            QVERIFY(dialog->text().contains(QStringLiteral("forensic erasure")));
-            dialog->accept();
-        });
+        QString dialogText;
+        const auto dismissDialog = [&] {
+            for (QWidget *widget : QApplication::topLevelWidgets()) {
+                auto *dialog = qobject_cast<QDialog *>(widget);
+                if (!dialog || !dialog->isVisible())
+                    continue;
+                if (auto *message = qobject_cast<QMessageBox *>(dialog))
+                    dialogText = message->text();
+                dialog->accept();
+            }
+        };
+        QTimer::singleShot(0, &window, dismissDialog);
         help->trigger();
-        bool aboutHandled = false;
-        QTimer::singleShot(0, &window, [&] {
-            QMessageBox *dialog = nullptr;
-            for (QWidget *widget : QApplication::topLevelWidgets())
-                if (auto *message = qobject_cast<QMessageBox *>(widget); message && message->isVisible())
-                    dialog = message;
-            QVERIFY(dialog);
-            QVERIFY(dialog->text().contains(QStringLiteral("Experimental")));
-            dialog->accept();
-            aboutHandled = true;
-        });
+        QVERIFY(dialogText.contains(QStringLiteral("threshold of 2")));
+        QVERIFY(dialogText.contains(QStringLiteral("forensic erasure")));
+        dialogText.clear();
+        QTimer::singleShot(0, &window, dismissDialog);
         about->trigger();
-        QTRY_VERIFY(aboutHandled);
+        QTRY_VERIFY(dialogText.contains(QStringLiteral("Experimental")));
     }
     void productPolishLayoutAndMenus() {
         DesktopWindow window;
