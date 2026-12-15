@@ -782,7 +782,8 @@ private slots:
             const auto compact = editor->size();
             const auto buttonSize = action->size();
             const auto text = editor->toPlainText();
-            auto *focus = window.focusWidget();
+            editor->setFocus();
+            QCOMPARE(window.focusWidget(), editor);
             recordResize(window, editor);
             window.resize(1200, 850);
             QTRY_COMPARE(bar->maximum(), 0);
@@ -793,16 +794,18 @@ private slots:
                 QVERIFY(editor->height() - compact.height() >= (850 - 480) / 2);
             QVERIFY(fullyVisible(editor) && fullyVisible(action));
             QCOMPARE(action->size(), buttonSize);
-            QCOMPARE(window.focusWidget(), focus);
+            QCOMPARE(window.focusWidget(), editor);
             window.resize(620, 480);
             QTRY_COMPARE(editor->size(), compact);
-            if (editor->isReadOnly())
+            QCOMPARE(window.focusWidget(), editor);
+            if (editor->isReadOnly()) {
+                // Check that scrolling can reach the result action, not that shrinking reveals it.
                 page->ensureWidgetVisible(action);
-            else
+            } else {
                 QTRY_COMPARE(bar->maximum(), 0);
+            }
             QVERIFY(fullyVisible(action));
             QVERIFY(editor->toPlainText() == text);
-            QCOMPARE(window.focusWidget(), focus);
         };
         auto *secret = required<ExactTextEdit>(&window, "secretInput");
         const QByteArray example("Example: garden journals, volume 3\nSpring planting notes");
