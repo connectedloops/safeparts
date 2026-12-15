@@ -61,16 +61,19 @@ private slots:
         ExactTextEdit editor(nullptr, 32, false, false);
         editor.show();
         setClipboard("menu");
-        QTimer::singleShot(0, [&] {
-            auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
-            QVERIFY(menu != nullptr);
-            QAction *paste = menu->findChild<QAction *>(QStringLiteral("exactPasteAction"));
-            QVERIFY(paste != nullptr);
-            paste->trigger();
-            menu->close();
+        bool triggered = false;
+        QTimer::singleShot(0, &editor, [&] {
+            if (auto *menu = editor.findChild<QMenu *>()) {
+                if (auto *paste = menu->findChild<QAction *>(QStringLiteral("exactPasteAction"))) {
+                    paste->trigger();
+                    triggered = true;
+                }
+                menu->close();
+            }
         });
         QContextMenuEvent event(QContextMenuEvent::Keyboard, QPoint(1, 1), editor.mapToGlobal(QPoint(1, 1)));
         QApplication::sendEvent(&editor, &event);
+        QVERIFY(triggered);
         QCOMPARE(editor.exactUtf8(), QByteArray("menu"));
         QCOMPARE(clipboardReads, 1);
     }
