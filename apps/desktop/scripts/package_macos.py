@@ -484,7 +484,7 @@ def main() -> int:
                           "offline_clean_host": "untested", "gatekeeper_notarization": "untested; bundle is ad-hoc signed",
                           "minimum_macos": "untested; configured value is not a supported floor",
                           "printing": "deferred and not passed",
-                          "clipboard_pre_materialization": "blocked by complete AppKit NSData acquisition"}}
+                          "clipboard_pre_materialization": "owner-accepted initial complete AppKit NSData acquisition exception; no pre-acquisition cap"}}
     manifest["files"] = tree_hashes(app)
     manifest_path = output_dir / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
