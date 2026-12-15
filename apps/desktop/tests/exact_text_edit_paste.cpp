@@ -112,7 +112,11 @@ private slots:
         passphrase.paste();
         QCOMPARE(passphrase.exactUtf8(), QByteArray("a\r\nb"));
 
-        ExactTextEdit recovery(nullptr, 16 * 1'048'576, false, false);
+        ExactTextEdit recovery(nullptr, 16 * 1'048'576);
+        setClipboard("one\r\ntwo\rthree");
+        recovery.paste();
+        QCOMPARE(recovery.exactUtf8(), QByteArray("one\ntwo\nthree"));
+        recovery.selectAll();
         setClipboard(QByteArray(16 * 1'048'576, 'r'));
         recovery.paste();
         QCOMPARE(recovery.exactUtf8Size(), qsizetype(16 * 1'048'576));
