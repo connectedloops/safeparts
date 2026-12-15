@@ -2,8 +2,6 @@
 
 #import <AppKit/AppKit.h>
 
-#include <QStringDecoder>
-
 ClipboardRead readClipboardUtf8(qsizetype maximumBytes) {
     NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
     // AppKit exposes string payloads only as complete NSData/NSString values;
@@ -15,9 +13,7 @@ ClipboardRead readClipboardUtf8(qsizetype maximumBytes) {
         return {ClipboardRead::Status::TooLarge, {}};
 
     QByteArray bytes(static_cast<const char *>([data bytes]), static_cast<qsizetype>([data length]));
-    QStringDecoder decoder(QStringDecoder::Utf8);
-    decoder.decode(bytes);
-    if (decoder.hasError())
+    if (!bytes.isValidUtf8())
         return {ClipboardRead::Status::InvalidUtf8, {}};
     return {ClipboardRead::Status::Ok, bytes};
 }
