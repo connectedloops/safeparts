@@ -14,7 +14,7 @@
 
 class CopyButton;
 class QCheckBox;
-class QComboBox;
+class EncodingButton;
 class QLabel;
 class QPlainTextEdit;
 class QPushButton;
@@ -89,12 +89,14 @@ private:
     };
 
     void buildUi();
+    void refreshPageColors();
     QWidget *buildCreatePage();
     QWidget *buildRecoverPage();
     void clearVisibleState();
     void createInputChanged();
     void queueCurrentReset();
-    void showCreated(quint8 threshold, quint16 shareCount);
+    void revealAfterLayout(QWidget *target);
+    void showCreated(quint16 shareCount);
     void requestNextGeneratedShare();
     void clearGeneratedPresentation();
     void releaseRevealedGeneratedShare();
@@ -116,7 +118,6 @@ private:
     quint64 requestedResetGeneration_ = 0;
     bool resetRequested_ = false;
     bool clearingRecoveryFields_ = false;
-    bool pendingInspectionHasEmptyFields_ = true;
     quint64 inFlightInspectionGeneration_ = 0;
     Pending pending_ = Pending::None;
     QThread *thread_ = nullptr;
@@ -132,7 +133,7 @@ private:
     bool usesSecretFile_ = false;
     QSpinBox *threshold_ = nullptr;
     QSpinBox *shareCount_ = nullptr;
-    QComboBox *createEncoding_ = nullptr;
+    EncodingButton *createEncoding_ = nullptr;
     QCheckBox *protectWithPassphrase_ = nullptr;
     QWidget *createPassphrasePanel_ = nullptr;
     ExactTextEdit *createPassphrase_ = nullptr;
@@ -141,10 +142,10 @@ private:
     QLabel *createStatus_ = nullptr;
     QWidget *createdResult_ = nullptr;
     QWidget *createdRows_ = nullptr;
-    QLabel *createdTitle_ = nullptr;
     QList<QPlainTextEdit *> generatedShareDisplays_;
     QList<CopyButton *> generatedShareCopyButtons_;
     QList<QPushButton *> generatedShareSaveButtons_;
+    QList<QLabel *> generatedShareStatuses_;
     quint16 nextGeneratedShare_ = 0;
     qsizetype retainedGeneratedPresentationBytes_ = 0;
     bool lazyGeneratedPresentation_ = false;
@@ -154,9 +155,8 @@ private:
     QVBoxLayout *recoveryFieldsLayout_ = nullptr;
     QList<ExactTextEdit *> recoveryFields_;
     QTimer *recoverySyncTimer_ = nullptr;
-    QComboBox *recoveryEncoding_ = nullptr;
+    EncodingButton *recoveryEncoding_ = nullptr;
     QLabel *recoveryDetectedFormat_ = nullptr;
-    QLabel *recoveryCount_ = nullptr;
     QLabel *recoveryStatus_ = nullptr;
     QWidget *recoveryPassphrasePanel_ = nullptr;
     ExactTextEdit *recoveryPassphrase_ = nullptr;

@@ -10,7 +10,8 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QClipboard>
-#include <QComboBox>
+#include <QStyle>
+#include <QWheelEvent>
 #include <QContextMenuEvent>
 #include <QCryptographicHash>
 #include <QElapsedTimer>
@@ -40,7 +41,6 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
-#include <QToolButton>
 
 #include <algorithm>
 #include <atomic>
@@ -85,6 +85,40 @@ T *required(QObject *root, const char *name) {
     if (value == nullptr)
         qFatal("required test control is missing: %s", name);
     return value;
+}
+
+void activateForShortcuts(DesktopWindow &window) {
+    // Route synthetic shortcuts within Qt even when macOS keeps the test process in the background.
+    QT_WARNING_PUSH
+    QT_WARNING_DISABLE_DEPRECATED
+    QApplication::setActiveWindow(&window);
+    QT_WARNING_POP
+}
+
+QScrollArea *pageFor(QWidget *child) {
+    while (child && !qobject_cast<QScrollArea *>(child))
+        child = child->parentWidget();
+    return qobject_cast<QScrollArea *>(child);
+}
+
+bool fullyVisible(QWidget *child) {
+    auto *viewport = pageFor(child)->viewport();
+    return child->isVisible() && viewport->rect().contains(QRect(child->mapTo(viewport, QPoint()), child->size()));
+}
+
+void selectEncoding(DesktopWindow &window, const char *name, int encoding) {
+    auto *button = required<QPushButton>(&window, name);
+    QVERIFY(button->menu());
+    for (auto *action : button->menu()->actions()) {
+        if (action->data().toInt() != encoding)
+            continue;
+        action->trigger();
+        QVERIFY(action->isChecked());
+        QCOMPARE(button->text(), action->text());
+        QCOMPARE(button->accessibleName(), QStringLiteral("Share format: %1").arg(action->text()));
+        return;
+    }
+    QFAIL("Missing encoding action");
 }
 
 void triggerContextAction(ExactTextEdit *editor, const QString &objectName) {
@@ -170,10 +204,8 @@ void setRecoveryField(DesktopWindow &window, int fieldNumber, const QString &sha
     QApplication::clipboard()->setText(share);
     editor->setFocus();
     QTest::keySequence(editor, QKeySequence::Paste);
-    QTRY_VERIFY_WITH_TIMEOUT(!required<QLabel>(&window, "recoveryStatus")
-                                  ->text()
-                                  .contains(QStringLiteral("Checking")),
-                              10'000);
+    QTRY_VERIFY_WITH_TIMEOUT(!required<QTimer>(&window, "recoverySyncTimer")->isActive()
+                             && required<QPushButton>(&window, "addRecoveryShareButton")->isEnabled(), 10'000);
 }
 
 void pasteRecovery(DesktopWindow &window, const QString &share) {
@@ -453,10 +485,106 @@ private slots:
         about->trigger();
         QTRY_VERIFY(dialogText.contains(QStringLiteral("Experimental")));
     }
+    void checkedFormatMenuSupportsKeyboardAndReset() {
+        DesktopWindow window;
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto *button = required<QPushButton>(&window, "createEncoding");
+        QCOMPARE(button->text(), QStringLiteral("Words"));
+        auto *menu = button->menu();
+        QCOMPARE(menu->actions().size(), 4);
+        bool opened = false;
+        const auto openAndChoose = [&](Qt::Key key) {
+            button->setFocus();
+            opened = false;
+            QTimer::singleShot(0, menu, [&, key] {
+                opened = menu->isVisible();
+                QTest::keyClick(menu, Qt::Key_Home);
+                QTest::keyClick(menu, key);
+                menu->close();
+            });
+            QTest::keyClick(button, Qt::Key_Space);
+            QTRY_VERIFY(opened);
+        };
+        openAndChoose(Qt::Key_Escape);
+        QCOMPARE(button->text(), QStringLiteral("Words"));
+        openAndChoose(Qt::Key_Return);
+        QCOMPARE(button->text(), QStringLiteral("Base64url"));
+        required<QAction>(&window, "startOverAction")->trigger();
+        QCOMPARE(button->text(), QStringLiteral("Words"));
+        chooseRecover(window);
+        auto *recovery = required<QPushButton>(&window, "recoveryEncoding");
+        QCOMPARE(recovery->menu()->actions().size(), 5);
+        selectEncoding(window, "recoveryEncoding", 4);
+        required<QAction>(&window, "startOverAction")->trigger();
+        QCOMPARE(recovery->text(), QStringLiteral("Auto"));
+    }
+    void resultsAndNewFieldsScrollIntoView() {
+        const QString evidence = qEnvironmentVariable("DESKTOP_POLISH_SCREENSHOTS");
+        auto *hints = QGuiApplication::styleHints();
+        const auto restoreScheme = qScopeGuard([hints] { hints->unsetColorScheme(); });
+        for (bool dark : {false, true}) {
+            hints->setColorScheme(dark ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light);
+            DesktopWindow window;
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            activateForShortcuts(window);
+            const auto capture = [&](const QString &state) {
+                if (evidence.isEmpty())
+                    return;
+                QDir().mkpath(evidence);
+                QTest::qWait(600);
+                QVERIFY(window.grab().save(evidence + '/' + state + (dark ? "-dark.png" : "-light.png")));
+            };
+            pasteIntoCreate(window, QStringLiteral("Example: garden journals, volume 3"));
+            auto *protect = required<QCheckBox>(&window, "protectWithPassphrase");
+            protect->setChecked(true);
+            auto *split = required<QPushButton>(&window, "createButton");
+            QTRY_VERIFY(fullyVisible(split));
+            for (const auto *name : {"createPassphrase", "confirmPassphrase"}) {
+                auto *field = required<ExactTextEdit>(&window, name);
+                QCOMPARE(field->lineWrapMode(), QPlainTextEdit::NoWrap);
+                QTRY_COMPARE(field->verticalScrollBar()->maximum(), 0);
+            }
+            capture(QStringLiteral("split-expanded"));
+            protect->setChecked(false);
+            const auto first = createAndCopy(window, 1);
+            QVERIFY(!first.isEmpty());
+            auto *share = required<QPlainTextEdit>(&window, "generatedShare1");
+            QTRY_VERIFY(fullyVisible(share->parentWidget()));
+            QVERIFY(fullyVisible(required<QPushButton>(&window, "saveShare1")));
+            auto *bar = pageFor(share)->verticalScrollBar();
+            QVERIFY(bar->value() > 0);
+            capture(QStringLiteral("split-revealed"));
+            bar->setValue(bar->maximum());
+            QCOMPARE(createAndCopy(window, 1), first);
+            capture(QStringLiteral("split-results"));
+            const auto second = createAndCopy(window, 2);
+            chooseRecover(window);
+            QCOMPARE(bar->value(), 0);
+            pasteRecovery(window, first);
+            pasteRecovery(window, second);
+            auto *combine = required<QPushButton>(&window, "recoverButton");
+            QVERIFY(combine->isEnabled());
+            capture(QStringLiteral("combine-ready"));
+            window.resize(620, 480);
+            combine->click();
+            QTRY_VERIFY(fullyVisible(required<QWidget>(&window, "recoveryResult")));
+            QVERIFY(fullyVisible(required<QPushButton>(&window, "saveRecoveredButton")));
+            capture(QStringLiteral("combine-result"));
+            auto *add = required<QPushButton>(&window, "addRecoveryShareButton");
+            add->click();
+            auto *third = required<ExactTextEdit>(&window, "recoveryShare3");
+            QTRY_VERIFY(fullyVisible(third));
+            QCOMPARE(window.focusWidget(), third);
+            capture(QStringLiteral("combine-scroll"));
+        }
+    }
     void productPolishLayoutAndMenus() {
         DesktopWindow window;
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
+        activateForShortcuts(window);
         auto *secret = window.findChild<ExactTextEdit *>(QStringLiteral("secretInput"));
         QVERIFY(secret);
         QVERIFY(secret->exactUtf8().isEmpty());
@@ -480,43 +608,53 @@ private slots:
         QCOMPARE(field->exactUtf8(), QByteArray("synthetic active-mode input"));
         field->clearExact();
         auto *button = window.findChild<QPushButton *>(QStringLiteral("recoverButton"));
-        auto *scroll = button->parentWidget();
-        while (scroll && !qobject_cast<QScrollArea *>(scroll))
-            scroll = scroll->parentWidget();
-        auto *area = qobject_cast<QScrollArea *>(scroll);
+        auto *area = pageFor(button);
         QVERIFY(area);
         QCoreApplication::processEvents();
         qInfo() << "Combine content/viewport/default:" << area->widget()->minimumSizeHint() << area->viewport()->size() << window.size();
         QCOMPARE(area->verticalScrollBar()->maximum(), 0);
         reset->trigger();
         QTRY_VERIFY(required<QPushButton>(&window, "addRecoveryShareButton")->isEnabled());
-        QTRY_COMPARE(required<QLabel>(&window, "recoveryStatus")->text(), QStringLiteral("Share content is required."));
+        QVERIFY(required<QLabel>(&window, "recoveryStatus")->text().isEmpty());
         auto *hints = QGuiApplication::styleHints();
         const auto restoreScheme = qScopeGuard([hints] { hints->unsetColorScheme(); });
         const bool cocoa = QGuiApplication::platformName() == QStringLiteral("cocoa");
         const QString evidence = qEnvironmentVariable("DESKTOP_POLISH_SCREENSHOTS");
+        const QSize initialSize = window.size();
         for (bool dark : {false, true}) {
             const auto scheme = dark ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light;
             hints->setColorScheme(scheme);
             QCoreApplication::processEvents();
             if (cocoa)
                 QCOMPARE(hints->colorScheme(), scheme);
-            const auto *secondary = required<QLabel>(&window, "recoveryCount");
+            const auto *secondary = required<QLabel>(&window, "recoveryStatus");
             QColor expectedForeground = secondary->palette().color(QPalette::WindowText);
             expectedForeground.setAlphaF(0.64);
             QCOMPARE(secondary->palette().color(secondary->foregroundRole()), expectedForeground);
             for (QAction *mode : {split, combine}) {
                 mode->trigger();
                 for (bool minimum : {false, true}) {
-                    window.resize(minimum ? QSize(620, 480) : QSize(740, 610));
+                    window.resize(minimum ? QSize(620, 480) : initialSize);
                     QTRY_VERIFY(required<QPushButton>(&window, "addRecoveryShareButton")->isEnabled());
                     QCoreApplication::processEvents();
+                    auto *surface = required<QWidget>(&window, mode == split ? "createSurface" : "recoverSurface");
+                    auto *page = pageFor(surface);
+                    QCOMPARE(page->verticalScrollBarPolicy(), Qt::ScrollBarAsNeeded);
+                    QTRY_COMPARE(page->verticalScrollBar()->maximum(), 0);
+                    QCOMPARE(surface->mapTo(&window, QPoint()).x(), required<QTabBar>(&window, "modeSelector")->mapTo(&window, QPoint()).x());
+                    QVERIFY(fullyVisible(surface));
+                    if (!evidence.isEmpty())
+                        QTest::qWait(600);
                     const QImage rendered = window.grab().toImage();
                     if (cocoa) {
                         auto *editor = mode == split ? secret : required<ExactTextEdit>(&window, "recoveryShare1");
                         QCOMPARE(editor->palette().color(QPalette::Text).lightnessF() > 0.5, dark);
                         // Sample the blank editor and the card padding beside it, not the cached palette.
                         const QPoint center = editor->rect().center();
+                        if (!editor->hasFocus()) {
+                            const auto edge = editor->mapTo(&window, QPoint(0, center.y())) * rendered.devicePixelRatio();
+                            QCOMPARE(rendered.pixelColor(edge).lightnessF() < 0.5, dark);
+                        }
                         for (QPoint point : {center, QPoint(-8, center.y())}) {
                             const QPoint pixel = editor->mapTo(&window, point) * rendered.devicePixelRatio();
                             QVERIFY(rendered.rect().contains(pixel));
@@ -531,12 +669,21 @@ private slots:
                 }
             }
         }
-        const int initialRange = area->verticalScrollBar()->maximum();
-        QVERIFY(initialRange > 0);
+        auto *bar = area->verticalScrollBar();
         required<QPushButton>(&window, "addRecoveryShareButton")->click();
-        QTRY_VERIFY(area->verticalScrollBar()->maximum() > initialRange);
+        QTRY_VERIFY(bar->maximum() > 0);
+        auto *third = required<ExactTextEdit>(&window, "recoveryShare3");
+        QTRY_VERIFY(third->hasFocus());
+        QTRY_VERIFY(fullyVisible(third));
+        QCOMPARE(area->mapTo(&window, area->rect().bottomRight()), window.rect().bottomRight());
+        qInfo() << "Page scroll style/transient/overlap/range" << bar->style()->metaObject()->className()
+                << bar->style()->styleHint(QStyle::SH_ScrollBar_Transient, nullptr, bar)
+                << bar->style()->pixelMetric(QStyle::PM_ScrollView_ScrollBarOverlap, nullptr, bar)
+                << bar->maximum();
         area->ensureWidgetVisible(button);
-        QVERIFY(area->viewport()->rect().contains(button->mapTo(area->viewport(), button->rect().center())));
+        QTRY_VERIFY(fullyVisible(button));
+        reset->trigger();
+        QCOMPARE(bar->value(), 0);
         split->trigger();
         QVERIFY(secret->setExactUtf8("reset check"));
         const auto resetKey = reset->shortcut()[0];
@@ -639,7 +786,7 @@ private slots:
         ime.setCommitString({}, -1, 1);
         QApplication::sendEvent(second, &ime);
         QVERIFY(timer->isActive() && timer->interval() > 0);
-        required<QComboBox>(&window, "recoveryEncoding")->setCurrentIndex(1);
+        selectEncoding(window, "recoveryEncoding", 1);
         QCOMPARE(timer->interval(), 0);
         QTRY_VERIFY(combine->isEnabled());
         QCOMPARE(inspections.size(), 2);
@@ -705,7 +852,7 @@ void DesktopActions::create_copy_recover_preserves_exact_utf8_through_user_actio
     QCOMPARE(required<ExactTextEdit>(&window, "recoveryShare1")->exactUtf8(), first.toUtf8());
     QVERIFY(!required<QPushButton>(&window, "recoverButton")->isEnabled());
     QCOMPARE(required<QLabel>(&window, "recoveryStatus")->text(),
-             QStringLiteral("Share content is required."));
+             QStringLiteral("1 of 2 shares. Add 1 more."));
     pasteRecovery(window, second);
     QVERIFY2(required<QPushButton>(&window, "recoverButton")->isEnabled(),
              qPrintable(required<QLabel>(&window, "recoveryStatus")->text()));
@@ -760,11 +907,13 @@ void DesktopActions::binary_file_create_share_save_load_and_exact_recovery_save(
     savePath.clear();
     QTest::mouseClick(required<QPushButton>(&window, "saveShare1"), Qt::LeftButton);
     QCOMPARE(saveDialogCalls, 1);
+    QCOMPARE(required<QLabel>(&window, "shareExportStatus1")->text(), QStringLiteral("Save canceled."));
     QVERIFY(required<QWidget>(&window, "createdResult")->isVisible());
 
     savePath = first;
     QTest::mouseClick(required<QPushButton>(&window, "saveShare1"), Qt::LeftButton);
     QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(first), 10'000);
+    QCOMPARE(required<QLabel>(&window, "shareExportStatus1")->text(), QStringLiteral("Saved."));
     QFile firstFile(first);
     QVERIFY(firstFile.open(QIODevice::ReadOnly));
     const QByteArray firstBytes = firstFile.readAll();
@@ -1017,7 +1166,7 @@ void DesktopActions::file_export_failures_preserve_share_identity() {
         window.setFileServicesForTests(io, [] { return QString(); }, [] { return QStringList(); },
                                        [&] { return savePath; });
         QTest::mouseClick(required<QPushButton>(&window, "saveShare1"), Qt::LeftButton);
-        QTRY_VERIFY_WITH_TIMEOUT(required<QLabel>(&window, "createStatus")
+        QTRY_VERIFY_WITH_TIMEOUT(required<QLabel>(&window, "shareExportStatus1")
                                      ->text()
                                      .contains(QStringLiteral("could not be saved")),
                                  10'000);
@@ -1085,7 +1234,7 @@ void DesktopActions::file_workflow_storage_trace() {
 
     savePath = directory.path();
     QTest::mouseClick(required<QPushButton>(&window, "saveShare1"), Qt::LeftButton);
-    QTRY_VERIFY_WITH_TIMEOUT(required<QLabel>(&window, "createStatus")
+    QTRY_VERIFY_WITH_TIMEOUT(required<QLabel>(&window, "shareExportStatus1")
                                  ->text()
                                  .contains(QStringLiteral("could not be saved")),
                              10'000);
@@ -1233,7 +1382,7 @@ void DesktopActions::passphrase_edits_invalidate_outputs_and_lifecycle_clears_co
     QTest::keyClicks(required<ExactTextEdit>(&window, "recoveryPassphrase"), QStringLiteral("!"));
     QVERIFY(!required<QWidget>(&window, "recoveryResult")->isVisible());
 
-    QTest::mouseClick(required<QToolButton>(&window, "startOverButton"), Qt::LeftButton);
+    QTest::mouseClick(required<QPushButton>(&window, "startOverButton"), Qt::LeftButton);
     QCOMPARE(required<ExactTextEdit>(&window, "recoveryPassphrase")->exactUtf8(), QByteArray());
     auto *tabs = required<QTabBar>(&window, "modeSelector");
     QTest::mouseClick(tabs, Qt::LeftButton, Qt::NoModifier, tabs->tabRect(0).center());
@@ -1332,13 +1481,13 @@ void DesktopActions::text_entry_preserves_content_and_bounds_typing_and_input_me
     QCOMPARE(editor->toPlainText(), QStringLiteral("\npaste\nsecond\nthird "));
     QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("menu"));
 
-    required<QToolButton>(&window, "startOverButton")->click();
+    required<QPushButton>(&window, "startOverButton")->click();
     QTRY_VERIFY_WITH_TIMEOUT(required<QPushButton>(&window, "createButton")->isEnabled(), 10'000);
     pasteIntoCreate(window, QStringLiteral("\r\n").repeated(1'048'576));
     QCOMPARE(editor->exactUtf8(), QByteArray(1'048'576, '\n'));
     QCOMPARE(editor->toPlainText(), QString(1'048'576, u'\n'));
 
-    required<QToolButton>(&window, "startOverButton")->click();
+    required<QPushButton>(&window, "startOverButton")->click();
     QTRY_VERIFY_WITH_TIMEOUT(required<QPushButton>(&window, "createButton")->isEnabled(), 10'000);
     const QString maximum(1'048'576, QLatin1Char('x'));
     pasteIntoCreate(window, maximum);
@@ -1365,8 +1514,7 @@ void DesktopActions::duplicate_blocks_and_correctable_input_is_preserved() {
     pasteRecovery(window, first);
     QVERIFY(!required<QPushButton>(&window, "recoverButton")->isEnabled());
     QVERIFY(required<QLabel>(&window, "recoveryStatus")->text().contains(QStringLiteral("duplicate")));
-    QCOMPARE(required<QLabel>(&window, "recoveryCount")->text(),
-             QStringLiteral("2 of 2 Recovery shares entered"));
+    QCOMPARE(required<ExactTextEdit>(&window, "recoveryShare2")->exactUtf8(), first.toUtf8());
 
     setRecoveryField(window, 2, second);
     QTRY_VERIFY_WITH_TIMEOUT(required<QPushButton>(&window, "recoverButton")->isEnabled(), 10'000);
@@ -1378,7 +1526,7 @@ void DesktopActions::malformed_and_mixed_inputs_block_without_filtering() {
     pasteIntoCreate(window, QStringLiteral("synthetic first UI set"));
     const QString first = createAndCopy(window, 1);
 
-    QTest::mouseClick(required<QToolButton>(&window, "startOverButton"), Qt::LeftButton);
+    QTest::mouseClick(required<QPushButton>(&window, "startOverButton"), Qt::LeftButton);
     pasteIntoCreate(window, QStringLiteral("synthetic second UI set"));
     const QString second = createAndCopy(window, 1);
     QVERIFY(first != second);
@@ -1438,10 +1586,9 @@ void DesktopActions::maximum_valid_workload_remains_bounded_and_resettable() {
     QTest::keyClicks(&boundedEditor, QStringLiteral("x"));
     QCOMPARE(boundedEditor.exactUtf8(), QByteArray("four"));
 
-    QTest::mouseClick(required<QToolButton>(&window, "startOverButton"), Qt::LeftButton);
+    QTest::mouseClick(required<QPushButton>(&window, "startOverButton"), Qt::LeftButton);
     QTRY_COMPARE_WITH_TIMEOUT(recoveryEditors(window).size(), 2, 10'000);
-    QCOMPARE(required<QLabel>(&window, "recoveryCount")->text(),
-             QStringLiteral("0 of 2 Recovery shares entered"));
+    QVERIFY(required<QLabel>(&window, "recoveryStatus")->text().isEmpty());
     QCOMPARE(required<ExactTextEdit>(&window, "recoveryShare1")->exactUtf8(), QByteArray());
 }
 
@@ -1458,45 +1605,25 @@ void DesktopActions::web_terms_icons_and_selector_keyboard_match() {
     QTest::keyClick(selector, Qt::Key_Left);
     QTRY_COMPARE(selector->currentIndex(), 0);
 
-    QCOMPARE(required<QLabel>(&window, "createPageTitle")->text(), QStringLiteral("Split"));
     QCOMPARE(required<QPushButton>(&window, "createButton")->text(), QStringLiteral("Split"));
     QCOMPARE(required<ExactTextEdit>(&window, "secretInput")->accessibleName(), QStringLiteral("Secret"));
     auto *threshold = required<QSpinBox>(&window, "thresholdInput");
     auto *shareCount = required<QSpinBox>(&window, "shareCountInput");
-    QCOMPARE(threshold->accessibleName(), QStringLiteral("Minimum shares to recover (k)"));
-    QCOMPARE(shareCount->accessibleName(), QStringLiteral("Total shares to create (n)"));
-    QCOMPARE(threshold->size(), QSize(112, 32));
-    QCOMPARE(shareCount->size(), QSize(112, 32));
-    QCOMPARE(threshold->alignment(), Qt::AlignCenter);
-    QCOMPARE(shareCount->alignment(), Qt::AlignCenter);
+    QCOMPARE(threshold->accessibleName(), QStringLiteral("Minimum shares to recover"));
+    QCOMPARE(shareCount->accessibleName(), QStringLiteral("Shares to create"));
+    QCOMPARE(threshold->size(), shareCount->size());
     QCOMPARE(threshold->geometry().top(), shareCount->geometry().top());
-
-    auto *additionalOptions = required<QToolButton>(&window, "additionalOptionsButton");
-    auto *additionalPanel = required<QWidget>(&window, "additionalOptionsPanel");
-    QCOMPARE(additionalOptions->text(), QStringLiteral("Advanced"));
-    QCOMPARE(additionalOptions->accessibleName(), QStringLiteral("Advanced options"));
-    const QSize disclosureSize(112, 30);
-    QCOMPARE(additionalOptions->size(), disclosureSize);
-    QVERIFY(additionalOptions->isCheckable());
-    QVERIFY(!additionalOptions->autoRaise());
-    QVERIFY(!additionalOptions->isChecked());
-    QCOMPARE(additionalOptions->arrowType(), Qt::RightArrow);
-    QVERIFY(additionalPanel->isHidden());
-    additionalOptions->setFocus();
-    QCOMPARE(additionalOptions->size(), disclosureSize);
-    QTest::keyClick(additionalOptions, Qt::Key_Space);
-    QVERIFY(additionalOptions->isChecked());
-    QCOMPARE(additionalOptions->arrowType(), Qt::DownArrow);
-    QCOMPARE(additionalOptions->size(), disclosureSize);
-    QVERIFY(!additionalPanel->isHidden());
-    additionalOptions->clearFocus();
-    QCOMPARE(additionalOptions->size(), disclosureSize);
-    additionalOptions->setFocus();
-    QTest::keyClick(additionalOptions, Qt::Key_Space);
-    QVERIFY(!additionalOptions->isChecked());
-    QCOMPARE(additionalOptions->arrowType(), Qt::RightArrow);
-    QCOMPARE(additionalOptions->size(), disclosureSize);
-    QVERIFY(additionalPanel->isHidden());
+    for (auto *stepper : {threshold, shareCount}) {
+        const int value = stepper->value();
+        QWheelEvent wheel(QPointF(), QPointF(), QPoint(), QPoint(0, 120), Qt::NoButton,
+                          Qt::NoModifier, Qt::ScrollUpdate, false);
+        QApplication::sendEvent(stepper, &wheel);
+        QVERIFY(!wheel.isAccepted());
+        QCOMPARE(stepper->value(), value);
+        QTest::keyClick(stepper, Qt::Key_Up);
+        QCOMPARE(stepper->value(), value + 1);
+        stepper->setValue(value);
+    }
 
     const auto labels = window.findChildren<QLabel *>();
     const auto hasLabel = [&labels](const QString &text) {
@@ -1519,7 +1646,6 @@ void DesktopActions::web_terms_icons_and_selector_keyboard_match() {
     QCOMPARE(copyShare->accessibleName(), QStringLiteral("Copy Recovery share 1"));
 
     chooseRecover(window);
-    QCOMPARE(required<QLabel>(&window, "recoverPageTitle")->text(), QStringLiteral("Combine"));
     QCOMPARE(required<QPushButton>(&window, "recoverButton")->text(), QStringLiteral("Combine"));
     auto *copyRecovered = required<QPushButton>(&window, "copyRecoveredButton");
     QVERIFY(copyRecovered->text().isEmpty());
@@ -1543,7 +1669,7 @@ void DesktopActions::recovery_fields_add_remove_renumber_and_invalidate() {
     QCOMPARE(recoveryEditors(window).size(), 3);
     QVERIFY(required<QPushButton>(&window, "removeRecoveryShare1")->isEnabled());
     QCOMPARE(required<QLabel>(&window, "recoveryShareLabel3")->text(),
-             QStringLiteral("Recovery share 3"));
+             QStringLiteral("Share 3"));
 
     setRecoveryField(window, 3, QStringLiteral("third field marker\r\nline"));
     QCOMPARE(required<ExactTextEdit>(&window, "recoveryShare3")->exactUtf8(),
@@ -1576,7 +1702,7 @@ void DesktopActions::recovery_fields_add_remove_renumber_and_invalidate() {
                                  .contains(QStringLiteral("could not be decoded")),
                              10'000);
 
-    QTest::mouseClick(required<QToolButton>(&window, "startOverButton"), Qt::LeftButton);
+    QTest::mouseClick(required<QPushButton>(&window, "startOverButton"), Qt::LeftButton);
     QTRY_COMPARE_WITH_TIMEOUT(recoveryEditors(window).size(), 2, 10'000);
     QCOMPARE(required<ExactTextEdit>(&window, "recoveryShare1")->exactUtf8(), QByteArray());
     QCOMPARE(required<ExactTextEdit>(&window, "recoveryShare2")->exactUtf8(), QByteArray());
@@ -1661,8 +1787,7 @@ void DesktopActions::all_share_formats_round_trip_with_auto_and_manual_selection
         window.setFileServicesForTests(std::make_shared<FileIo>(), [&] { return sourcePath; },
                                        [] { return QStringList(); }, [&] { return savePath; });
         window.show();
-        auto *createEncoding = required<QComboBox>(&window, "createEncoding");
-        createEncoding->setCurrentIndex(createEncoding->findData(encoding));
+        selectEncoding(window, "createEncoding", encoding);
         QTest::mouseClick(required<QPushButton>(&window, "chooseSecretFileButton"), Qt::LeftButton);
         QTRY_VERIFY_WITH_TIMEOUT(required<QPushButton>(&window, "createButton")->isEnabled(), 10'000);
         const QString first = createAndCopy(window, 1);
@@ -1692,12 +1817,9 @@ void DesktopActions::all_share_formats_round_trip_with_auto_and_manual_selection
         setRecoveryField(window, 1, first);
         QTRY_COMPARE_WITH_TIMEOUT(required<QLabel>(&window, "detectedRecoveryEncoding")->text(),
                                   QStringLiteral("Detected: %1").arg(name), 10'000);
-        auto *manual = required<QComboBox>(&window, "recoveryEncoding");
-        manual->setCurrentIndex(manual->findData(encoding));
-        QTRY_VERIFY_WITH_TIMEOUT(!required<QLabel>(&window, "recoveryStatus")
-                                      ->text()
-                                      .contains(QStringLiteral("Checking")),
-                                  10'000);
+        selectEncoding(window, "recoveryEncoding", encoding);
+        QVERIFY(required<QLabel>(&window, "detectedRecoveryEncoding")->text().isEmpty());
+        QTRY_COMPARE(required<QLabel>(&window, "recoveryStatus")->text(), QStringLiteral("1 of 2 shares. Add 1 more."));
         setRecoveryField(window, 2, second);
         QTRY_VERIFY_WITH_TIMEOUT(required<QPushButton>(&window, "recoverButton")->isEnabled(),
                                  10'000);
@@ -1714,13 +1836,14 @@ void DesktopActions::auto_detection_expands_to_the_required_threshold() {
     pasteIntoCreate(window, QStringLiteral("synthetic threshold detection"));
     const QString first = createAndCopy(window, 1);
     chooseRecover(window);
+    QSignalSpy inspections(&window, &DesktopWindow::requestReplaceRecovery);
     setRecoveryField(window, 1, first);
     QTRY_COMPARE_WITH_TIMEOUT(recoveryEditors(window).size(), 3, 10'000);
+    QCOMPARE(inspections.size(), 1);
+    QCOMPARE(window.focusWidget(), required<ExactTextEdit>(&window, "recoveryShare1"));
     QCOMPARE(required<QLabel>(&window, "detectedRecoveryEncoding")->text(),
              QStringLiteral("Detected: Words"));
-    QVERIFY(required<QLabel>(&window, "recoveryStatus")->text().contains(QStringLiteral("1 of 3"))
-            || required<QLabel>(&window, "recoveryStatus")->text()
-                   .contains(QStringLiteral("Share content")));
+    QCOMPARE(required<QLabel>(&window, "recoveryStatus")->text(), QStringLiteral("1 of 3 shares. Add 2 more."));
 }
 
 void DesktopActions::readiness_uses_distinct_shares_not_empty_placeholders() {
@@ -1818,8 +1941,7 @@ void DesktopActions::protected_fixtures_are_safe_and_interoperate_through_qt() {
     for (const auto &item : released) {
         for (const int requested : {0, item.encoding}) {
             DesktopWindow window; window.show(); chooseRecover(window);
-            required<QComboBox>(&window, "recoveryEncoding")->setCurrentIndex(
-                required<QComboBox>(&window, "recoveryEncoding")->findData(requested));
+            selectEncoding(window, "recoveryEncoding", requested);
             const QStringList shares = fixtureText(QStringLiteral("crates/safeparts_core/tests/fixtures/share_compatibility/v2-passphrase-protected/") + item.file)
                                            .split(QRegularExpression(QStringLiteral("[\\r\\n]+")), Qt::SkipEmptyParts);
             setRecoveryField(window, 1, shares.at(0)); setRecoveryField(window, 2, shares.at(1));
@@ -1846,8 +1968,7 @@ void DesktopActions::protected_fixtures_are_safe_and_interoperate_through_qt() {
     for (const auto &item : desktop) {
         for (const int requested : {0, item.encoding}) {
             DesktopWindow window; window.show(); chooseRecover(window);
-            required<QComboBox>(&window, "recoveryEncoding")->setCurrentIndex(
-                required<QComboBox>(&window, "recoveryEncoding")->findData(requested));
+            selectEncoding(window, "recoveryEncoding", requested);
             const QStringList shares = fixtureText(QStringLiteral("crates/safeparts_core/tests/fixtures/protected_surface_interoperability/desktop/") + item.file)
                                            .split(QRegularExpression(QStringLiteral("[\\r\\n]+")), Qt::SkipEmptyParts);
             setRecoveryField(window, 1, shares.at(0)); setRecoveryField(window, 2, shares.at(1));
@@ -1967,20 +2088,19 @@ void DesktopActions::empty_recovery_field_precedence_survives_encoding_inspectio
     chooseRecover(window);
     setRecoveryField(window, 1, share);
     QTRY_COMPARE_WITH_TIMEOUT(required<QLabel>(&window, "recoveryStatus")->text(),
-                              QStringLiteral("Share content is required."), 10'000);
+                              QStringLiteral("1 of 2 shares. Add 1 more."), 10'000);
     QCOMPARE(required<QLabel>(&window, "detectedRecoveryEncoding")->text(),
              QStringLiteral("Detected: Words"));
 
-    auto *encoding = required<QComboBox>(&window, "recoveryEncoding");
-    encoding->setCurrentIndex(encoding->findData(1));
+    selectEncoding(window, "recoveryEncoding", 1);
     QTRY_VERIFY_WITH_TIMEOUT(required<QLabel>(&window, "recoveryStatus")
                                  ->text()
                                  .contains(QStringLiteral("could not be decoded")),
                              10'000);
 
-    encoding->setCurrentIndex(encoding->findData(0));
+    selectEncoding(window, "recoveryEncoding", 0);
     QTRY_COMPARE_WITH_TIMEOUT(required<QLabel>(&window, "recoveryStatus")->text(),
-                              QStringLiteral("Share content is required."), 10'000);
+                              QStringLiteral("1 of 2 shares. Add 1 more."), 10'000);
 
     setRecoveryField(window, 1, share + QStringLiteral(" abandon"));
     QVERIFY(required<QLabel>(&window, "recoveryStatus")
@@ -1989,7 +2109,7 @@ void DesktopActions::empty_recovery_field_precedence_survives_encoding_inspectio
 
     setRecoveryField(window, 1, share);
     QTRY_COMPARE_WITH_TIMEOUT(required<QLabel>(&window, "recoveryStatus")->text(),
-                              QStringLiteral("Share content is required."), 10'000);
+                              QStringLiteral("1 of 2 shares. Add 1 more."), 10'000);
 }
 
 void DesktopActions::created_shares_keep_source_and_use_compact_native_layout() {
@@ -1999,7 +2119,7 @@ void DesktopActions::created_shares_keep_source_and_use_compact_native_layout() 
     QApplication::processEvents();
 
     auto *modeSelector = required<QTabBar>(&window, "modeSelector");
-    auto *title = required<QLabel>(&window, "createPageTitle");
+    auto *title = required<QWidget>(&window, "createSurface");
     auto *createButton = required<QPushButton>(&window, "createButton");
     auto *recoverButton = required<QPushButton>(&window, "recoverButton");
     const int selectorBottom = modeSelector->mapTo(&window, modeSelector->rect().bottomLeft()).y();
@@ -2027,8 +2147,7 @@ void DesktopActions::created_shares_keep_source_and_use_compact_native_layout() 
     }
 
     QTest::mouseClick(createButton, Qt::LeftButton);
-    QTRY_COMPARE_WITH_TIMEOUT(required<QLabel>(&window, "createStatus")->text(),
-                              QStringLiteral("Shares created in memory."), 10'000);
+    QTRY_VERIFY_WITH_TIMEOUT(required<QPushButton>(&window, "copyShare1")->isEnabled(), 10'000);
     QCOMPARE(required<QWidget>(&window, "createdShares")
                  ->findChildren<QFrame *>(QStringLiteral("shareSeparator"))
                  .size(),
@@ -2059,8 +2178,7 @@ void DesktopActions::generated_shares_show_authoritative_text_and_clear_stale_pr
         displayed.append(share->toPlainText());
     }
     QCOMPARE(displayed.size(), 3);
-    QTRY_COMPARE_WITH_TIMEOUT(required<QLabel>(&window, "createStatus")->text(),
-                              QStringLiteral("Shares created in memory."), 10'000);
+    QTRY_VERIFY_WITH_TIMEOUT(required<QPushButton>(&window, "copyShare1")->isEnabled(), 10'000);
     for (int index = 1; index <= 3; ++index) {
         QApplication::clipboard()->clear();
         auto *copy = required<QPushButton>(
@@ -2105,7 +2223,7 @@ void DesktopActions::generated_shares_show_authoritative_text_and_clear_stale_pr
              QStringLiteral("generatedShare\\d+"))))
         QVERIFY(share->toPlainText().isEmpty());
 
-    QTest::mouseClick(required<QToolButton>(&window, "startOverButton"), Qt::LeftButton);
+    QTest::mouseClick(required<QPushButton>(&window, "startOverButton"), Qt::LeftButton);
     for (QPlainTextEdit *share : window.findChildren<QPlainTextEdit *>(QRegularExpression(
              QStringLiteral("generatedShare\\d+"))))
         QVERIFY(share->toPlainText().isEmpty());
@@ -2217,7 +2335,7 @@ void DesktopActions::maximum_words_split_keeps_every_share_exportable() {
                              .arg(maximumNativeClipboardLatency);
     QPointer<SegmentedShareView> revealedBeforeReset = window.findChild<SegmentedShareView *>();
     QVERIFY(!revealedBeforeReset.isNull());
-    QTest::mouseClick(required<QToolButton>(&window, "startOverButton"), Qt::LeftButton);
+    QTest::mouseClick(required<QPushButton>(&window, "startOverButton"), Qt::LeftButton);
     QCOMPARE(revealedBeforeReset->byteSize(), qsizetype(0));
     QVERIFY(!required<QWidget>(&window, "createdShares")->isVisible());
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
@@ -2246,7 +2364,7 @@ void DesktopActions::injected_allocation_failures_are_transactional_and_retryabl
     policy->failNext(DesktopAllocationBoundary::ClipboardHandoff);
     QApplication::clipboard()->clear();
     QTest::mouseClick(required<QPushButton>(&window, "copyShare1"), Qt::LeftButton);
-    QTRY_COMPARE_WITH_TIMEOUT(required<QLabel>(&window, "createStatus")->text(), QStringLiteral("Operation could not reserve memory."), 10'000);
+    QTRY_COMPARE_WITH_TIMEOUT(required<QLabel>(&window, "shareExportStatus1")->text(), QStringLiteral("Operation could not reserve memory."), 10'000);
     QVERIFY(QApplication::clipboard()->text().isEmpty());
     const QString first = createAndCopy(window, 1);
     QTemporaryDir recoveryDirectory;
@@ -2306,7 +2424,7 @@ void DesktopActions::injected_allocation_failures_are_transactional_and_retryabl
     QCOMPARE(required<QLabel>(&window, "createStatus")->text(), QStringLiteral("Operation could not reserve memory."));
     QTest::mouseClick(required<QPushButton>(&window, "chooseSecretFileButton"), Qt::LeftButton);
     QVERIFY(required<QLabel>(&window, "secretFileMetadata")->isVisible());
-    QTest::mouseClick(required<QToolButton>(&window, "startOverButton"), Qt::LeftButton);
+    QTest::mouseClick(required<QPushButton>(&window, "startOverButton"), Qt::LeftButton);
     QVERIFY(!required<QLabel>(&window, "secretFileMetadata")->isVisible());
     QCOMPARE(required<ExactTextEdit>(&window, "recoveryPassphrase")->exactUtf8(), QByteArray());
 }
@@ -2374,10 +2492,10 @@ void DesktopActions::maximum_policy_recovery_rejects_stale_lifecycle_results() {
     const int afterEditWipes = wiped->load(std::memory_order_acquire);
     QVERIFY(afterEditWipes > 0);
 
-    QTest::mouseClick(required<QToolButton>(&window, "startOverButton"), Qt::LeftButton);
+    QTest::mouseClick(required<QPushButton>(&window, "startOverButton"), Qt::LeftButton);
     prepare(correct);
     begin();
-    QTest::mouseClick(required<QToolButton>(&window, "startOverButton"), Qt::LeftButton);
+    QTest::mouseClick(required<QPushButton>(&window, "startOverButton"), Qt::LeftButton);
     assertNoEffects();
     QCOMPARE(required<ExactTextEdit>(&window, "recoveryPassphrase")->exactUtf8(), QByteArray());
     QTest::qWait(4'500);
@@ -2792,7 +2910,7 @@ void DesktopActions::secure_queued_buffers_wipe_on_final_release() {
         QTRY_VERIFY_WITH_TIMEOUT(required<QWidget>(&window, "createdShares")->isVisible(), 10'000);
         QTRY_VERIFY_WITH_TIMEOUT(observation->count.load(std::memory_order_acquire) >= 2, 10'000);
 
-        QTest::mouseClick(required<QToolButton>(&window, "startOverButton"), Qt::LeftButton);
+        QTest::mouseClick(required<QPushButton>(&window, "startOverButton"), Qt::LeftButton);
         pasteIntoCreate(window, QStringLiteral("queued protected create input"));
         required<QCheckBox>(&window, "protectWithPassphrase")->setChecked(true);
         const QString createPassphrase(kQueuedCreatePassphraseSize, QLatin1Char('p'));
@@ -2806,7 +2924,7 @@ void DesktopActions::secure_queued_buffers_wipe_on_final_release() {
                                  10'000);
 
         QTest::mouseClick(required<QPushButton>(&window, "copyShare1"), Qt::LeftButton);
-        QTest::mouseClick(required<QToolButton>(&window, "startOverButton"), Qt::LeftButton);
+        QTest::mouseClick(required<QPushButton>(&window, "startOverButton"), Qt::LeftButton);
         QTRY_VERIFY_WITH_TIMEOUT(required<QPushButton>(&window, "createButton")->isEnabled(), 10'000);
         QTRY_VERIFY_WITH_TIMEOUT(observation->count.load(std::memory_order_acquire) >= 3, 10'000);
 
@@ -2860,7 +2978,7 @@ void DesktopActions::ordinary_create_edits_reject_stale_success_and_error_result
     QVERIFY(!required<QWidget>(&window, "createdShares")->isVisible());
     QVERIFY(editor->exactUtf8().endsWith('y'));
 
-    QTest::mouseClick(required<QToolButton>(&window, "startOverButton"), Qt::LeftButton);
+    QTest::mouseClick(required<QPushButton>(&window, "startOverButton"), Qt::LeftButton);
     pasteIntoCreate(window, QStringLiteral("synthetic stale error"));
     required<QSpinBox>(&window, "thresholdInput")->setValue(4);
     QTest::mouseClick(required<QPushButton>(&window, "createButton"), Qt::LeftButton);
@@ -2869,7 +2987,7 @@ void DesktopActions::ordinary_create_edits_reject_stale_success_and_error_result
     QTRY_VERIFY_WITH_TIMEOUT(required<QPushButton>(&window, "createButton")->isEnabled(), 10'000);
     QVERIFY(!required<QWidget>(&window, "createdShares")->isVisible());
     QVERIFY(editor->exactUtf8().endsWith('z'));
-    QCOMPARE(required<QLabel>(&window, "createStatus")->text(), QStringLiteral("4 of 3 · Words"));
+    QVERIFY(required<QLabel>(&window, "createStatus")->text().isEmpty());
 }
 
 void DesktopActions::start_over_rejects_stale_success_and_error_results() {
@@ -2878,7 +2996,7 @@ void DesktopActions::start_over_rejects_stale_success_and_error_results() {
     const QString large(500'000, QLatin1Char('x'));
     pasteIntoCreate(window, large);
     QTest::mouseClick(required<QPushButton>(&window, "createButton"), Qt::LeftButton);
-    QTest::mouseClick(required<QToolButton>(&window, "startOverButton"), Qt::LeftButton);
+    QTest::mouseClick(required<QPushButton>(&window, "startOverButton"), Qt::LeftButton);
     QCOMPARE(required<ExactTextEdit>(&window, "secretInput")->exactUtf8(), QByteArray());
     QTest::qWait(1'500);
     QVERIFY(!required<QWidget>(&window, "createdShares")->isVisible());
@@ -2888,10 +3006,10 @@ void DesktopActions::start_over_rejects_stale_success_and_error_results() {
     QApplication::clipboard()->setText(QString(300'000, QLatin1Char('z')));
     recoveryEditor->setFocus();
     QTest::keySequence(recoveryEditor, QKeySequence::Paste);
-    QTest::mouseClick(required<QToolButton>(&window, "startOverButton"), Qt::LeftButton);
-    QCOMPARE(required<QLabel>(&window, "recoveryStatus")->text(), QStringLiteral("Share content is required."));
+    QTest::mouseClick(required<QPushButton>(&window, "startOverButton"), Qt::LeftButton);
+    QVERIFY(required<QLabel>(&window, "recoveryStatus")->text().isEmpty());
     QTest::qWait(1'000);
-    QCOMPARE(required<QLabel>(&window, "recoveryStatus")->text(), QStringLiteral("Share content is required."));
+    QVERIFY(required<QLabel>(&window, "recoveryStatus")->text().isEmpty());
     QCOMPARE(recoveryEditor->exactUtf8(), QByteArray());
     QVERIFY(!required<QWidget>(&window, "recoveryResult")->isVisible());
 }
