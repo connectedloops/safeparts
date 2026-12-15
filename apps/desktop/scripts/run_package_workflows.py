@@ -349,12 +349,16 @@ def main() -> int:
                       write=lambda data: write_clipboard(data, deadline=time.monotonic() + 2),
                       read=lambda: read_clipboard(deadline=time.monotonic() + 2))
         ax_call(helper, pid, "press", "AXRadioButton", "Combine", deadline=time.monotonic() + 5)
-        for index, share in enumerate(shares, 1):
-            ax_call(helper, pid, "type", "AXTextArea", f"Recovery share {index}", value=share.decode(), deadline=time.monotonic() + 5)
-            inspected = time.monotonic() + 20
-            count_status = f"{index} of 2 Recovery shares entered"
-            poll(lambda: ax_exists(helper, pid, "AXStaticText", count_status, deadline=inspected), bool,
-                 deadline=inspected, description=f"inspection of Recovery share {index}")
+
+        def enter_shares(values: list[bytes]) -> None:
+            for index, share in enumerate(values, 1):
+                title = f"Recovery share {index}"
+                ax_call(helper, pid, "type", "AXTextArea", title, value=share.decode(), deadline=time.monotonic() + 5)
+                entered = time.monotonic() + 20
+                poll(lambda: ax_value(helper, pid, "AXTextArea", title, deadline=entered) == share, bool,
+                     deadline=entered, description=f"exact entry of {title}")
+
+        enter_shares(shares)
         combine_deadline = time.monotonic() + 20
         poll(lambda: ax_enabled(helper, pid, "AXButton", "Combine", deadline=combine_deadline), bool,
              deadline=combine_deadline, description="unprotected Combine readiness")
@@ -381,12 +385,7 @@ def main() -> int:
         ax_call(helper, pid, "press", "AXButton", "Split", deadline=time.monotonic() + 5)
         protected_shares = [wait_value(helper, pid, "AXTextArea", f"Recovery share {index}", deadline=time.monotonic() + 30) for index in (1, 2)]
         ax_call(helper, pid, "press", "AXRadioButton", "Combine", deadline=time.monotonic() + 5)
-        for index, share in enumerate(protected_shares, 1):
-            ax_call(helper, pid, "type", "AXTextArea", f"Recovery share {index}", value=share.decode(), deadline=time.monotonic() + 5)
-            inspected = time.monotonic() + 20
-            count_status = f"{index} of 2 Recovery shares entered"
-            poll(lambda: ax_exists(helper, pid, "AXStaticText", count_status, deadline=inspected), bool,
-                 deadline=inspected, description=f"inspection of protected Recovery share {index}")
+        enter_shares(protected_shares)
         protected_ready = time.monotonic() + 20
         poll(lambda: ax_exists(helper, pid, "AXTextArea", "Passphrase input (contents hidden)", deadline=protected_ready), bool,
              deadline=protected_ready, description="protected recovery passphrase editor")
@@ -506,8 +505,9 @@ def main() -> int:
             ax_call(helper, pid, "press", "AXRadioButton", "Combine", deadline=time.monotonic() + 5)
             load_share_files([path.name for path in share_paths])
             entered = time.monotonic() + 30
-            poll(lambda: ax_exists(helper, pid, "AXStaticText", "2 of 2 Recovery shares entered", deadline=entered), bool,
-                 deadline=entered, description="loaded Recovery shares inspection")
+            poll(lambda: sorted(ax_value(helper, pid, "AXTextArea", f"Recovery share {index}", deadline=entered)
+                                for index in (1, 2)) == sorted(binary_shares), bool,
+                 deadline=entered, description="both loaded Recovery shares")
             if protected:
                 passphrase_ready = time.monotonic() + 20
                 poll(lambda: ax_exists(helper, pid, "AXTextArea", "Passphrase input (contents hidden)", deadline=passphrase_ready), bool,
