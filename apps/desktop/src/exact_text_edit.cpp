@@ -143,7 +143,9 @@ void ExactTextEdit::keyPressEvent(QKeyEvent *event) {
         return;
     }
     if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
-        insertExact(QStringLiteral("\n"), Change::Typing);
+        // An unavailable primary command must not edit or invalidate the current operation.
+        if (event->modifiers() != Qt::ControlModifier)
+            insertExact(QStringLiteral("\n"), Change::Typing);
         event->accept();
         return;
     }

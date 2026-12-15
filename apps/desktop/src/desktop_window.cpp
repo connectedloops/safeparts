@@ -34,6 +34,7 @@
 #include <QPixmap>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QScopeGuard>
 #include <QScrollArea>
 #include <QSpinBox>
 #include <QStackedWidget>
@@ -82,6 +83,19 @@ QString encodingName(int encoding) {
         return QStringLiteral("Auto");
     }
 }
+
+class PrimaryButton final : public QPushButton {
+public:
+    explicit PrimaryButton(const QString &text) : QPushButton(text) {
+        setDefault(true);
+        setFixedSize(106, 32);
+    }
+protected:
+    void keyPressEvent(QKeyEvent *event) override {
+        if (event->key() != Qt::Key_Return && event->key() != Qt::Key_Enter)
+            QPushButton::keyPressEvent(event);
+    }
+};
 
 class ShareStepper final : public QSpinBox {
 public:
@@ -438,6 +452,7 @@ DesktopWindow::DesktopWindow(std::shared_ptr<DesktopAllocationPolicy> allocation
 }
 
 DesktopWindow::~DesktopWindow() {
+    disconnect(qApp, &QApplication::focusChanged, this, &DesktopWindow::refreshFileActions);
     if (worker_ != nullptr && thread_->isRunning()) {
         const quint64 finalGeneration = ++generation_;
         QMetaObject::invokeMethod(worker_, [this, finalGeneration] { worker_->reset(finalGeneration); },
@@ -469,6 +484,39 @@ void DesktopWindow::refreshPageColors() {
             "QPlainTextEdit:focus { border: 2px solid palette(highlight); padding: 6px; }")
                 .arg(blend(base, text, 0.24).name(), blend(base, text, 0.56).name()));
     }
+}
+
+QPushButton *DesktopWindow::saveTarget() const {
+    if (pending_ != Pending::None)
+        return nullptr;
+    if (pages_->currentIndex() == 1)
+        return !recoveryResult_->isHidden() && saveRecovered_->isEnabled() ? saveRecovered_ : nullptr;
+    auto *focus = focusWidget();
+    if (!focus || createdResult_->isHidden() || !createdRows_->isAncestorOf(focus))
+        return nullptr;
+    for (auto *save : generatedShareSaveButtons_) {
+        if (save->isEnabled() && save->parentWidget()->isAncestorOf(focus))
+            return save;
+    }
+    return nullptr;
+}
+
+void DesktopWindow::refreshFileActions() {
+    const bool split = pages_->currentIndex() == 0;
+    const bool idle = pending_ == Pending::None;
+    openAction_->setText(!split ? QStringLiteral("Load Recovery Share Files…")
+                         : usesSecretFile_ ? QStringLiteral("Replace Secret File…")
+                                           : QStringLiteral("Choose Secret File…"));
+    openAction_->setEnabled(idle);
+    auto *target = saveTarget();
+    saveAction_->setText(!split ? QStringLiteral("Save Recovered Secret…")
+                         : target ? QStringLiteral("Save Share %1…").arg(generatedShareSaveButtons_.indexOf(target) + 1)
+                                  : QStringLiteral("Save Selected Share…"));
+    saveAction_->setEnabled(target != nullptr);
+    auto *primary = split ? createButton_ : recoverButton_;
+    primaryAction_->setText(primary->text());
+    primaryAction_->setEnabled(idle && primary->isEnabled()
+                               && (split ? createdResult_ : recoveryResult_)->isHidden());
 }
 
 void DesktopWindow::buildUi() {
@@ -505,11 +553,10 @@ void DesktopWindow::buildUi() {
     connect(startOverButton, &QPushButton::clicked, this, &DesktopWindow::startOver);
     const auto showHelp = [this] {
         QMessageBox::information(this, QStringLiteral("Safeparts help"),
-                                 QStringLiteral("Split: with a threshold of 2 and share count of 3, any 2 Recovery shares recover the secret. Store shares separately.\n\n"
-                                                "Keep any passphrase independently: it is not included in shares or exports and is required for recovery.\n\n"
-                                                "Combine: paste or load shares from the same set, then choose Combine. Auto detects the share encoding. Save recovered files for exact bytes; binary secrets have Save only.\n\n"
-                                                "Start over, changing mode, and closing discard the current operation without saving. Choosing the active mode keeps your work.\n\n"
-                                                "Clipboard contents and exported files are OS-owned copies. Clearing the app does not promise forensic erasure. No account or internet connection is needed."));
+                                 QStringLiteral("Split: create 3 shares with a threshold of 2. Any 2 can recover the secret. Store them separately.\n\n"
+                                                "Combine: paste or load shares from one set. Auto detects the format. If you use a passphrase, keep it separately. No share contains it.\n\n"
+                                                "Save preserves exact bytes, including binary files. Copy sends text to the system clipboard.\n\n"
+                                                "Start over, switching modes and closing discard unsaved work. They don’t clear the clipboard, delete saved files or guarantee forensic erasure."));
     };
     connect(help, &QPushButton::clicked, this, showHelp);
     auto *fileMenu = menuBar()->addMenu(QStringLiteral("File"));
@@ -517,13 +564,44 @@ void DesktopWindow::buildUi() {
     resetAction->setObjectName(QStringLiteral("startOverAction"));
     resetAction->setShortcut(QKeySequence::New);
     connect(resetAction, &QAction::triggered, this, &DesktopWindow::startOver);
+    openAction_ = fileMenu->addAction(QString());
+    openAction_->setObjectName(QStringLiteral("openAction"));
+    openAction_->setShortcut(QKeySequence::Open);
+    connect(openAction_, &QAction::triggered, this, [this] {
+        if (pending_ == Pending::None)
+            (pages_->currentIndex() == 0 ? chooseSecretFileButton_ : loadRecoveryFilesButton_)->click();
+    });
+    saveAction_ = fileMenu->addAction(QString());
+    saveAction_->setObjectName(QStringLiteral("saveAction"));
+    saveAction_->setShortcut(QKeySequence::Save);
+    connect(saveAction_, &QAction::triggered, this, [this] {
+        if (auto *target = saveTarget())
+            target->click();
+    });
+    fileMenu->addSeparator();
+    primaryAction_ = fileMenu->addAction(QString());
+    primaryAction_->setObjectName(QStringLiteral("primaryAction"));
+    primaryAction_->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Return));
+    primaryAction_->setAutoRepeat(false);
+    connect(primaryAction_, &QAction::triggered, this, [this] {
+        refreshFileActions();
+        if (primaryAction_->isEnabled())
+            (pages_->currentIndex() == 0 ? createButton_ : recoverButton_)->click();
+    });
+    connect(qApp, &QApplication::focusChanged, this, &DesktopWindow::refreshFileActions);
+    connect(fileMenu, &QMenu::aboutToShow, this, &DesktopWindow::refreshFileActions);
+    fileMenu->addSeparator();
     auto *closeAction = fileMenu->addAction(QStringLiteral("Close"));
     closeAction->setObjectName(QStringLiteral("closeAction"));
     closeAction->setShortcut(QKeySequence::Close);
     connect(closeAction, &QAction::triggered, this, &QWidget::close);
     auto *viewMenu = menuBar()->addMenu(QStringLiteral("View"));
+    auto *modes = new QActionGroup(viewMenu);
     for (int index = 0; index < 2; ++index) {
         auto *action = viewMenu->addAction(index == 0 ? QStringLiteral("Split") : QStringLiteral("Combine"));
+        modes->addAction(action);
+        modeActions_.append(action);
+        action->setCheckable(true);
         action->setObjectName(index == 0 ? QStringLiteral("splitModeAction") : QStringLiteral("combineModeAction"));
         action->setShortcut(QKeySequence(Qt::CTRL | (index == 0 ? Qt::Key_1 : Qt::Key_2)));
         connect(action, &QAction::triggered, this, [this, index] {
@@ -539,7 +617,7 @@ void DesktopWindow::buildUi() {
     aboutAction->setMenuRole(QAction::AboutRole);
     connect(aboutAction, &QAction::triggered, this, [this] {
         QMessageBox::about(this, QStringLiteral("About Safeparts"),
-                           QStringLiteral("Safeparts\nExperimental local desktop app\nQt Widgets with safeparts_core. Not a qualified release."));
+                           QStringLiteral("Safeparts\nExperimental desktop app. Splitting and recovery run locally, without an account or internet connection."));
     });
 }
 
@@ -650,10 +728,8 @@ QWidget *DesktopWindow::buildCreatePage() {
     createStatus_ = label({}, true);
     createStatus_->setObjectName(QStringLiteral("createStatus"));
     action->addWidget(createStatus_, 1);
-    createButton_ = new QPushButton(QStringLiteral("Split"));
+    createButton_ = new PrimaryButton(QStringLiteral("Split"));
     createButton_->setObjectName(QStringLiteral("createButton"));
-    createButton_->setDefault(true);
-    createButton_->setFixedSize(106, 32);
     action->addWidget(createButton_);
     groupLayout->addLayout(action);
     entryLayout->addWidget(group);
@@ -756,11 +832,9 @@ QWidget *DesktopWindow::buildRecoverPage() {
     recoveryStatus_ = label({}, true);
     recoveryStatus_->setObjectName(QStringLiteral("recoveryStatus"));
     action->addWidget(recoveryStatus_, 1);
-    recoverButton_ = new QPushButton(QStringLiteral("Combine"));
+    recoverButton_ = new PrimaryButton(QStringLiteral("Combine"));
     recoverButton_->setObjectName(QStringLiteral("recoverButton"));
     recoverButton_->setEnabled(false);
-    recoverButton_->setDefault(true);
-    recoverButton_->setFixedSize(106, 32);
     action->addWidget(recoverButton_);
     groupLayout->addLayout(action);
     for (ExactTextEdit *input : {createPassphrase_, confirmPassphrase_, recoveryPassphrase_}) {
@@ -839,6 +913,7 @@ void DesktopWindow::switchMode(int index) {
     modeSelector_->blockSignals(true);
     modeSelector_->setCurrentIndex(index);
     modeSelector_->blockSignals(false);
+    modeActions_.at(index)->setChecked(true);
     pages_->setCurrentIndex(index);
     startOver();
 }
@@ -852,8 +927,9 @@ void DesktopWindow::startOver() {
 }
 
 void DesktopWindow::chooseSecretFile() {
+    const quint64 generation = generation_;
     const QString path = openFileDialog_();
-    if (path.isEmpty())
+    if (path.isEmpty() || generation != generation_)
         return;
     if (!allocationPolicy_->allow(DesktopAllocationBoundary::FileAcquisition)) {
         createStatus_->setText(QStringLiteral("Operation could not reserve memory."));
@@ -901,8 +977,9 @@ void DesktopWindow::useTextSecret() {
 }
 
 void DesktopWindow::loadShareFiles() {
+    const quint64 generation = generation_;
     const QStringList paths = openFilesDialog_();
-    if (paths.isEmpty())
+    if (paths.isEmpty() || generation != generation_)
         return;
     qsizetype availableEmpty = 0;
     qsizetype retainedBytes = 0;
@@ -1112,6 +1189,7 @@ void DesktopWindow::recoveryInputChanged(ExactTextEdit::Change change) {
     pending_ = Pending::Inspect;
     recoveryStatus_->clear();
     recoveryDetectedFormat_->clear();
+    refreshFileActions();
 }
 
 void DesktopWindow::synchronizeRecoveryFields() {
@@ -1190,6 +1268,7 @@ void DesktopWindow::operationFinished(quint64 generation, int status, quint8 thr
                                       quint16 shareCount, quint16 suppliedCount,
                                       quint16 batchCount, int encoding, bool protectedInput,
                                       bool ready) {
+    const auto refresh = qScopeGuard([this] { refreshFileActions(); });
     if (generation == inFlightInspectionGeneration_) {
         inFlightInspectionGeneration_ = 0;
         if (generation != generation_ && pending_ == Pending::Inspect
@@ -1290,6 +1369,7 @@ void DesktopWindow::bytesFinished(quint64 generation, int status, SecureByteBuff
             && index != pendingShareIndex_))
         return;
 
+    const auto refresh = qScopeGuard([this] { refreshFileActions(); });
     setBusy(false);
     if (status != statusCode(Status::Ok)) {
         if (purpose == kShareClipboardPurpose || purpose == kShareSavePurpose) {
@@ -1404,6 +1484,7 @@ void DesktopWindow::closeEvent(QCloseEvent *event) {
     ++generation_;
     pending_ = Pending::None;
     clearVisibleState();
+    refreshFileActions();
     event->accept();
 }
 
@@ -1477,6 +1558,8 @@ void DesktopWindow::createInputChanged() {
         pending_ = Pending::Reset;
         setBusy(true);
         queueCurrentReset();
+    } else {
+        refreshFileActions();
     }
 }
 
@@ -1723,6 +1806,7 @@ void DesktopWindow::setBusy(bool busy) {
         copyRecovered_->setEnabled(recoveredReady && !copyRecovered_->isHidden());
     if (saveRecovered_ != nullptr)
         saveRecovered_->setEnabled(recoveredReady);
+    refreshFileActions();
 }
 
 void DesktopWindow::clearPendingExport() {
