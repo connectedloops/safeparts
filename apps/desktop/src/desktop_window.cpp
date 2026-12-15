@@ -34,7 +34,6 @@
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QStyleHints>
-#include <QStringDecoder>
 #include <QUtf8StringView>
 #include <QTabBar>
 #include <QThread>
@@ -1353,13 +1352,11 @@ void DesktopWindow::bytesFinished(quint64 generation, int status, SecureByteBuff
             pending_ = Pending::None;
             return;
         }
-        QStringDecoder decoder(QStringDecoder::Utf8);
-        const QString text = decoder.decode(bytes.view());
-        const bool validUtf8 = !decoder.hasError();
+        const bool validUtf8 = bytes.view().isValidUtf8();
         recoveredDisplay_->setVisible(validUtf8);
         copyRecovered_->setVisible(validUtf8);
         if (validUtf8)
-            recoveredDisplay_->setPlainText(text);
+            recoveredDisplay_->setPlainText(QString::fromUtf8(bytes.view()));
         else
             recoveredDisplay_->clear();
         saveRecovered_->show();
