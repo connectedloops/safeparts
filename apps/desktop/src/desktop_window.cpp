@@ -1,7 +1,6 @@
 #include "desktop_window.h"
 
 #include "clipboard.h"
-#include "exact_text_edit.h"
 #include "file_io.h"
 #include "rust_worker.h"
 #include "segmented_share_view.h"
@@ -378,8 +377,8 @@ DesktopWindow::DesktopWindow(std::shared_ptr<DesktopAllocationPolicy> allocation
     thread_->start();
 
     recoverySyncTimer_ = new QTimer(this);
+    recoverySyncTimer_->setObjectName(QStringLiteral("recoverySyncTimer"));
     recoverySyncTimer_->setSingleShot(true);
-    recoverySyncTimer_->setInterval(250);
     connect(recoverySyncTimer_, &QTimer::timeout, this, &DesktopWindow::synchronizeRecoveryFields);
 
     buildUi();
@@ -796,7 +795,7 @@ QWidget *DesktopWindow::buildRecoverPage() {
     connect(addRecoveryButton_, &QPushButton::clicked, this, &DesktopWindow::addRecoveryField);
     connect(loadRecoveryFilesButton_, &QPushButton::clicked, this, &DesktopWindow::loadShareFiles);
     connect(recoveryEncoding_, &QComboBox::currentIndexChanged, this,
-            &DesktopWindow::recoveryInputChanged);
+            [this] { recoveryInputChanged(); });
     connect(recoverButton_, &QPushButton::clicked, this, &DesktopWindow::recover);
     connect(copyRecovered_, &QPushButton::clicked, this, [this] {
         if (pending_ != Pending::None)
@@ -1074,17 +1073,14 @@ void DesktopWindow::clearRecoveryFields() {
         editor->clearExact();
     clearingRecoveryFields_ = false;
     renumberRecoveryFields();
-    recoveryHasEmptyFields_ = true;
-    pendingInspectionHasEmptyFields_ = true;
-    pendingInspectionGeneration_ = 0;
 }
 
-void DesktopWindow::recoveryInputChanged() {
+void DesktopWindow::recoveryInputChanged(ExactTextEdit::Change change) {
     if (clearingRecoveryFields_)
         return;
     clearPendingExport();
     nextGeneration();
-    recoverySyncTimer_->start();
+    recoverySyncTimer_->start(change == ExactTextEdit::Change::Typing ? 250 : 0);
     recoveryResult_->hide();
     recoveredDisplay_->clear();
     recoverButton_->setEnabled(false);
@@ -1093,13 +1089,16 @@ void DesktopWindow::recoveryInputChanged() {
 }
 
 void DesktopWindow::synchronizeRecoveryFields() {
+    // Leave newer edits in the editors until the worker releases the previous batch.
+    if (inFlightInspectionGeneration_ != 0)
+        return;
     qsizetype aggregateBytes = 0;
     int nonempty = 0;
-    recoveryHasEmptyFields_ = false;
+    pendingInspectionHasEmptyFields_ = false;
     for (const ExactTextEdit *editor : std::as_const(recoveryFields_)) {
         const qsizetype fieldBytes = editor->exactUtf8Size();
         if (fieldBytes == 0) {
-            recoveryHasEmptyFields_ = true;
+            pendingInspectionHasEmptyFields_ = true;
             continue;
         }
         if (aggregateBytes > kMaximumRetainedRecoveryBytes - fieldBytes) {
@@ -1114,6 +1113,8 @@ void DesktopWindow::synchronizeRecoveryFields() {
     }
 
     if (!allocationPolicy_->allow(DesktopAllocationBoundary::RecoveryTransport)) {
+        pending_ = Pending::None;
+        setBusy(false);
         recoveryStatus_->setText(QStringLiteral("Operation could not reserve memory."));
         return;
     }
@@ -1126,8 +1127,7 @@ void DesktopWindow::synchronizeRecoveryFields() {
     recoveryCount_->setText(QStringLiteral("%1 of %2 Recovery shares entered")
                                 .arg(nonempty)
                                 .arg(recoveryFields_.size()));
-    pendingInspectionGeneration_ = generation_;
-    pendingInspectionHasEmptyFields_ = recoveryHasEmptyFields_;
+    inFlightInspectionGeneration_ = generation_;
     pending_ = Pending::Inspect;
     setBusy(true);
     emit requestReplaceRecovery(generation_, std::move(inputs),
@@ -1165,6 +1165,12 @@ void DesktopWindow::operationFinished(quint64 generation, int status, quint8 thr
                                       quint16 shareCount, quint16 suppliedCount,
                                       quint16 batchCount, int encoding, bool protectedInput,
                                       bool ready) {
+    if (generation == inFlightInspectionGeneration_) {
+        inFlightInspectionGeneration_ = 0;
+        if (generation != generation_ && pending_ == Pending::Inspect
+            && !recoverySyncTimer_->isActive())
+            recoverySyncTimer_->start(0);
+    }
     if (generation != generation_) {
         if (pending_ == Pending::Reset)
             queueCurrentReset();
@@ -1212,9 +1218,7 @@ void DesktopWindow::operationFinished(quint64 generation, int status, quint8 thr
         }
         const bool invalid = status != statusCode(Status::Ok)
                              && status != statusCode(Status::NotEnoughShares);
-        const bool hasRequiredEmptyField = pendingInspectionGeneration_ == generation
-                                           && pendingInspectionHasEmptyFields_;
-        if (hasRequiredEmptyField && !invalid && !ready) {
+        if (pendingInspectionHasEmptyFields_ && !invalid && !ready) {
             recoverButton_->setEnabled(false);
             recoveryStatus_->setText(QStringLiteral("Share content is required."));
         } else {
@@ -1380,6 +1384,7 @@ void DesktopWindow::bytesFinished(quint64 generation, int status, SecureByteBuff
 
 void DesktopWindow::closeEvent(QCloseEvent *event) {
     ++generation_;
+    pending_ = Pending::None;
     clearVisibleState();
     event->accept();
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "allocation_policy.h"
+#include "exact_text_edit.h"
 #include "secure_byte_buffer.h"
 
 #include <QList>
@@ -11,7 +12,6 @@
 #include <functional>
 #include <memory>
 
-class ExactTextEdit;
 class QCheckBox;
 class QComboBox;
 class QLabel;
@@ -103,7 +103,7 @@ private:
     void removeRecoveryField(ExactTextEdit *editor);
     void renumberRecoveryFields();
     void clearRecoveryFields();
-    void recoveryInputChanged();
+    void recoveryInputChanged(ExactTextEdit::Change change = ExactTextEdit::Change::Replacement);
     void synchronizeRecoveryFields();
     void setBusy(bool busy);
     void clearPendingExport();
@@ -115,9 +115,8 @@ private:
     quint64 requestedResetGeneration_ = 0;
     bool resetRequested_ = false;
     bool clearingRecoveryFields_ = false;
-    bool recoveryHasEmptyFields_ = true;
     bool pendingInspectionHasEmptyFields_ = true;
-    quint64 pendingInspectionGeneration_ = 0;
+    quint64 inFlightInspectionGeneration_ = 0;
     Pending pending_ = Pending::None;
     QThread *thread_ = nullptr;
     RustWorker *worker_ = nullptr;

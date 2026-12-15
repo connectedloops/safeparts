@@ -9,6 +9,8 @@ class ExactTextEdit final : public QPlainTextEdit {
     Q_OBJECT
 
 public:
+    enum class Change { Typing, Replacement };
+
     explicit ExactTextEdit(QWidget *parent = nullptr, qsizetype maximumUtf8Bytes = 1'048'576,
                            bool masked = false, bool normalizeLineEndings = true);
     ~ExactTextEdit() override;
@@ -21,7 +23,7 @@ public slots:
     void paste();
 
 signals:
-    void exactTextChanged();
+    void exactTextChanged(Change change);
     void inputRejected(int reason);
 
 protected:
@@ -31,7 +33,7 @@ protected:
     void contextMenuEvent(QContextMenuEvent *event) override;
 
 private:
-    bool insertExact(const QString &text);
+    bool insertExact(const QString &text, Change change);
     void pasteFromClipboard();
     void removeSelectionOrCharacter(bool backwards);
     void renderAt(int position);

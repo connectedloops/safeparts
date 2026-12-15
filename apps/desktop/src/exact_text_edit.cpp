@@ -87,7 +87,7 @@ bool ExactTextEdit::setExactUtf8(QByteArrayView bytes, bool preserveLineEndings)
     exact_ = std::move(text);
     exactUtf8Size_ = bytes.size();
     renderAt(exact_.size());
-    emit exactTextChanged();
+    emit exactTextChanged(Change::Replacement);
     return true;
 }
 
@@ -100,7 +100,7 @@ void ExactTextEdit::clearExact() {
     exact_.clear();
     exactUtf8Size_ = 0;
     renderAt(0);
-    emit exactTextChanged();
+    emit exactTextChanged(Change::Replacement);
 }
 
 void ExactTextEdit::keyPressEvent(QKeyEvent *event) {
@@ -143,7 +143,7 @@ void ExactTextEdit::keyPressEvent(QKeyEvent *event) {
         return;
     }
     if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
-        insertExact(QStringLiteral("\n"));
+        insertExact(QStringLiteral("\n"), Change::Typing);
         event->accept();
         return;
     }
@@ -156,7 +156,7 @@ void ExactTextEdit::keyPressEvent(QKeyEvent *event) {
         const Qt::KeyboardModifiers commandModifiers =
             Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier;
         if (containsPrintable || !(event->modifiers() & commandModifiers))
-            insertExact(eventText);
+            insertExact(eventText, Change::Typing);
         event->accept();
         return;
     }
@@ -178,7 +178,7 @@ void ExactTextEdit::inputMethodEvent(QInputMethodEvent *event) {
             cursor.setPosition(end, QTextCursor::KeepAnchor);
             setTextCursor(cursor);
         }
-        insertExact(event->commitString());
+        insertExact(event->commitString(), Change::Typing);
     }
     event->accept();
 }
@@ -225,10 +225,10 @@ void ExactTextEdit::pasteFromClipboard() {
         emit inputRejected(static_cast<int>(paste.status));
         return;
     }
-    insertExact(QString::fromUtf8(paste.bytes.constData(), paste.bytes.size()));
+    insertExact(QString::fromUtf8(paste.bytes.constData(), paste.bytes.size()), Change::Replacement);
 }
 
-bool ExactTextEdit::insertExact(const QString &text) {
+bool ExactTextEdit::insertExact(const QString &text, Change change) {
     const QString admitted = normalizeLineEndings_ ? withLfLineEndings(text) : text;
     const QTextCursor cursor = textCursor();
     const int start = cursor.selectionStart();
@@ -253,7 +253,7 @@ bool ExactTextEdit::insertExact(const QString &text) {
     exact_.replace(start, end - start, admitted);
     exactUtf8Size_ = retainedBytes + *insertedBytes;
     renderAt(start + admitted.size());
-    emit exactTextChanged();
+    emit exactTextChanged(change);
     return true;
 }
 
@@ -278,7 +278,7 @@ void ExactTextEdit::removeSelectionOrCharacter(bool backwards) {
     exact_.remove(start, length);
     exactUtf8Size_ -= *removedBytes;
     renderAt(start);
-    emit exactTextChanged();
+    emit exactTextChanged(Change::Typing);
 }
 
 void ExactTextEdit::renderAt(int position) {
