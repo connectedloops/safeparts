@@ -23,6 +23,7 @@
 #include <QListView>
 #include <QMenu>
 #include <QMessageBox>
+#include <QMimeData>
 #include <QPixmap>
 #include <QPlainTextEdit>
 #include <QPointer>
@@ -45,6 +46,10 @@
 #include <atomic>
 #include <memory>
 #include <optional>
+
+#ifdef Q_OS_MACOS
+bool writeRawClipboard(const QByteArray &bytes);
+#endif
 
 namespace {
 QByteArray exactBytes() {
@@ -314,6 +319,39 @@ class DesktopActions final : public QObject {
     Q_OBJECT
 
 private slots:
+    void malformedClipboardPreservesSelection_data() {
+        QTest::addColumn<QByteArray>("bytes");
+        QTest::newRow("malformed") << QByteArray::fromHex("c328");
+        QTest::newRow("truncated") << QByteArray::fromHex("e282");
+        QTest::newRow("overlong") << QByteArray::fromHex("c0af");
+    }
+
+    void malformedClipboardPreservesSelection() {
+        QFETCH(QByteArray, bytes);
+#ifdef Q_OS_MACOS
+        QVERIFY(writeRawClipboard(bytes));
+#else
+        auto *mime = new QMimeData;
+        mime->setData(QStringLiteral("text/plain"), bytes);
+        QApplication::clipboard()->setMimeData(mime);
+#endif
+        ExactTextEdit editor;
+        QVERIFY(editor.setExactUtf8("abcde"));
+        QTextCursor cursor = editor.textCursor();
+        cursor.setPosition(1);
+        cursor.setPosition(3, QTextCursor::KeepAnchor);
+        editor.setTextCursor(cursor);
+        QSignalSpy rejected(&editor, &ExactTextEdit::inputRejected);
+        QSignalSpy changed(&editor, &ExactTextEdit::exactTextChanged);
+        editor.paste();
+        QCOMPARE(rejected.size(), 1);
+        QCOMPARE(rejected.first().first().toInt(), static_cast<int>(ClipboardRead::Status::InvalidUtf8));
+        QVERIFY(changed.isEmpty());
+        QCOMPARE(editor.exactUtf8(), QByteArray("abcde"));
+        QCOMPARE(editor.textCursor().anchor(), 1);
+        QCOMPARE(editor.textCursor().position(), 3);
+    }
+
     void copyGlyphTracksPaletteAndDevicePixelRatio() {
         DesktopWindow window;
         window.show();

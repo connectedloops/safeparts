@@ -3,7 +3,6 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QMimeData>
-#include <QStringDecoder>
 
 ClipboardRead readClipboardUtf8(qsizetype maximumBytes) {
     const QMimeData *mime = QApplication::clipboard()->mimeData();
@@ -13,9 +12,7 @@ ClipboardRead readClipboardUtf8(qsizetype maximumBytes) {
     const QByteArray bytes = mime->data(QStringLiteral("text/plain"));
     if (bytes.size() > maximumBytes)
         return {ClipboardRead::Status::TooLarge, {}};
-    QStringDecoder decoder(QStringDecoder::Utf8);
-    decoder.decode(bytes);
-    if (decoder.hasError())
+    if (!bytes.isValidUtf8())
         return {ClipboardRead::Status::InvalidUtf8, {}};
     return {ClipboardRead::Status::Ok, bytes};
 }
