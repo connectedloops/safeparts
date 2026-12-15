@@ -213,6 +213,7 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Automation
 
+- ci&#58; remove the weekly RustSec audit schedule ([648bd62](https://github.com/connectedloops/safeparts/commit/648bd62be66a1ee9a6eeaacfeaec05e47e13f358))
 - ci&#58; install actionlint from checked release ([13086d9](https://github.com/connectedloops/safeparts/commit/13086d902696726301351b3a672fb600631291ed))
 - ci&#58; bound deployment diagnostics ([eef4d02](https://github.com/connectedloops/safeparts/commit/eef4d02f0d1ee8da20fc149191b6f833a885d584))
 - ci&#58; tighten audit gate evidence ([40d02d4](https://github.com/connectedloops/safeparts/commit/40d02d4fe4792827dc8c71780bed39050fbf79e9))
