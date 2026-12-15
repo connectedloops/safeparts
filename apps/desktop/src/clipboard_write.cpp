@@ -2,13 +2,11 @@
 
 #include <QApplication>
 #include <QClipboard>
-#include <QStringDecoder>
+#include <QString>
 
 bool writeClipboardUtf8(QByteArrayView bytes) {
-    QStringDecoder decoder(QStringDecoder::Utf8);
-    const QString text = decoder.decode(bytes);
-    if (decoder.hasError())
+    if (!bytes.isValidUtf8())
         return false;
-    QApplication::clipboard()->setText(text, QClipboard::Clipboard);
+    QApplication::clipboard()->setText(QString::fromUtf8(bytes), QClipboard::Clipboard);
     return true;
 }

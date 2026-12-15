@@ -872,6 +872,7 @@ void DesktopActions::file_dialog_cancellation_and_rejected_imports_preserve_stat
 void DesktopActions::exact_file_byte_forms_and_empty_recovery_save() {
     const QList<QByteArray> forms = {
         QByteArray("\xef\xbb\xbf" "BOM\r\nNUL\0tail\n", 17),
+        QByteArray("prefix\xe2\x82"),
         QStringLiteral(" leading NFC é / NFD e\u0301\r\ntrailing \n").toUtf8(),
     };
     for (qsizetype formIndex = 0; formIndex < forms.size(); ++formIndex) {
@@ -910,7 +911,9 @@ void DesktopActions::exact_file_byte_forms_and_empty_recovery_save() {
         QTRY_VERIFY_WITH_TIMEOUT(required<QPushButton>(&window, "recoverButton")->isEnabled(), 10'000);
         QTest::mouseClick(required<QPushButton>(&window, "recoverButton"), Qt::LeftButton);
         QTRY_VERIFY_WITH_TIMEOUT(required<QWidget>(&window, "recoveryResult")->isVisible(), 10'000);
-        QVERIFY(required<QPlainTextEdit>(&window, "recoveredText")->isVisible());
+        const bool isText = forms.at(formIndex).isValidUtf8();
+        QCOMPARE(required<QPlainTextEdit>(&window, "recoveredText")->isVisible(), isText);
+        QCOMPARE(required<QPushButton>(&window, "copyRecoveredButton")->isVisible(), isText);
         const QString recovered = directory.filePath(QStringLiteral("recovered.bin"));
         savePath = recovered;
         QTest::mouseClick(required<QPushButton>(&window, "saveRecoveredButton"), Qt::LeftButton);
@@ -918,6 +921,12 @@ void DesktopActions::exact_file_byte_forms_and_empty_recovery_save() {
         QFile recoveredFile(recovered);
         QVERIFY(recoveredFile.open(QIODevice::ReadOnly));
         QCOMPARE(recoveredFile.readAll(), forms.at(formIndex));
+        if (!isText) {
+            QApplication::clipboard()->setText(QStringLiteral("unchanged"));
+            QVERIFY(!writeClipboardUtf8(forms.at(formIndex)));
+            QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("unchanged"));
+            continue;
+        }
         QTRY_VERIFY_WITH_TIMEOUT(required<QPushButton>(&window, "copyRecoveredButton")->isEnabled(), 10'000);
         QTest::mouseClick(required<QPushButton>(&window, "copyRecoveredButton"), Qt::LeftButton);
         const QByteArray expectedClipboard = formIndex == 0 ? forms.at(formIndex).mid(3)
