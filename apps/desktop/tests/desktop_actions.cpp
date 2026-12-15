@@ -28,6 +28,7 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QScrollBar>
 #include <QScrollArea>
 #include <QStyleHints>
@@ -415,17 +416,22 @@ private slots:
             scroll = scroll->parentWidget();
         auto *area = qobject_cast<QScrollArea *>(scroll);
         QVERIFY(area);
-        QTest::qWait(50);
+        QCoreApplication::processEvents();
         qInfo() << "Combine content/viewport/default:" << area->widget()->minimumSizeHint() << area->viewport()->size() << window.size();
         QCOMPARE(area->verticalScrollBar()->maximum(), 0);
         reset->trigger();
         QTRY_VERIFY(required<QPushButton>(&window, "addRecoveryShareButton")->isEnabled());
         QTRY_COMPARE(required<QLabel>(&window, "recoveryStatus")->text(), QStringLiteral("Share content is required."));
-        const auto originalScheme = QGuiApplication::styleHints()->colorScheme();
+        auto *hints = QGuiApplication::styleHints();
+        const auto restoreScheme = qScopeGuard([hints] { hints->unsetColorScheme(); });
+        const bool cocoa = QGuiApplication::platformName() == QStringLiteral("cocoa");
         const QString evidence = qEnvironmentVariable("DESKTOP_POLISH_SCREENSHOTS");
         for (bool dark : {false, true}) {
-            QGuiApplication::styleHints()->setColorScheme(dark ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light);
-            QTest::qWait(100);
+            const auto scheme = dark ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light;
+            hints->setColorScheme(scheme);
+            QCoreApplication::processEvents();
+            if (cocoa)
+                QCOMPARE(hints->colorScheme(), scheme);
             const auto *secondary = required<QLabel>(&window, "recoveryCount");
             QColor expectedForeground = secondary->palette().color(QPalette::WindowText);
             expectedForeground.setAlphaF(0.64);
@@ -435,21 +441,32 @@ private slots:
                 for (bool minimum : {false, true}) {
                     window.resize(minimum ? QSize(620, 480) : QSize(740, 610));
                     QTRY_VERIFY(required<QPushButton>(&window, "addRecoveryShareButton")->isEnabled());
-                    QTest::qWait(50);
+                    QCoreApplication::processEvents();
+                    const QImage rendered = window.grab().toImage();
+                    if (cocoa) {
+                        auto *editor = mode == split ? secret : required<ExactTextEdit>(&window, "recoveryShare1");
+                        QCOMPARE(editor->palette().color(QPalette::Text).lightnessF() > 0.5, dark);
+                        // Sample the blank editor and the card padding beside it, not the cached palette.
+                        const QPoint center = editor->rect().center();
+                        for (QPoint point : {center, QPoint(-8, center.y())}) {
+                            const QPoint pixel = editor->mapTo(&window, point) * rendered.devicePixelRatio();
+                            QVERIFY(rendered.rect().contains(pixel));
+                            QCOMPARE(rendered.pixelColor(pixel).lightnessF() < 0.5, dark);
+                        }
+                    }
                     if (!evidence.isEmpty()) {
                         QDir().mkpath(evidence);
-                        QVERIFY(window.grab().save(evidence + (mode == split ? "/split" : "/combine")
+                        QVERIFY(rendered.save(evidence + (mode == split ? "/split" : "/combine")
                             + (dark ? "-dark" : "-light") + (minimum ? "-minimum.png" : "-default.png")));
                     }
                 }
             }
         }
-        QGuiApplication::styleHints()->setColorScheme(originalScheme);
-        QVERIFY(area->verticalScrollBar()->maximum() > 0);
-        window.findChild<QPushButton *>(QStringLiteral("addRecoveryShareButton"))->click();
-        QTest::qWait(30);
+        const int initialRange = area->verticalScrollBar()->maximum();
+        QVERIFY(initialRange > 0);
+        required<QPushButton>(&window, "addRecoveryShareButton")->click();
+        QTRY_VERIFY(area->verticalScrollBar()->maximum() > initialRange);
         area->ensureWidgetVisible(button);
-        QTest::qWait(30);
         QVERIFY(area->viewport()->rect().contains(button->mapTo(area->viewport(), button->rect().center())));
         split->trigger();
         QVERIFY(secret->setExactUtf8("reset check"));

@@ -54,16 +54,16 @@ iconutil -c icns target/desktop-polish-icon.iconset -o apps/desktop/resources/Sa
 
 The source asset is 512 pixels; the icon does not invent a 1024-pixel artwork variant. CMake includes the icon in the bundle Resources and names it in Info.plist.
 
-Focused UI-only evidence can be captured without desktop screenshots or production automation:
+To capture the macOS test window, configure `target/desktop-polish-build` with the same CMake options as `desktop:build`, then run:
 
 ```bash
-QT_QPA_PLATFORM=offscreen DESKTOP_POLISH_SCREENSHOTS="$PWD/target/desktop-polish-evidence" \
+QT_QPA_PLATFORM=cocoa DESKTOP_POLISH_SCREENSHOTS="$PWD/target/desktop-polish-evidence/cocoa-live" \
   target/desktop-polish-build/desktop-actions productPolishLayoutAndMenus \
   copyGlyphTracksPaletteAndDevicePixelRatio localHelpAndAboutUseNativeMenuRoles
 ctest --test-dir target/desktop-polish-build -R 'desktop-paste-admission|desktop-package-safety' --output-on-failure
 ```
 
-Build that separate directory using the same CMake configuration as `desktop:build`, substituting `target/desktop-polish-build` for `target/desktop-build`. The tests use synthetic inputs and grab only the test widget. Use `QT_QPA_PLATFORM=cocoa` for native macOS captures; the test requests Qt application light/dark color schemes and restores the original scheme without changing OS settings. Offscreen rendering is not macOS Cocoa, Finder/Dock, or native menu qualification. Printing, the owner manual campaign, and release qualification remain out of scope.
+`productPolishLayoutAndMenus` switches the same test window between light and dark appearances without changing OS settings. It checks the rendered cards and editors and saves only the test widget at both sizes in each mode. The test uses synthetic inputs and removes the Qt appearance override on exit. Offscreen rendering cannot verify Cocoa appearance. Printing, the owner manual campaign, and release qualification remain out of scope.
 
 ## Owner-guided package checkpoint
 

@@ -15,6 +15,7 @@
 #include <QFontDatabase>
 #include <QFrame>
 #include <QGridLayout>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QIconEngine>
@@ -33,6 +34,7 @@
 #include <QScrollArea>
 #include <QSpinBox>
 #include <QStackedWidget>
+#include <QStyleHints>
 #include <QStringDecoder>
 #include <QUtf8StringView>
 #include <QTabBar>
@@ -381,6 +383,10 @@ DesktopWindow::DesktopWindow(std::shared_ptr<DesktopAllocationPolicy> allocation
     connect(recoverySyncTimer_, &QTimer::timeout, this, &DesktopWindow::synchronizeRecoveryFields);
 
     buildUi();
+    // Qt emits colorSchemeChanged before installing the new palette used by stylesheet brushes.
+    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, [this] {
+        setStyleSheet(styleSheet());
+    }, Qt::QueuedConnection);
     switchMode(0);
 }
 
