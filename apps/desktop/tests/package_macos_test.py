@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import os
+import plistlib
 from pathlib import Path
 import subprocess
 import sys
@@ -63,6 +64,17 @@ class PackageManifestTests(unittest.TestCase):
               ("@loader_path/../../Frameworks/libok.dylib",), ()),
         ]
         return temporary, app, records
+
+    def test_bundle_plist_requires_safeparts_executable(self):
+        temporary, app, _ = self.fixture()
+        with temporary:
+            path = app / "Contents/Info.plist"
+            for plist in ({}, {"CFBundleExecutable": ""}, {"CFBundleExecutable": "Other"}):
+                with self.subTest(plist=plist), self.assertRaisesRegex(RuntimeError, "CFBundleExecutable"):
+                    path.write_bytes(plistlib.dumps(plist))
+                    PACKAGE.load_bundle_plist(app)
+            path.write_bytes(plistlib.dumps({"CFBundleExecutable": "Safeparts"}))
+            self.assertEqual(PACKAGE.load_bundle_plist(app)["CFBundleExecutable"], "Safeparts")
 
     def test_valid_relocated_closure_and_deployment_inventory(self):
         temporary, app, records = self.fixture()

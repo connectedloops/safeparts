@@ -370,6 +370,14 @@ def stage_source_provenance(sources: dict[str, dict[str, object]], stage: Path, 
     return result
 
 
+def load_bundle_plist(app: Path) -> dict[str, object]:
+    with (app / "Contents/Info.plist").open("rb") as handle:
+        plist = plistlib.load(handle)
+    if plist.get("CFBundleExecutable") != "Safeparts":
+        raise RuntimeError("CFBundleExecutable must be Safeparts")
+    return plist
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--build-dir", type=Path, required=True)
@@ -457,8 +465,7 @@ def main() -> int:
     run("/usr/bin/codesign", "--force", "--sign", "-", str(app))
     run("/usr/bin/codesign", "--verify", "--deep", "--strict", "--verbose=2", str(app))
     record_final_hashes(app, binary_provenance)
-    with (app / "Contents/Info.plist").open("rb") as handle:
-        plist = plistlib.load(handle)
+    plist = load_bundle_plist(app)
     source_commit = run("/usr/bin/git", "rev-parse", "HEAD", cwd=repo)
     manifest = {
         "artifact": "local engineering material; not a release or clean-host qualification",
