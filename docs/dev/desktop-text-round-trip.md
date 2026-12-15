@@ -30,6 +30,41 @@ Rust owns generated packets, recovery validation and state, authoritative recove
 
 Printing remains deferred by owner priority and is not a passed check. Issue 151 stays open. The first non-printing issue 151 milestone can stage a relocatable local Apple-silicon app bundle, while clean-host, offline, minimum-version, signing, licensing, and distribution qualification remain outstanding. The issue 147 development-host capacity work is complete.
 
+## Local macOS product polish
+
+The experimental app starts at 740x610 and retains a 620x480 minimum. Smaller windows, extra Recovery share fields, and results remain scrollable; window geometry is not saved. On the Qt 6.9.1 Cocoa development host, the initial Combine content minimum is 514 pixels high; the default viewport is 530 pixels high. This leaves 16 pixels of headroom without a scrollbar. The current default-fit regression is separate from the historical owner observation below.
+
+File > Start over uses the standard New shortcut, and File > Close uses the standard Close shortcut. View > Split and Combine use Command+1 and Command+2 on macOS. Switching modes discards the operation; choosing the active mode preserves it. These actions reuse the toolbar lifecycle handlers. Help explains threshold recovery, separate share storage, independently retained passphrases, exact-byte Save, discard behavior, and OS-owned clipboard/export copies. Help and About do not access the network. There is no Edit menu or session persistence.
+
+Copy retains the overlapping-document glyph, drawn by a Qt vector icon engine at the requested pixel ratio. Every generated and recovered Copy button refreshes its foreground on palette changes and retains its accessible name.
+
+The Finder/Dock icon is `apps/desktop/resources/Safeparts.icns`, derived from the active brand asset `web/public/icon-512.png`, not a retired app. To reproduce it with installed macOS tools:
+
+```bash
+mkdir -p target/desktop-polish-icon.iconset
+for n in 16 32 128 256 512; do
+  sips -z "$n" "$n" web/public/icon-512.png --out "target/desktop-polish-icon.iconset/icon_${n}x${n}.png"
+  if [ "$n" -lt 512 ]; then
+    d=$((n * 2))
+    sips -z "$d" "$d" web/public/icon-512.png --out "target/desktop-polish-icon.iconset/icon_${n}x${n}@2x.png"
+  fi
+done
+iconutil -c icns target/desktop-polish-icon.iconset -o apps/desktop/resources/Safeparts.icns
+```
+
+The source asset is 512 pixels; the icon does not invent a 1024-pixel artwork variant. CMake includes the icon in the bundle Resources and names it in Info.plist.
+
+Focused UI-only evidence can be captured without desktop screenshots or production automation:
+
+```bash
+QT_QPA_PLATFORM=offscreen DESKTOP_POLISH_SCREENSHOTS="$PWD/target/desktop-polish-evidence" \
+  target/desktop-polish-build/desktop-actions productPolishLayoutAndMenus \
+  copyGlyphTracksPaletteAndDevicePixelRatio localHelpAndAboutUseNativeMenuRoles
+ctest --test-dir target/desktop-polish-build -R 'desktop-paste-admission|desktop-package-safety' --output-on-failure
+```
+
+Build that separate directory using the same CMake configuration as `desktop:build`, substituting `target/desktop-polish-build` for `target/desktop-build`. The tests use synthetic inputs and grab only the test widget. Use `QT_QPA_PLATFORM=cocoa` for native macOS captures; the test requests Qt application light/dark color schemes and restores the original scheme without changing OS settings. Offscreen rendering is not macOS Cocoa, Finder/Dock, or native menu qualification. Printing, the owner manual campaign, and release qualification remain out of scope.
+
 ## Owner-guided package checkpoint
 
 The owner ended the issue 151 manual campaign after representative checks of the package built from `9db3d4a6d237f4e58a21a94657ed054d9cf7e6a6` (manifest SHA-256 `3e60aecadff43e22c2d027b45727e88f808d6f5d99fc5f79089dc095af652e1c`, executable SHA-256 `a5d7ff6a1ff121efd9cb9d5dd7eacac2d1a2bb69b46c165c3ce10050b8bbc578`). Resume manual testing only on explicit owner direction. The owner's working assumption is that the package functions well enough for this development checkpoint. It does not turn untested cases into passes or authorize release, publication, or issue closure.
