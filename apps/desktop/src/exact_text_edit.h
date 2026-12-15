@@ -36,6 +36,7 @@ private:
     bool insertExact(const QString &text, Change change);
     void pasteFromClipboard();
     void removeSelectionOrCharacter(bool backwards);
+    void applyEdit(QTextCursor cursor, const QString &admitted, Change change);
     void renderAt(int position);
     void copySelection() const;
 

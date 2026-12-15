@@ -7,6 +7,7 @@
 #include <QKeyEvent>
 #include <QMenu>
 #include <QMimeData>
+#include <QScrollBar>
 #include <QSignalSpy>
 #include <QTest>
 #include <QTimer>
@@ -114,6 +115,16 @@ private slots:
         setClipboard("a\r\nb");
         passphrase.paste();
         QCOMPARE(passphrase.exactUtf8(), QByteArray("a\r\nb"));
+        QTest::keyClick(&passphrase, Qt::Key_X);
+        QCOMPARE(passphrase.exactUtf8(), QByteArray("a\r\nbx"));
+        QCOMPARE(passphrase.toPlainText(), QString(5, QChar(0x2022)));
+
+        ExactTextEdit imported;
+        QVERIFY(imported.setExactUtf8("one\r\ntwo\rthree", true));
+        imported.moveCursor(QTextCursor::Start);
+        QTest::keyClick(&imported, Qt::Key_X);
+        QCOMPARE(imported.exactUtf8(), QByteArray("xone\r\ntwo\rthree"));
+        QCOMPARE(imported.toPlainText(), QStringLiteral("xone\ntwo\nthree"));
 
         ExactTextEdit recovery(nullptr, 16 * 1'048'576);
         setClipboard("one\r\ntwo\rthree");
@@ -135,6 +146,45 @@ private slots:
         editor.setEnabled(false);
         editor.paste();
         QCOMPARE(clipboardReads, 0);
+    }
+
+    void typingUpdatesOnlyTheEditedRange() {
+        ExactTextEdit editor;
+        editor.show();
+        const QString prefix = QStringLiteral("line\n").repeated(100);
+        const QString suffix = QStringLiteral("\u2028\u2029\ufeff😀\nend\n") + prefix;
+        QVERIFY(editor.setExactUtf8((prefix + "abc" + suffix).toUtf8()));
+        QTextCursor cursor = editor.textCursor();
+        cursor.setPosition(prefix.size() + 2);
+        cursor.setPosition(prefix.size() + 1, QTextCursor::KeepAnchor);
+        editor.setTextCursor(cursor);
+        editor.centerCursor();
+        const int scroll = editor.verticalScrollBar()->value();
+        QVERIFY(scroll > 0);
+        QSignalSpy edits(editor.document(), &QTextDocument::contentsChange);
+        QTest::keyClick(&editor, Qt::Key_X);
+        QCOMPARE(editor.verticalScrollBar()->value(), scroll);
+        QCOMPARE(edits.size(), 1);
+        QCOMPARE(edits.first().at(0).toInt(), prefix.size() + 1);
+        QCOMPARE(edits.first().at(1).toInt(), 1);
+        QCOMPARE(edits.first().at(2).toInt(), 1);
+        QCOMPARE(editor.textCursor().position(), prefix.size() + 2);
+        QVERIFY(!editor.textCursor().hasSelection());
+        QCOMPARE(editor.exactUtf8(), (prefix + "axc" + suffix).toUtf8());
+
+        QInputMethodEvent ime;
+        ime.setCommitString(QStringLiteral("😀\r\n\u2028\u2029\ufeff"), -1, 1);
+        QApplication::sendEvent(&editor, &ime);
+        QTest::keyClick(&editor, Qt::Key_Delete);
+        QTest::keyClick(&editor, Qt::Key_Backspace);
+        const QString expected = prefix + QStringLiteral("a😀\n\u2028\u2029") + suffix;
+        QCOMPARE(editor.exactUtf8(), expected.toUtf8());
+        QCOMPARE(editor.exactUtf8Size(), expected.toUtf8().size());
+        QPlainTextEdit reference;
+        reference.setPlainText(expected);
+        QCOMPARE(editor.document()->toRawText(), reference.document()->toRawText());
+        QVERIFY(!editor.document()->isUndoAvailable());
+        QVERIFY(!editor.isUndoRedoEnabled());
     }
 
     void typingAndImeDoNotReadClipboard() {

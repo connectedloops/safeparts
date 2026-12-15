@@ -250,35 +250,40 @@ bool ExactTextEdit::insertExact(const QString &text, Change change) {
         return false;
     }
 
-    exact_.replace(start, end - start, admitted);
     exactUtf8Size_ = retainedBytes + *insertedBytes;
-    renderAt(start + admitted.size());
-    emit exactTextChanged(change);
+    applyEdit(cursor, admitted, change);
     return true;
 }
 
 void ExactTextEdit::removeSelectionOrCharacter(bool backwards) {
-    const QTextCursor cursor = textCursor();
-    int start = cursor.selectionStart();
-    int length = cursor.selectionEnd() - start;
-    if (length == 0) {
-        QTextCursor adjacent = cursor;
-        const QTextCursor::MoveOperation direction =
-            backwards ? QTextCursor::PreviousCharacter : QTextCursor::NextCharacter;
-        if (adjacent.movePosition(direction, QTextCursor::KeepAnchor)) {
-            start = adjacent.selectionStart();
-            length = adjacent.selectionEnd() - start;
-        }
-    }
-    if (length == 0)
+    QTextCursor cursor = textCursor();
+    const auto direction = backwards ? QTextCursor::PreviousCharacter : QTextCursor::NextCharacter;
+    if (!cursor.hasSelection() && !cursor.movePosition(direction, QTextCursor::KeepAnchor))
         return;
+    const int start = cursor.selectionStart();
+    const int length = cursor.selectionEnd() - start;
     const auto removedBytes = utf8Length(QStringView(exact_).mid(start, length), maximumUtf8Bytes_);
     if (!removedBytes)
         return;
-    exact_.remove(start, length);
     exactUtf8Size_ -= *removedBytes;
-    renderAt(start);
-    emit exactTextChanged(Change::Typing);
+    applyEdit(cursor, {}, Change::Typing);
+}
+
+void ExactTextEdit::applyEdit(QTextCursor cursor, const QString &admitted, Change change) {
+    const int start = cursor.selectionStart();
+    // Qt collapses CRLF in imported files, so their display offsets can differ from exact_.
+    const bool editInPlace = change == Change::Typing && !masked_ && normalizeLineEndings_
+                             && document()->characterCount() == exact_.size() + 1
+                             && (start == 0 || exact_.at(start - 1) != u'\r');
+    exact_.replace(start, cursor.selectionEnd() - start, admitted);
+    if (editInPlace) {
+        const QSignalBlocker blocker(this);
+        cursor.insertText(admitted);
+        setTextCursor(cursor);
+    } else {
+        renderAt(start + admitted.size());
+    }
+    emit exactTextChanged(change);
 }
 
 void ExactTextEdit::renderAt(int position) {
