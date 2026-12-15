@@ -51,6 +51,7 @@
 
 namespace {
 constexpr qsizetype kMaximumPassphraseBytes = 1'048'576;
+constexpr qsizetype kMaximumWrappedShareBytes = 8 * 1024;
 constexpr qsizetype kMaximumRecoveryFieldBytes = 16 * 1'048'576;
 constexpr qsizetype kMaximumRetainedRecoveryBytes = 160 * 1'048'576;
 constexpr qsizetype kMaximumGeneratedPresentationBytes = 160 * 1'048'576;
@@ -1113,6 +1114,7 @@ void DesktopWindow::addRecoveryField() {
     auto *editor = new ExactTextEdit(nullptr, kMaximumRecoveryFieldBytes);
     editor->setPlaceholderText(QStringLiteral("Paste a share here…"));
     configureEditor(editor, 80);
+    editor->setSoftWrapLimit(kMaximumWrappedShareBytes);
     fieldLayout->addWidget(editor, 1);
     recoveryFields_.append(editor);
     recoveryFieldsLayout_->addWidget(field);
@@ -1358,8 +1360,10 @@ void DesktopWindow::bytesFinished(quint64 generation, int status, SecureByteBuff
             return;
         }
         retainedGeneratedPresentationBytes_ += bytes.size() * kGeneratedPresentationExpansion;
-        generatedShareDisplays_.at(index)->setPlainText(
-            QString::fromUtf8(bytes.data(), bytes.size()));
+        auto *display = generatedShareDisplays_.at(index);
+        display->setLineWrapMode(bytes.size() <= kMaximumWrappedShareBytes
+                                     ? QPlainTextEdit::WidgetWidth : QPlainTextEdit::NoWrap);
+        display->setPlainText(QString::fromUtf8(bytes.data(), bytes.size()));
         ++nextGeneratedShare_;
         requestNextGeneratedShare();
         return;

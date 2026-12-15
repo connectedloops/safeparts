@@ -16,6 +16,7 @@ public:
     ~ExactTextEdit() override;
     QByteArray exactUtf8() const;
     qsizetype exactUtf8Size() const;
+    void setSoftWrapLimit(qsizetype maximumUtf8Bytes);
     void clearExact();
     bool setExactUtf8(QByteArrayView bytes, bool preserveLineEndings = false);
 
@@ -37,12 +38,13 @@ private:
     void pasteFromClipboard();
     void removeSelectionOrCharacter(bool backwards);
     void applyEdit(QTextCursor cursor, const QString &admitted, Change change);
-    void renderAt(int position);
+    void renderAt(int position, QTextCursor cursor = {}, const QString &admitted = {});
     void copySelection() const;
 
     QString exact_;
     qsizetype exactUtf8Size_ = 0;
     qsizetype maximumUtf8Bytes_ = 0;
+    qsizetype softWrapLimit_ = 0;
     bool masked_ = false;
     bool normalizeLineEndings_ = true;
 };

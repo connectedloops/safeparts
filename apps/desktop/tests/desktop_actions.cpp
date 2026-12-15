@@ -40,6 +40,7 @@
 #include <QTabBar>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTextBlock>
 #include <QTimer>
 
 #include <algorithm>
@@ -765,6 +766,109 @@ private slots:
             QCOMPARE(window.focusWidget(), third);
             capture(QStringLiteral("combine-scroll"));
         }
+    }
+    void shareEditorsReflowWithoutChangingBytes_data() {
+        QTest::addColumn<int>("encoding");
+        QTest::newRow("Words") << 3;
+        QTest::newRow("Base64url") << 1;
+    }
+    void shareEditorsReflowWithoutChangingBytes() {
+        QFETCH(int, encoding);
+        DesktopWindow window;
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        selectEncoding(window, "createEncoding", encoding);
+        const QString secret = QStringLiteral("Example: garden journals, volume 3. ").repeated(6);
+        pasteIntoCreate(window, secret);
+        QCOMPARE(required<ExactTextEdit>(&window, "secretInput")->lineWrapMode(), QPlainTextEdit::NoWrap);
+        const QString first = createAndCopy(window, 1);
+        const QString second = createAndCopy(window, 2);
+        QVERIFY(!first.isEmpty() && !second.isEmpty());
+        const auto checkReflow = [&](QPlainTextEdit *editor) {
+            QCOMPARE(editor->blockCount(), 1);
+            const auto lines = [editor] { return editor->document()->firstBlock().layout()->lineCount(); };
+            QTRY_VERIFY(lines() > 1);
+            const int compactLines = lines();
+            QCOMPARE(editor->horizontalScrollBar()->maximum(), 0);
+            const int split = editor->document()->firstBlock().layout()->lineAt(1).textStart();
+            QVERIFY(split >= 5 && split + 5 <= first.size());
+            if (encoding == 3)
+                QVERIFY(first.at(split - 1).isSpace());
+            const auto initial = window.size();
+            window.resize(1200, 850);
+            QTRY_VERIFY(lines() > 1 && lines() < compactLines);
+            QCOMPARE(editor->horizontalScrollBar()->maximum(), 0);
+            window.resize(initial);
+            QTRY_COMPARE(lines(), compactLines);
+            QVERIFY(editor->toPlainText() == first);
+            QTextCursor selection = editor->textCursor();
+            selection.setPosition(split - 5);
+            selection.setPosition(split + 5, QTextCursor::KeepAnchor);
+            editor->setTextCursor(selection);
+            QApplication::clipboard()->clear();
+            QTest::keySequence(editor, QKeySequence::Copy);
+            QVERIFY(QApplication::clipboard()->text() == first.mid(split - 5, 10));
+        };
+        auto *display = required<QPlainTextEdit>(&window, "generatedShare1");
+        QCOMPARE(display->verticalScrollBar()->value(), 0);
+        QVERIFY(display->verticalScrollBar()->maximum() > 0);
+        checkReflow(display);
+        chooseRecover(window);
+        pasteRecovery(window, first);
+        auto *input = required<ExactTextEdit>(&window, "recoveryShare1");
+        QCOMPARE(input->textCursor().position(), first.size());
+        checkReflow(input);
+        QVERIFY(input->exactUtf8() == first.toUtf8());
+        pasteRecovery(window, second);
+        auto *combine = required<QPushButton>(&window, "recoverButton");
+        QTRY_VERIFY(combine->isEnabled());
+        combine->click();
+        auto *recovered = required<QPlainTextEdit>(&window, "recoveredText");
+        QTRY_VERIFY(recovered->isVisible());
+        QCOMPARE(recovered->lineWrapMode(), QPlainTextEdit::NoWrap);
+        QVERIFY(recovered->toPlainText() == secret);
+    }
+    void shareWrappingIsBoundedBeforeLayout() {
+        DesktopWindow window;
+        window.show();
+        selectEncoding(window, "createEncoding", 1);
+        constexpr int limit = 8 * 1024;
+        pasteIntoCreate(window, QString(limit, QLatin1Char('x')));
+        const QString large = createAndCopy(window, 1);
+        QVERIFY(large.size() > limit);
+        auto *display = required<QPlainTextEdit>(&window, "generatedShare1");
+        QCOMPARE(display->lineWrapMode(), QPlainTextEdit::NoWrap);
+        QVERIFY(display->horizontalScrollBar()->maximum() > 0);
+
+        chooseRecover(window);
+        auto *input = required<ExactTextEdit>(&window, "recoveryShare1");
+        connect(input->document(), &QTextDocument::contentsChange, input, [input](int, int removed, int) {
+            if (removed > limit || input->exactUtf8Size() > limit)
+                QCOMPARE(input->lineWrapMode(), QPlainTextEdit::NoWrap);
+        });
+        const QByteArray boundary = QByteArray(limit - 2, 'x') + "\xc3\xa9";
+        QVERIFY(input->setExactUtf8(boundary, true));
+        QCOMPARE(input->lineWrapMode(), QPlainTextEdit::WidgetWidth);
+        QTest::keyClick(input, Qt::Key_X);
+        QCOMPARE(input->lineWrapMode(), QPlainTextEdit::NoWrap);
+        QTest::keyClick(input, Qt::Key_Backspace);
+        QCOMPARE(input->lineWrapMode(), QPlainTextEdit::WidgetWidth);
+        QVERIFY(input->exactUtf8() == boundary);
+        QCOMPARE(input->horizontalScrollBar()->maximum(), 0);
+
+        input->selectAll();
+        QApplication::clipboard()->setText(large);
+        input->paste();
+        QCOMPARE(input->lineWrapMode(), QPlainTextEdit::NoWrap);
+        QVERIFY(input->exactUtf8() == large.toUtf8());
+        input->selectAll();
+        QTest::keyClick(input, Qt::Key_X);
+        QCOMPARE(input->lineWrapMode(), QPlainTextEdit::WidgetWidth);
+        QCOMPARE(input->horizontalScrollBar()->maximum(), 0);
+        QVERIFY(input->setExactUtf8(large.toUtf8(), true));
+        QCOMPARE(input->lineWrapMode(), QPlainTextEdit::NoWrap);
+        input->clearExact();
+        QCOMPARE(input->lineWrapMode(), QPlainTextEdit::WidgetWidth);
     }
     void editorsUseWindowSpaceAndShrinkWithoutLosingWork() {
         DesktopWindow window;

@@ -34,6 +34,8 @@ Printing remains deferred by owner priority and is not a passed check. Issue 151
 
 The window opens at 704x508. Both initial forms fit at the 620x480 minimum on the Qt 6.9.1 Cocoa development host. When you enlarge the window, the text fields and results grow with it. The header stays above the scrolling page and lines up with its margins. Qt uses the system scrollbar preference. The app does not save window geometry.
 
+In Split and Combine, share text up to 8 KiB per field wraps to fit the window. These visual breaks never add newlines to a selection, copy or saved file. Larger fields scroll horizontally so Qt need not reflow long lines on every edit.
+
 Choose how many shares to create and how many you need to recover the secret. The steppers accept clicks and keyboard input, not wheel changes. Split keeps your source above the results and scrolls to the first share. Combine starts in Auto and shows the detected format only for the current inspection. Progress counts distinct shares, not filled fields. Add share focuses the new editor. Automatic expansion and file imports leave focus alone.
 
 | macOS shortcut | Action |

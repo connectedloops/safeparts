@@ -74,6 +74,11 @@ qsizetype ExactTextEdit::exactUtf8Size() const {
     return exactUtf8Size_;
 }
 
+void ExactTextEdit::setSoftWrapLimit(qsizetype maximumUtf8Bytes) {
+    softWrapLimit_ = maximumUtf8Bytes;
+    setLineWrapMode(softWrapLimit_ > 0 && exactUtf8Size_ <= softWrapLimit_ ? WidgetWidth : NoWrap);
+}
+
 bool ExactTextEdit::setExactUtf8(QByteArrayView bytes, bool preserveLineEndings) {
     if (bytes.size() > maximumUtf8Bytes_)
         return false;
@@ -278,21 +283,26 @@ void ExactTextEdit::applyEdit(QTextCursor cursor, const QString &admitted, Chang
                              && document()->characterCount() == exact_.size() + 1
                              && (start == 0 || exact_.at(start - 1) != u'\r');
     exact_.replace(start, cursor.selectionEnd() - start, admitted);
-    if (editInPlace) {
-        const QSignalBlocker blocker(this);
-        cursor.insertText(admitted);
-        setTextCursor(cursor);
-    } else {
-        renderAt(start + admitted.size());
-    }
+    renderAt(start + admitted.size(), editInPlace ? cursor : QTextCursor(), admitted);
     emit exactTextChanged(change);
 }
 
-void ExactTextEdit::renderAt(int position) {
+void ExactTextEdit::renderAt(int position, QTextCursor cursor, const QString &admitted) {
     const QSignalBlocker blocker(this);
-    QPlainTextEdit::setPlainText(masked_ ? QString(exact_.size(), QChar(0x2022)) : exact_);
-    QTextCursor cursor = textCursor();
-    cursor.setPosition(qBound(0, position, document()->characterCount() - 1));
+    // Disable wrapping before inserting large text; restore it only after removing the old text.
+    const auto mode = exactUtf8Size_ <= softWrapLimit_ ? WidgetWidth : NoWrap;
+    const bool changeMode = softWrapLimit_ > 0 && lineWrapMode() != mode;
+    if (changeMode && mode == NoWrap)
+        setLineWrapMode(NoWrap);
+    if (cursor.isNull()) {
+        QPlainTextEdit::setPlainText(masked_ ? QString(exact_.size(), QChar(0x2022)) : exact_);
+        cursor = textCursor();
+        cursor.setPosition(qBound(0, position, document()->characterCount() - 1));
+    } else {
+        cursor.insertText(admitted);
+    }
+    if (changeMode && mode == WidgetWidth)
+        setLineWrapMode(WidgetWidth);
     setTextCursor(cursor);
 }
 
