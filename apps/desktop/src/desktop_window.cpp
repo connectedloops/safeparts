@@ -39,6 +39,7 @@
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QStyleHints>
+#include <QStyleOptionButton>
 #include <QUtf8StringView>
 #include <QTabBar>
 #include <QThread>
@@ -307,6 +308,7 @@ public:
         label->setBuddy(this);
         setFocusPolicy(Qt::StrongFocus);
         setAutoDefault(false);
+        setMinimumSize(100, 30);
         auto *popup = new QMenu(this);
         setMenu(popup);
         for (int id = allowAuto ? 0 : 1; id <= 4; ++id) {
@@ -332,6 +334,13 @@ public:
     void reset() {
         const QSignalBlocker blocker(this);
         initial_->setChecked(true);
+    }
+protected:
+    void initStyleOption(QStyleOptionButton *option) const override {
+        QPushButton::initStyleOption(option);
+        // Keep native button feedback without the accented pop-up bezel.
+        option->features &= ~QStyleOptionButton::HasMenu;
+        option->text += QStringLiteral("   ▾");
     }
 private:
     QAction *initial_ = nullptr;
@@ -1576,7 +1585,10 @@ void DesktopWindow::revealAfterLayout(QWidget *target) {
         if (generation != generation_ || !target->isVisible())
             return;
         auto *page = qobject_cast<QScrollArea *>(pages_->currentWidget());
-        page->ensureWidgetVisible(target, 0, 24);
+        if (target == createdResult_)
+            page->verticalScrollBar()->setValue(target->mapTo(page->widget(), QPoint()).y());
+        else
+            page->ensureWidgetVisible(target, 0, 24);
     });
 }
 
@@ -1612,7 +1624,7 @@ void DesktopWindow::showCreated(quint16 shareCount) {
         }
         auto *row = new QWidget;
         auto *rowLayout = new QVBoxLayout(row);
-        rowLayout->setContentsMargins(0, 8, 0, 12);
+        rowLayout->setContentsMargins(0, 6, 0, 9);
         rowLayout->setSpacing(4);
         auto *rowHeader = new QHBoxLayout;
         auto *number = label(QStringLiteral("Share %1").arg(index + 1));
@@ -1630,7 +1642,7 @@ void DesktopWindow::showCreated(quint16 shareCount) {
         share->setReadOnly(true);
         share->setUndoRedoEnabled(false);
         share->setTextInteractionFlags(Qt::TextSelectableByKeyboard | Qt::TextSelectableByMouse);
-        share->setFixedHeight(72);
+        share->setFixedHeight(60);
         configureEditor(share);
         generatedShareDisplays_.append(share);
         rowLayout->addWidget(share, 1);
@@ -1681,8 +1693,7 @@ void DesktopWindow::showCreated(quint16 shareCount) {
     createdRows_->show();
     createdResult_->show();
     createdResult_->updateGeometry();
-    if (shareCount > 0)
-        revealAfterLayout(rows->itemAt(0)->widget());
+    revealAfterLayout(createdResult_);
     const qsizetype secretBytes = usesSecretFile_ ? secretFileBytes_.size()
                                                    : secretInput_->exactUtf8Size();
     const qsizetype shareCountSize = qsizetype(shareCount);
@@ -1760,6 +1771,7 @@ void DesktopWindow::releaseRevealedGeneratedShare() {
 void DesktopWindow::finishLazyGeneratedPresentation() {
     for (QPlainTextEdit *display : std::as_const(generatedShareDisplays_)) {
         display->clear();
+        display->setFixedHeight(72);
         display->setPlaceholderText(QStringLiteral("Copy to reveal this Recovery share."));
     }
     retainedGeneratedPresentationBytes_ = 0;

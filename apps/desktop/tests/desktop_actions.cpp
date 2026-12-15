@@ -623,6 +623,23 @@ private slots:
         required<QAction>(&window, "closeAction")->trigger();
         QVERIFY(!window.isVisible());
     }
+    void largeSetRevealsOnlyTheStartAndResetsToTheForm() {
+        DesktopWindow window;
+        window.show();
+        pasteIntoCreate(window, QStringLiteral("synthetic larger set"));
+        required<QSpinBox>(&window, "shareCountInput")->setValue(255);
+        required<QPushButton>(&window, "createButton")->click();
+        auto *results = required<QWidget>(&window, "createdResult");
+        auto *page = pageFor(results);
+        QTRY_VERIFY(results->isVisible());
+        QTRY_COMPARE(results->mapTo(page->viewport(), QPoint()).y(), 0);
+        QVERIFY(fullyVisible(required<QPlainTextEdit>(&window, "generatedShare2")));
+        QVERIFY(!fullyVisible(required<QPlainTextEdit>(&window, "generatedShare255")));
+        required<QAction>(&window, "startOverAction")->trigger();
+        QTRY_COMPARE(page->verticalScrollBar()->maximum(), 0);
+        QCOMPARE(page->verticalScrollBar()->value(), 0);
+        QVERIFY(fullyVisible(required<QWidget>(&window, "createSurface")));
+    }
     void resultsAndNewFieldsScrollIntoView() {
         const QString evidence = qEnvironmentVariable("DESKTOP_POLISH_SCREENSHOTS");
         auto *hints = QGuiApplication::styleHints();
@@ -658,10 +675,17 @@ private slots:
             QTRY_VERIFY(fullyVisible(share->parentWidget()));
             QVERIFY(fullyVisible(required<QPushButton>(&window, "saveShare1")));
             auto *bar = pageFor(share)->verticalScrollBar();
-            QVERIFY(bar->value() > 0);
+            auto *results = required<QWidget>(&window, "createdResult");
+            auto *viewport = pageFor(share)->viewport();
+            QTRY_VERIFY(results->mapTo(viewport, QPoint()).y() >= 0);
+            QVERIFY(results->mapTo(viewport, QPoint()).y() < 40);
+            QVERIFY(fullyVisible(required<QPlainTextEdit>(&window, "generatedShare2")));
+            QVERIFY(fullyVisible(required<QPlainTextEdit>(&window, "generatedShare3")));
             capture(QStringLiteral("split-revealed"));
-            bar->setValue(bar->maximum());
+            bar->setValue(bar->maximum() - 18);
+            const int position = bar->value();
             QCOMPARE(createAndCopy(window, 1), first);
+            QCOMPARE(bar->value(), position);
             capture(QStringLiteral("split-results"));
             const auto second = createAndCopy(window, 2);
             chooseRecover(window);
@@ -927,7 +951,7 @@ private slots:
     void protected_fixtures_are_safe_and_interoperate_through_qt();
     void protected_inspection_errors_preserve_passphrase_until_valid_unprotected_replacement();
     void unsupported_version_and_kdf_are_distinct_from_corruption();
-    void empty_recovery_field_precedence_survives_encoding_inspection();
+    void distinct_share_progress_survives_encoding_changes();
     void created_shares_keep_source_and_use_compact_native_layout();
     void generated_shares_show_authoritative_text_and_clear_stale_previews();
     void maximum_words_split_keeps_every_share_exportable();
@@ -2184,7 +2208,7 @@ void DesktopActions::unsupported_version_and_kdf_are_distinct_from_corruption() 
     QVERIFY(!required<QPushButton>(&protectedWindow, "recoverButton")->isEnabled());
 }
 
-void DesktopActions::empty_recovery_field_precedence_survives_encoding_inspection() {
+void DesktopActions::distinct_share_progress_survives_encoding_changes() {
     DesktopWindow window;
     window.show();
     pasteIntoCreate(window, QStringLiteral("empty-field inspection precedence"));
