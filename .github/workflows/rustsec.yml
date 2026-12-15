@@ -14,8 +14,6 @@ on:
       - 'rustsec-policy.toml'
       - 'scripts/dev/rustsec_audit.py'
       - '.github/workflows/rustsec.yml'
-  schedule:
-    - cron: '23 7 * * 1'
   workflow_dispatch:
 
 permissions:
