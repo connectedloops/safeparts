@@ -69,37 +69,29 @@ def load_exceptions(path: Path, today: date) -> tuple[dict[str, dict[str, Any]],
     return by_advisory, errors
 
 
-def findings_from_report(report: dict[str, Any]) -> tuple[list[Finding], list[Finding]]:
-    vulnerabilities = [
-        Finding(
-            advisory=item["advisory"]["id"],
-            category="vulnerability",
-            package=item["package"]["name"],
-        )
+def findings_from_report(report: dict[str, Any]) -> tuple[list[str], list[Finding]]:
+    errors = [
+        f"{item['advisory']['id']}: vulnerability in {item['package']['name']}"
         for item in report.get("vulnerabilities", {}).get("list", [])
     ]
 
     warnings = []
     for category, items in report.get("warnings", {}).items():
-        warnings.extend(
-            Finding(
-                advisory=item["advisory"]["id"],
-                category=category,
-                package=item["package"]["name"],
-            )
-            for item in items
-        )
-    return vulnerabilities, warnings
+        for item in items:
+            package = item["package"]
+            advisory = (item.get("advisory") or {}).get("id")
+            if not advisory:
+                label = f"{package['name']} {package.get('version', '')}".rstrip()
+                errors.append(f"{category} warning for {label}: no advisory ID")
+                continue
+            warnings.append(Finding(advisory, category, package["name"]))
+    return errors, warnings
 
 
 def evaluate(
     report: dict[str, Any], exceptions: dict[str, dict[str, Any]]
 ) -> tuple[list[str], list[Finding]]:
-    vulnerabilities, warnings = findings_from_report(report)
-    errors = [
-        f"{finding.advisory}: vulnerability in {finding.package}"
-        for finding in vulnerabilities
-    ]
+    errors, warnings = findings_from_report(report)
     allowed: list[Finding] = []
     observed = set()
 
