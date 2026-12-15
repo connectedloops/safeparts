@@ -12,6 +12,7 @@
 #include <functional>
 #include <memory>
 
+class CopyButton;
 class QCheckBox;
 class QComboBox;
 class QLabel;
@@ -142,7 +143,7 @@ private:
     QWidget *createdRows_ = nullptr;
     QLabel *createdTitle_ = nullptr;
     QList<QPlainTextEdit *> generatedShareDisplays_;
-    QList<QPushButton *> generatedShareCopyButtons_;
+    QList<CopyButton *> generatedShareCopyButtons_;
     QList<QPushButton *> generatedShareSaveButtons_;
     quint16 nextGeneratedShare_ = 0;
     qsizetype retainedGeneratedPresentationBytes_ = 0;
@@ -165,7 +166,7 @@ private:
     QPushButton *recoverButton_ = nullptr;
     QWidget *recoveryResult_ = nullptr;
     QPlainTextEdit *recoveredDisplay_ = nullptr;
-    QPushButton *copyRecovered_ = nullptr;
+    CopyButton *copyRecovered_ = nullptr;
     QPushButton *saveRecovered_ = nullptr;
 
     std::shared_ptr<DesktopAllocationPolicy> allocationPolicy_;

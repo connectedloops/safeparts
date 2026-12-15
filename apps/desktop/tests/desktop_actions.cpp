@@ -143,13 +143,6 @@ QString createAndCopy(DesktopWindow &window, int index) {
                                  ->toPlainText();
     QApplication::clipboard()->clear();
     QTest::mouseClick(copy, Qt::LeftButton);
-    if (!QTest::qWaitFor(
-            [&window, index] {
-                return required<QLabel>(&window, "createStatus")->text()
-                       == QStringLiteral("Share %1 copied.").arg(index);
-            },
-            10'000))
-        return {};
     if (!QTest::qWaitFor([&expected] { return QApplication::clipboard()->text() == expected; },
                          10'000))
         return {};
@@ -386,6 +379,46 @@ private slots:
                 }
             }
         }
+    }
+    void copyFeedbackFollowsSuccessfulHandoff() {
+        auto policy = std::make_shared<OneShotAllocationPolicy>();
+        DesktopWindow window(policy);
+        window.show();
+        pasteIntoCreate(window, QStringLiteral("synthetic copy feedback"));
+        required<QPushButton>(&window, "createButton")->click();
+        QTRY_VERIFY(required<QWidget>(&window, "createdShares")->isVisible());
+        auto *first = required<QPushButton>(&window, "copyShare1");
+        auto *second = required<QPushButton>(&window, "copyShare2");
+        QTRY_VERIFY(first->isEnabled());
+        const auto glyph = [](QPushButton *button) { return button->icon().pixmap(20).toImage(); };
+        const QImage initial = glyph(first);
+        const QString share1 = createAndCopy(window, 1);
+        QVERIFY(!share1.isEmpty());
+        const QImage checked = glyph(first);
+        QVERIFY(checked != initial);
+        QCOMPARE(glyph(second), initial);
+        QTest::qWait(950);
+        QCOMPARE(createAndCopy(window, 1), share1);
+        QTest::qWait(750);
+        QCOMPARE(glyph(first), checked);
+        QTRY_COMPARE(glyph(first), initial);
+        QCOMPARE(createAndCopy(window, 1), share1);
+        policy->failNext(DesktopAllocationBoundary::ClipboardHandoff);
+        first->click();
+        QTRY_VERIFY(first->isEnabled());
+        QCOMPARE(glyph(first), initial);
+        const QString share2 = createAndCopy(window, 2);
+        chooseRecover(window);
+        QCOMPARE(glyph(second), initial);
+        pasteRecovery(window, share1);
+        pasteRecovery(window, share2);
+        required<QPushButton>(&window, "recoverButton")->click();
+        auto *copy = required<QPushButton>(&window, "copyRecoveredButton");
+        QTRY_VERIFY(copy->isVisible());
+        copy->click();
+        QTRY_COMPARE(glyph(copy), checked);
+        required<ExactTextEdit>(&window, "recoveryShare1")->clearExact();
+        QCOMPARE(glyph(copy), initial);
     }
     void localHelpAndAboutUseNativeMenuRoles() {
         DesktopWindow window;
@@ -2139,9 +2172,6 @@ void DesktopActions::maximum_words_split_keeps_every_share_exportable() {
         QElapsedTimer copyClock;
         copyClock.start();
         QTest::mouseClick(copy, Qt::LeftButton);
-        QTRY_COMPARE_WITH_TIMEOUT(
-            required<QLabel>(&window, "createStatus")->text(),
-            QStringLiteral("Share %1 copied.").arg(index), 30'000);
         QTRY_VERIFY_WITH_TIMEOUT(!clipboardLatency.isEmpty(), 30'000);
         maximumNativeClipboardLatency =
             std::max(maximumNativeClipboardLatency, clipboardLatency.takeFirst().at(0).toLongLong());
