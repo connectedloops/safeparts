@@ -872,6 +872,7 @@ private slots:
     void binary_file_create_share_save_load_and_exact_recovery_save();
     void file_dialog_cancellation_and_rejected_imports_preserve_state();
     void exact_file_byte_forms_and_empty_recovery_save();
+    void share_save_feedback_tracks_only_the_latest_confirmed_export();
     void file_export_failures_preserve_share_identity();
     void stale_file_export_never_writes_after_edit();
     void file_workflow_storage_trace();
@@ -1319,6 +1320,71 @@ void DesktopActions::exact_file_byte_forms_and_empty_recovery_save() {
     required<QAction>(&window, "saveAction")->trigger();
     QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(emptyOutput), 10'000);
     QCOMPARE(QFileInfo(emptyOutput).size(), qint64(0));
+}
+
+void DesktopActions::share_save_feedback_tracks_only_the_latest_confirmed_export() {
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const auto path = directory.filePath(QStringLiteral("same-destination.txt"));
+    const auto chooseDestination = [&] { return path; };
+    DesktopWindow window;
+    window.setFileServicesForTests(std::make_shared<FileIo>(), {}, {}, chooseDestination);
+    window.show();
+    pasteIntoCreate(window, QStringLiteral("synthetic overwrite"));
+    required<QPushButton>(&window, "createButton")->click();
+    QTRY_VERIFY(required<QWidget>(&window, "createdResult")->isVisible());
+    auto *save1 = required<QPushButton>(&window, "saveShare1");
+    auto *save2 = required<QPushButton>(&window, "saveShare2");
+    auto *status1 = required<QLabel>(&window, "shareExportStatus1");
+    auto *status2 = required<QLabel>(&window, "shareExportStatus2");
+    QTRY_VERIFY(save1->isEnabled());
+    const auto first = required<QPlainTextEdit>(&window, "generatedShare1")->toPlainText().toUtf8();
+    const auto second = required<QPlainTextEdit>(&window, "generatedShare2")->toPlainText().toUtf8();
+    QVERIFY(!first.isEmpty() && !second.isEmpty() && first != second);
+    const auto checkFile = [&](const QByteArray &expected) {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QVERIFY(file.readAll() == expected);
+    };
+    save1->click();
+    QTRY_COMPARE(status1->text(), QStringLiteral("Saved."));
+    checkFile(first);
+    window.setFileServicesForTests(std::make_shared<FileIo>(), {}, {}, [] { return QString(); });
+    save2->click();
+    QCOMPARE(status1->text(), QStringLiteral("Saved."));
+    QCOMPARE(status2->text(), QStringLiteral("Save canceled."));
+    checkFile(first);
+    window.setFileServicesForTests(std::make_shared<FileIo>(), {}, {}, chooseDestination);
+    save2->click();
+    QVERIFY(status1->text().isEmpty());
+    QTRY_COMPARE(status2->text(), QStringLiteral("Saved."));
+    checkFile(second);
+
+    class ShortOverwrite final : public FileDevice {
+    public:
+        explicit ShortOverwrite(const QString &path) : file_(path) {}
+        bool openReadOnly() override { return false; }
+        bool openWriteTruncate() override { return file_.open(QIODevice::WriteOnly | QIODevice::Truncate); }
+        qint64 read(char *, qint64) override { return -1; }
+        qint64 write(const char *data, qint64 size) override { return file_.write(data, size / 2); }
+        bool flush() override { return file_.flush(); }
+        bool close() override { file_.close(); return file_.error() == QFileDevice::NoError; }
+    private:
+        QFile file_;
+    };
+    auto shortWrite = std::make_shared<FileIo>([](const QString &destination) {
+        return std::make_unique<ShortOverwrite>(destination);
+    });
+    window.setFileServicesForTests(shortWrite, {}, {}, chooseDestination);
+    save1->click();
+    QVERIFY(status2->text().isEmpty());
+    QTRY_VERIFY(status1->text().contains(QStringLiteral("incomplete")));
+    checkFile(first.left(first.size() / 2));
+    window.setFileServicesForTests(std::make_shared<FileIo>(), {}, {}, chooseDestination);
+    save2->click();
+    QTRY_COMPARE(status2->text(), QStringLiteral("Saved."));
+    QVERIFY(status1->text().contains(QStringLiteral("incomplete")));
+    checkFile(second);
 }
 
 void DesktopActions::file_export_failures_preserve_share_identity() {

@@ -1689,7 +1689,12 @@ void DesktopWindow::showCreated(quint16 shareCount) {
                 generatedShareStatuses_.at(index)->setText(QStringLiteral("Save canceled."));
                 return;
             }
-            generatedShareStatuses_.at(index)->clear();
+            // A confirmed overwrite can invalidate any previous success, even if the write fails.
+            for (auto *status : std::as_const(generatedShareStatuses_)) {
+                if (status == generatedShareStatuses_.at(index)
+                    || status->text() == saveStatus(FileIo::Status::Ok))
+                    status->clear();
+            }
             pendingDestination_ = destination;
             pending_ = Pending::SaveShare;
             pendingShareIndex_ = index;
