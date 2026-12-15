@@ -5,6 +5,7 @@
 #include "rust_worker.h"
 #include "segmented_share_view.h"
 
+#include <QAccessible>
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QComboBox>
@@ -258,8 +259,8 @@ void configureEditor(QPlainTextEdit *editor) {
 
 class CopyIconEngine final : public QIconEngine {
 public:
-    explicit CopyIconEngine(QColor color) : color_(color) {}
-    QIconEngine *clone() const override { return new CopyIconEngine(color_); }
+    CopyIconEngine(QColor color, bool copied) : color_(color), copied_(copied) {}
+    QIconEngine *clone() const override { return new CopyIconEngine(color_, copied_); }
     void paint(QPainter *target, const QRect &rect, QIcon::Mode, QIcon::State) override {
         target->save();
         target->translate(rect.topLeft());
@@ -270,6 +271,17 @@ public:
                  Qt::RoundJoin);
         painter.setPen(pen);
         painter.setBrush(Qt::NoBrush);
+        if (copied_) {
+            pen.setWidthF(3.0);
+            painter.setPen(pen);
+            QPainterPath check;
+            check.moveTo(3, 12);
+            check.lineTo(9, 18);
+            check.lineTo(21, 5);
+            painter.drawPath(check);
+            target->restore();
+            return;
+        }
         painter.drawRoundedRect(QRectF(8, 8, 10, 10), 0.8, 0.8);
         QPainterPath rear;
         rear.moveTo(5, 14);
@@ -292,37 +304,54 @@ public:
     }
 private:
     QColor color_;
+    bool copied_;
 };
+} // namespace
 
-class CopyPaletteObserver final : public QObject {
+class CopyButton final : public QPushButton {
 public:
-    explicit CopyPaletteObserver(QPushButton *button) : QObject(button), button_(button) {
-        button->installEventFilter(this);
+    explicit CopyButton(const QString &name) {
+        setIconSize(QSize(20, 20));
+        setAccessibleName(name);
+        setToolTip(name);
+        setAutoDefault(false);
+        setFlat(true);
+        setFixedSize(32, 30);
+        feedback_.setSingleShot(true);
+        connect(&feedback_, &QTimer::timeout, this, &CopyButton::refresh);
+        connect(this, &QPushButton::clicked, this, &CopyButton::resetFeedback);
         refresh();
     }
-    bool eventFilter(QObject *, QEvent *event) override {
+
+    void acknowledge(const QString &message) {
+        feedback_.start(1500);
+        refresh();
+        QAccessibleAnnouncementEvent event(this, message);
+        QAccessible::updateAccessibility(&event);
+    }
+
+    void resetFeedback() {
+        if (feedback_.isActive()) {
+            feedback_.stop();
+            refresh();
+        }
+    }
+
+protected:
+    void changeEvent(QEvent *event) override {
+        QPushButton::changeEvent(event);
         if (event->type() == QEvent::PaletteChange)
             refresh();
-        return false;
     }
+
 private:
     void refresh() {
-        button_->setIcon(QIcon(new CopyIconEngine(button_->palette().color(QPalette::ButtonText))));
+        setIcon(QIcon(new CopyIconEngine(palette().color(QPalette::Active, QPalette::ButtonText), feedback_.isActive())));
     }
-    QPushButton *button_;
+    QTimer feedback_;
 };
 
-void configureCopyButton(QPushButton *button, const QString &accessibleName) {
-    button->setText({});
-    new CopyPaletteObserver(button);
-    button->setIconSize(QSize(20, 20));
-    button->setAccessibleName(accessibleName);
-    button->setToolTip(accessibleName);
-    button->setAutoDefault(false);
-    button->setFlat(true);
-    button->setFixedSize(32, 30);
-}
-
+namespace {
 QWidget *centeredPage(QWidget *content) {
     auto *viewport = new QWidget;
     auto *layout = new QHBoxLayout(viewport);
@@ -777,9 +806,8 @@ QWidget *DesktopWindow::buildRecoverPage() {
     recoveredDisplay_->setFixedHeight(130);
     configureEditor(recoveredDisplay_);
     resultLayout->addWidget(recoveredDisplay_);
-    copyRecovered_ = new QPushButton;
+    copyRecovered_ = new CopyButton(QStringLiteral("Copy recovered Secret"));
     copyRecovered_->setObjectName(QStringLiteral("copyRecoveredButton"));
-    configureCopyButton(copyRecovered_, QStringLiteral("Copy recovered Secret"));
     auto *resultActions = new QHBoxLayout;
     resultActions->addStretch();
     resultActions->addWidget(copyRecovered_);
@@ -1081,6 +1109,7 @@ void DesktopWindow::recoveryInputChanged(ExactTextEdit::Change change) {
     nextGeneration();
     recoverySyncTimer_->start(change == ExactTextEdit::Change::Typing ? 250 : 0);
     if (!recoveryResult_->isHidden()) {
+        copyRecovered_->resetFeedback();
         recoveryResult_->hide();
         recoveredDisplay_->clear();
     }
@@ -1154,6 +1183,7 @@ void DesktopWindow::recover() {
     }
     SecureByteBuffer passphrase = SecureByteBuffer::take(std::move(passphraseBytes));
     passphraseBytes.fill(0);
+    copyRecovered_->resetFeedback();
     recoveryResult_->hide();
     recoveredDisplay_->clear();
     pending_ = Pending::Recover;
@@ -1293,9 +1323,7 @@ void DesktopWindow::bytesFinished(quint64 generation, int status, SecureByteBuff
         return;
     }
     if (purpose == kShareClipboardPurpose) {
-        const bool needsSegmentedPresentation =
-            asciiValidated && lazyGeneratedPresentation_
-            && index < static_cast<quint16>(generatedShareDisplays_.size());
+        bool copied = false;
         const bool clipboardAllowed =
             allocationPolicy_->allow(DesktopAllocationBoundary::ClipboardHandoff);
         if (!clipboardAllowed) {
@@ -1305,12 +1333,19 @@ void DesktopWindow::bytesFinished(quint64 generation, int status, SecureByteBuff
         } else {
             QElapsedTimer clipboardTimer;
             clipboardTimer.start();
-            const bool copied = writeClipboardUtf8(bytes.view());
+            copied = writeClipboardUtf8(bytes.view());
             emit clipboardWriteObserved(clipboardTimer.elapsed());
-            if (copied)
-                createStatus_->setText(QStringLiteral("Share %1 copied.").arg(index + 1));
+            if (generation != generation_ || pending_ != Pending::CopyShare)
+                return;
+            if (copied) {
+                createStatus_->clear();
+                generatedShareCopyButtons_.at(index)->acknowledge(
+                    QStringLiteral("Share %1 copied").arg(index + 1));
+            } else {
+                createStatus_->setText(QStringLiteral("Share could not be copied."));
+            }
         }
-        if (clipboardAllowed && needsSegmentedPresentation) {
+        if (copied && lazyGeneratedPresentation_) {
             releaseRevealedGeneratedShare();
             QPlainTextEdit *placeholder = generatedShareDisplays_.at(index);
             auto *viewer = new SegmentedShareView(allocationPolicy_);
@@ -1369,8 +1404,14 @@ void DesktopWindow::bytesFinished(quint64 generation, int status, SecureByteBuff
     } else if (purpose == kRecoveredClipboardPurpose) {
         if (!allocationPolicy_->allow(DesktopAllocationBoundary::ClipboardHandoff))
             recoveryStatus_->setText(QStringLiteral("Operation could not reserve memory."));
-        else if (writeClipboardUtf8(bytes.view()))
-            recoveryStatus_->setText(QStringLiteral("Recovered Secret copied."));
+        else if (writeClipboardUtf8(bytes.view())) {
+            if (generation != generation_ || pending_ != Pending::CopyRecovered)
+                return;
+            recoveryStatus_->clear();
+            copyRecovered_->acknowledge(QStringLiteral("Recovered secret copied"));
+        } else {
+            recoveryStatus_->setText(QStringLiteral("Recovered secret could not be copied."));
+        }
     } else if (purpose == kRecoveredSavePurpose) {
         const FileIo::Status result = fileIo_->writeDirect(pendingDestination_, bytes);
         recoveryStatus_->setText(result == FileIo::Status::Ok
@@ -1449,8 +1490,10 @@ void DesktopWindow::clearVisibleState() {
         recoveredDisplay_->clear();
         recoveredDisplay_->show();
     }
-    if (copyRecovered_ != nullptr)
+    if (copyRecovered_ != nullptr) {
+        copyRecovered_->resetFeedback();
         copyRecovered_->show();
+    }
 }
 
 void DesktopWindow::createInputChanged() {
@@ -1535,9 +1578,8 @@ void DesktopWindow::showCreated(quint8 threshold, quint16 shareCount) {
         generatedShareDisplays_.append(share);
         rowLayout->addWidget(share, 1);
 
-        auto *copy = new QPushButton;
+        auto *copy = new CopyButton(QStringLiteral("Copy Recovery share %1").arg(index + 1));
         copy->setObjectName(QStringLiteral("copyShare%1").arg(index + 1));
-        configureCopyButton(copy, QStringLiteral("Copy Recovery share %1").arg(index + 1));
         copy->setEnabled(false);
         connect(copy, &QPushButton::clicked, this, [this, index] {
             if (pending_ != Pending::None)
@@ -1614,8 +1656,10 @@ void DesktopWindow::clearGeneratedPresentation() {
     releaseRevealedGeneratedShare();
     for (QPlainTextEdit *display : std::as_const(generatedShareDisplays_))
         display->clear();
-    for (QPushButton *copy : std::as_const(generatedShareCopyButtons_))
+    for (CopyButton *copy : std::as_const(generatedShareCopyButtons_)) {
+        copy->resetFeedback();
         copy->setEnabled(false);
+    }
     for (QPushButton *save : std::as_const(generatedShareSaveButtons_))
         save->setEnabled(false);
     nextGeneratedShare_ = 0;
