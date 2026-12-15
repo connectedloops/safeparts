@@ -90,6 +90,8 @@ private:
 
     void buildUi();
     void refreshPageColors();
+    void refreshFileActions();
+    QPushButton *saveTarget() const;
     QWidget *buildCreatePage();
     QWidget *buildRecoverPage();
     void clearVisibleState();
@@ -123,6 +125,10 @@ private:
     QThread *thread_ = nullptr;
     RustWorker *worker_ = nullptr;
 
+    QAction *openAction_ = nullptr;
+    QAction *saveAction_ = nullptr;
+    QAction *primaryAction_ = nullptr;
+    QList<QAction *> modeActions_;
     QTabBar *modeSelector_ = nullptr;
     QStackedWidget *pages_ = nullptr;
     ExactTextEdit *secretInput_ = nullptr;
