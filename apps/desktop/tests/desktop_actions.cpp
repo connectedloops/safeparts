@@ -22,12 +22,16 @@
 #include <QLabel>
 #include <QListView>
 #include <QMenu>
+#include <QMessageBox>
 #include <QPixmap>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScrollBar>
+#include <QScrollArea>
+#include <QStyleHints>
+#include <QDir>
 #include <QSignalSpy>
 #include <QSpinBox>
 #include <QTabBar>
@@ -309,6 +313,153 @@ class DesktopActions final : public QObject {
     Q_OBJECT
 
 private slots:
+    void copyGlyphTracksPaletteAndDevicePixelRatio() {
+        DesktopWindow window;
+        window.show();
+        auto *secret = required<ExactTextEdit>(&window, "secretInput");
+        QVERIFY(secret->setExactUtf8("synthetic icon check"));
+        QTRY_VERIFY(required<QPushButton>(&window, "createButton")->isEnabled());
+        required<QPushButton>(&window, "createButton")->click();
+        QTRY_VERIFY(window.findChild<QPushButton *>(QStringLiteral("copyShare1")));
+        for (const char *name : {"copyShare1", "copyRecoveredButton"}) {
+            auto *button = required<QPushButton>(&window, name);
+            QVERIFY(!button->accessibleName().isEmpty());
+            QVERIFY(button->text().isEmpty());
+            for (const QColor color : {QColor(Qt::black), QColor(Qt::white)}) {
+                QPalette palette = button->palette();
+                palette.setColor(QPalette::ButtonText, color);
+                button->setPalette(palette);
+                for (qreal dpr : {1.0, 2.0}) {
+                    const QPixmap pixmap = button->icon().pixmap(QSize(20, 20), dpr);
+                    QCOMPARE(pixmap.size(), QSize(qRound(20 * dpr), qRound(20 * dpr)));
+                    QCOMPARE(pixmap.devicePixelRatio(), dpr);
+                    const QImage image = pixmap.toImage();
+                    int solidPixels = 0;
+                    for (int y = 0; y < image.height(); ++y)
+                        for (int x = 0; x < image.width(); ++x) {
+                            const QColor pixel = image.pixelColor(x, y);
+                            if (pixel.alpha() > 240) {
+                                QCOMPARE(pixel.red(), color.red());
+                                ++solidPixels;
+                            }
+                        }
+                    QVERIFY(solidPixels > 10);
+                }
+            }
+        }
+    }
+    void localHelpAndAboutUseNativeMenuRoles() {
+        DesktopWindow window;
+        window.show();
+        QAction *help = nullptr;
+        QAction *about = nullptr;
+        for (auto *action : window.findChildren<QAction *>()) {
+            if (action->text() == QStringLiteral("Safeparts help"))
+                help = action;
+            if (action->menuRole() == QAction::AboutRole)
+                about = action;
+        }
+        QVERIFY(help && about);
+        QCOMPARE(help->menuRole(), QAction::NoRole);
+        QTimer::singleShot(0, &window, [&] {
+            auto *dialog = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            QVERIFY(dialog);
+            QVERIFY(dialog->text().contains(QStringLiteral("threshold of 2")));
+            QVERIFY(dialog->text().contains(QStringLiteral("forensic erasure")));
+            dialog->accept();
+        });
+        help->trigger();
+        bool aboutHandled = false;
+        QTimer::singleShot(0, &window, [&] {
+            QMessageBox *dialog = nullptr;
+            for (QWidget *widget : QApplication::topLevelWidgets())
+                if (auto *message = qobject_cast<QMessageBox *>(widget); message && message->isVisible())
+                    dialog = message;
+            QVERIFY(dialog);
+            QVERIFY(dialog->text().contains(QStringLiteral("Experimental")));
+            dialog->accept();
+            aboutHandled = true;
+        });
+        about->trigger();
+        QTRY_VERIFY(aboutHandled);
+    }
+    void productPolishLayoutAndMenus() {
+        DesktopWindow window;
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto *secret = window.findChild<ExactTextEdit *>(QStringLiteral("secretInput"));
+        QVERIFY(secret);
+        QVERIFY(secret->exactUtf8().isEmpty());
+        QTRY_VERIFY(required<QPushButton>(&window, "createButton")->isEnabled());
+        required<QPushButton>(&window, "createButton")->click();
+        QTRY_VERIFY(required<QLabel>(&window, "createStatus")->text().contains(QStringLiteral("Enter at least one")));
+        QVERIFY(!required<QWidget>(&window, "createdResult")->isVisible());
+        auto *split = window.findChild<QAction *>(QStringLiteral("splitModeAction"));
+        auto *combine = window.findChild<QAction *>(QStringLiteral("combineModeAction"));
+        auto *reset = window.findChild<QAction *>(QStringLiteral("startOverAction"));
+        QVERIFY(split && combine && reset);
+        QVERIFY(secret->setExactUtf8("synthetic layout check"));
+        split->trigger();
+        QCOMPARE(secret->exactUtf8(), QByteArray("synthetic layout check"));
+        const auto modeKey = combine->shortcut()[0];
+        QTest::keyClick(&window, modeKey.key(), modeKey.keyboardModifiers());
+        QVERIFY(secret->exactUtf8().isEmpty());
+        auto *field = required<ExactTextEdit>(&window, "recoveryShare1");
+        QVERIFY(field->setExactUtf8("synthetic active-mode input"));
+        combine->trigger();
+        QCOMPARE(field->exactUtf8(), QByteArray("synthetic active-mode input"));
+        field->clearExact();
+        auto *button = window.findChild<QPushButton *>(QStringLiteral("recoverButton"));
+        auto *scroll = button->parentWidget();
+        while (scroll && !qobject_cast<QScrollArea *>(scroll))
+            scroll = scroll->parentWidget();
+        auto *area = qobject_cast<QScrollArea *>(scroll);
+        QVERIFY(area);
+        QTest::qWait(50);
+        qInfo() << "Combine content/viewport/default:" << area->widget()->minimumSizeHint() << area->viewport()->size() << window.size();
+        QCOMPARE(area->verticalScrollBar()->maximum(), 0);
+        reset->trigger();
+        QTRY_VERIFY(required<QPushButton>(&window, "addRecoveryShareButton")->isEnabled());
+        QTRY_COMPARE(required<QLabel>(&window, "recoveryStatus")->text(), QStringLiteral("Share content is required."));
+        const auto originalScheme = QGuiApplication::styleHints()->colorScheme();
+        const QString evidence = qEnvironmentVariable("DESKTOP_POLISH_SCREENSHOTS");
+        for (bool dark : {false, true}) {
+            QGuiApplication::styleHints()->setColorScheme(dark ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light);
+            QTest::qWait(100);
+            const auto *secondary = required<QLabel>(&window, "recoveryCount");
+            QColor expectedForeground = secondary->palette().color(QPalette::WindowText);
+            expectedForeground.setAlphaF(0.64);
+            QCOMPARE(secondary->palette().color(secondary->foregroundRole()), expectedForeground);
+            for (QAction *mode : {split, combine}) {
+                mode->trigger();
+                for (bool minimum : {false, true}) {
+                    window.resize(minimum ? QSize(620, 480) : QSize(740, 610));
+                    QTRY_VERIFY(required<QPushButton>(&window, "addRecoveryShareButton")->isEnabled());
+                    QTest::qWait(50);
+                    if (!evidence.isEmpty()) {
+                        QDir().mkpath(evidence);
+                        QVERIFY(window.grab().save(evidence + (mode == split ? "/split" : "/combine")
+                            + (dark ? "-dark" : "-light") + (minimum ? "-minimum.png" : "-default.png")));
+                    }
+                }
+            }
+        }
+        QGuiApplication::styleHints()->setColorScheme(originalScheme);
+        QVERIFY(area->verticalScrollBar()->maximum() > 0);
+        window.findChild<QPushButton *>(QStringLiteral("addRecoveryShareButton"))->click();
+        QTest::qWait(30);
+        area->ensureWidgetVisible(button);
+        QTest::qWait(30);
+        QVERIFY(area->viewport()->rect().contains(button->mapTo(area->viewport(), button->rect().center())));
+        split->trigger();
+        QVERIFY(secret->setExactUtf8("reset check"));
+        const auto resetKey = reset->shortcut()[0];
+        QTest::keyClick(secret, resetKey.key(), resetKey.keyboardModifiers());
+        QVERIFY(secret->exactUtf8().isEmpty());
+        window.findChild<QAction *>(QStringLiteral("closeAction"))->trigger();
+        QVERIFY(!window.isVisible());
+    }
+
     void create_copy_recover_preserves_exact_utf8_through_user_actions();
     void binary_file_create_share_save_load_and_exact_recovery_save();
     void file_dialog_cancellation_and_rejected_imports_preserve_state();

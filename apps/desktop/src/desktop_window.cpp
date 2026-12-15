@@ -17,6 +17,9 @@
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QIcon>
+#include <QIconEngine>
+#include <QMenuBar>
+#include <QMenu>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMessageBox>
@@ -209,17 +212,34 @@ protected:
     }
 };
 
+class SecondaryLabel final : public QLabel {
+public:
+    explicit SecondaryLabel(const QString &text) : QLabel(text) {
+        setForegroundRole(QPalette::PlaceholderText);
+        refreshForeground();
+    }
+protected:
+    void changeEvent(QEvent *event) override {
+        QLabel::changeEvent(event);
+        if (event->type() == QEvent::PaletteChange)
+            refreshForeground();
+    }
+private:
+    void refreshForeground() {
+        QPalette colors = palette();
+        QColor foreground = colors.color(QPalette::WindowText);
+        foreground.setAlphaF(0.64);
+        if (colors.color(QPalette::PlaceholderText) != foreground) {
+            colors.setColor(QPalette::PlaceholderText, foreground);
+            setPalette(colors);
+        }
+    }
+};
+
 QLabel *label(const QString &text, bool secondary = false) {
-    auto *widget = new QLabel(text);
+    auto *widget = secondary ? new SecondaryLabel(text) : new QLabel(text);
     widget->setTextFormat(Qt::PlainText);
     widget->setWordWrap(true);
-    if (secondary) {
-        QPalette palette = widget->palette();
-        QColor color = palette.color(QPalette::WindowText);
-        color.setAlphaF(0.64);
-        palette.setColor(QPalette::WindowText, color);
-        widget->setPalette(palette);
-    }
     return widget;
 }
 
@@ -236,32 +256,65 @@ void configureEditor(QPlainTextEdit *editor) {
     editor->setLineWrapMode(QPlainTextEdit::NoWrap);
 }
 
-QIcon copyIcon(const QWidget *widget) {
-    QPixmap pixmap(24, 24);
-    pixmap.fill(Qt::transparent);
-    QPainter painter(&pixmap);
-    painter.setRenderHint(QPainter::Antialiasing);
-    QPen pen(widget->palette().color(QPalette::ButtonText), 2.0, Qt::SolidLine, Qt::RoundCap,
-             Qt::RoundJoin);
-    painter.setPen(pen);
-    painter.setBrush(Qt::NoBrush);
-    painter.drawRoundedRect(QRectF(8, 8, 10, 10), 0.8, 0.8);
-    QPainterPath rear;
-    rear.moveTo(5, 14);
-    rear.lineTo(4, 14);
-    rear.quadTo(3, 14, 3, 13);
-    rear.lineTo(3, 4);
-    rear.quadTo(3, 3, 4, 3);
-    rear.lineTo(13, 3);
-    rear.quadTo(14, 3, 14, 4);
-    rear.lineTo(14, 5);
-    painter.drawPath(rear);
-    return QIcon(pixmap);
-}
+class CopyIconEngine final : public QIconEngine {
+public:
+    explicit CopyIconEngine(QColor color) : color_(color) {}
+    QIconEngine *clone() const override { return new CopyIconEngine(color_); }
+    void paint(QPainter *target, const QRect &rect, QIcon::Mode, QIcon::State) override {
+        target->save();
+        target->translate(rect.topLeft());
+        target->scale(rect.width() / 24.0, rect.height() / 24.0);
+        QPainter &painter = *target;
+        painter.setRenderHint(QPainter::Antialiasing);
+        QPen pen(color_, 2.0, Qt::SolidLine, Qt::RoundCap,
+                 Qt::RoundJoin);
+        painter.setPen(pen);
+        painter.setBrush(Qt::NoBrush);
+        painter.drawRoundedRect(QRectF(8, 8, 10, 10), 0.8, 0.8);
+        QPainterPath rear;
+        rear.moveTo(5, 14);
+        rear.lineTo(4, 14);
+        rear.quadTo(3, 14, 3, 13);
+        rear.lineTo(3, 4);
+        rear.quadTo(3, 3, 4, 3);
+        rear.lineTo(13, 3);
+        rear.quadTo(14, 3, 14, 4);
+        rear.lineTo(14, 5);
+        painter.drawPath(rear);
+        target->restore();
+    }
+    QPixmap pixmap(const QSize &size, QIcon::Mode mode, QIcon::State state) override {
+        QPixmap result(size);
+        result.fill(Qt::transparent);
+        QPainter painter(&result);
+        paint(&painter, QRect(QPoint(), size), mode, state);
+        return result;
+    }
+private:
+    QColor color_;
+};
+
+class CopyPaletteObserver final : public QObject {
+public:
+    explicit CopyPaletteObserver(QPushButton *button) : QObject(button), button_(button) {
+        button->installEventFilter(this);
+        refresh();
+    }
+    bool eventFilter(QObject *, QEvent *event) override {
+        if (event->type() == QEvent::PaletteChange)
+            refresh();
+        return false;
+    }
+private:
+    void refresh() {
+        button_->setIcon(QIcon(new CopyIconEngine(button_->palette().color(QPalette::ButtonText))));
+    }
+    QPushButton *button_;
+};
 
 void configureCopyButton(QPushButton *button, const QString &accessibleName) {
     button->setText({});
-    button->setIcon(copyIcon(button));
+    new CopyPaletteObserver(button);
     button->setIconSize(QSize(20, 20));
     button->setAccessibleName(accessibleName);
     button->setToolTip(accessibleName);
@@ -301,7 +354,7 @@ DesktopWindow::DesktopWindow(std::shared_ptr<DesktopAllocationPolicy> allocation
     openFilesDialog_ = [this] { return QFileDialog::getOpenFileNames(this, QStringLiteral("Load Recovery share files")); };
     saveFileDialog_ = [this] { return QFileDialog::getSaveFileName(this, QStringLiteral("Save exact bytes")); };
     setWindowTitle(QStringLiteral("Safeparts"));
-    resize(740, 590);
+    resize(740, 610);
     setMinimumSize(620, 480);
 
     thread_ = new QThread(this);
@@ -394,10 +447,43 @@ void DesktopWindow::buildUi() {
 
     connect(modeSelector_, &QTabBar::currentChanged, this, &DesktopWindow::switchMode);
     connect(startOverButton, &QToolButton::clicked, this, &DesktopWindow::startOver);
-    connect(help, &QToolButton::clicked, this, [this] {
+    const auto showHelp = [this] {
         QMessageBox::information(this, QStringLiteral("Safeparts help"),
-                                 QStringLiteral("Split keeps one share set in memory. Store Recovery shares separately. "
-                                                "Combine auto-detects or manually selects one Share format. Passphrases are never included in Recovery shares or exports."));
+                                 QStringLiteral("Split: with a threshold of 2 and share count of 3, any 2 Recovery shares recover the secret. Store shares separately.\n\n"
+                                                "Keep any passphrase independently: it is not included in shares or exports and is required for recovery.\n\n"
+                                                "Combine: paste or load shares from the same set, then choose Combine. Auto detects the share encoding. Save recovered files for exact bytes; binary secrets have Save only.\n\n"
+                                                "Start over, changing mode, and closing discard the current operation without saving. Choosing the active mode keeps your work.\n\n"
+                                                "Clipboard contents and exported files are OS-owned copies. Clearing the app does not promise forensic erasure. No account or internet connection is needed."));
+    };
+    connect(help, &QToolButton::clicked, this, showHelp);
+    auto *fileMenu = menuBar()->addMenu(QStringLiteral("File"));
+    auto *resetAction = fileMenu->addAction(QStringLiteral("Start over"));
+    resetAction->setObjectName(QStringLiteral("startOverAction"));
+    resetAction->setShortcut(QKeySequence::New);
+    connect(resetAction, &QAction::triggered, this, &DesktopWindow::startOver);
+    auto *closeAction = fileMenu->addAction(QStringLiteral("Close"));
+    closeAction->setObjectName(QStringLiteral("closeAction"));
+    closeAction->setShortcut(QKeySequence::Close);
+    connect(closeAction, &QAction::triggered, this, &QWidget::close);
+    auto *viewMenu = menuBar()->addMenu(QStringLiteral("View"));
+    for (int index = 0; index < 2; ++index) {
+        auto *action = viewMenu->addAction(index == 0 ? QStringLiteral("Split") : QStringLiteral("Combine"));
+        action->setObjectName(index == 0 ? QStringLiteral("splitModeAction") : QStringLiteral("combineModeAction"));
+        action->setShortcut(QKeySequence(Qt::CTRL | (index == 0 ? Qt::Key_1 : Qt::Key_2)));
+        connect(action, &QAction::triggered, this, [this, index] {
+            if (pages_->currentIndex() != index)
+                switchMode(index);
+        });
+    }
+    auto *helpMenu = menuBar()->addMenu(QStringLiteral("Help"));
+    auto *helpAction = helpMenu->addAction(QStringLiteral("Safeparts help"));
+    helpAction->setMenuRole(QAction::NoRole);
+    connect(helpAction, &QAction::triggered, this, showHelp);
+    auto *aboutAction = helpMenu->addAction(QStringLiteral("About Safeparts"));
+    aboutAction->setMenuRole(QAction::AboutRole);
+    connect(aboutAction, &QAction::triggered, this, [this] {
+        QMessageBox::about(this, QStringLiteral("About Safeparts"),
+                           QStringLiteral("Safeparts\nExperimental local desktop app\nQt Widgets with safeparts_core. Not a qualified release."));
     });
 }
 
