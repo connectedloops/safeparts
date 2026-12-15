@@ -13,6 +13,11 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Features
 
+- feat&#40;desktop&#41;&#58; route File commands to the current operation ([e0534b4](https://github.com/connectedloops/safeparts/commit/e0534b459be0700af8b6db0eb32bec5d35b7bf1e))
+- feat&#40;desktop&#41;&#58; fit both workspaces and reveal results at the point of use ([4739dad](https://github.com/connectedloops/safeparts/commit/4739dad3421207391c2c3869ecd72f921761f604))
+- feat&#40;desktop&#41;&#58; confirm successful copies on the initiating button ([1db7469](https://github.com/connectedloops/safeparts/commit/1db7469eb9e08be9dba3279254d464c01e170b76))
+- feat&#40;desktop&#41;&#58; include active brand icon in macOS bundle ([ffe0747](https://github.com/connectedloops/safeparts/commit/ffe0747886c1ec3fee67025e70168409e71af88a))
+- feat&#40;desktop&#41;&#58; polish native window actions and rendering ([8709a11](https://github.com/connectedloops/safeparts/commit/8709a11d7401e3c4954de23488b8859fa1000da8))
 - feat&#40;web&#41;&#58; make Split secret&#45;first with optional disclosures ([63df45a](https://github.com/connectedloops/safeparts/commit/63df45a5925030f05e254377ea01891d89a25fe9))
 - feat&#40;desktop&#41;&#58; inventory local bundle licenses ([8a11ae0](https://github.com/connectedloops/safeparts/commit/8a11ae0676723a7613a1773779709693a796c1ca))
 - feat&#40;desktop&#41;&#58; stage local macOS app bundle ([c8d5966](https://github.com/connectedloops/safeparts/commit/c8d5966af3c864bcc0c6b50695f7e99d37529af3))
@@ -36,6 +41,17 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Fixes
 
+- fix&#40;desktop&#41;&#58; place the recovery threshold before the share count ([71a8afa](https://github.com/connectedloops/safeparts/commit/71a8afaad80bbb73dc9a2c85d02bfd74bd331a89))
+- fix&#40;desktop&#41;&#58; soft&#45;wrap ordinary recovery shares ([de9b2d4](https://github.com/connectedloops/safeparts/commit/de9b2d4b2bc0354f11abd785809e5b00e0dd1584))
+- fix&#40;desktop&#41;&#58; let editors and results grow with the window ([ba2654f](https://github.com/connectedloops/safeparts/commit/ba2654f37260e0abef19d9b94dad037a88f1b807))
+- fix&#40;desktop&#41;&#58; retire prior share Save confirmations before export ([3c5f67c](https://github.com/connectedloops/safeparts/commit/3c5f67c416425535d63b26bd01fb270af084b6c5))
+- fix&#40;desktop&#41;&#58; move editor focus to the revealed result heading ([5c9a93d](https://github.com/connectedloops/safeparts/commit/5c9a93d04c4b9d88252b07bd2529db3938884c75))
+- fix&#40;desktop&#41;&#58; keep truncated UTF&#45;8 recoveries Save&#45;only ([68d208a](https://github.com/connectedloops/safeparts/commit/68d208a986220bfff9d5d9076b980dfea95f0947))
+- fix&#40;desktop&#41;&#58; set and verify the macOS bundle executable name ([03a8425](https://github.com/connectedloops/safeparts/commit/03a842591b249fdf10feb11ae80fa87d06c53fb0))
+- fix&#40;desktop&#41;&#58; keep recovery inspection stopped during reset ([7f2710e](https://github.com/connectedloops/safeparts/commit/7f2710e659108cec1608dafd8fc9afaad636ccc8))
+- fix&#40;desktop&#41;&#58; reject malformed clipboard bytes before decoding ([dad6084](https://github.com/connectedloops/safeparts/commit/dad60846b2688d7eaeb8f36714bc10a9ccc42cc8))
+- fix&#40;desktop&#41;&#58; refresh card and editor colors after appearance changes ([0aaed11](https://github.com/connectedloops/safeparts/commit/0aaed1140305527e6fd2e6f8065b95c9757b33cd))
+- fix&#40;desktop&#41;&#58; unify paste admission ([419e35d](https://github.com/connectedloops/safeparts/commit/419e35d749fac0d650a4007ea63aa783b23589c9))
 - fix&#40;deps&#41;&#58; clear RustSec findings in the workspace lockfile ([3069982](https://github.com/connectedloops/safeparts/commit/3069982fe161a3fdc1ce9803a8b21c8c0a4d2437))
 - fix&#40;audit&#41;&#58; report RustSec warnings without advisory IDs ([420360e](https://github.com/connectedloops/safeparts/commit/420360e9dc6be7144dda9d58776b7850ecc02030))
 - fix&#40;web&#41;&#58; place passphrase mismatch below confirmation ([d028bb0](https://github.com/connectedloops/safeparts/commit/d028bb0af16d551986828e993c951033d2dd4a7e))
@@ -127,6 +143,9 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Performance
 
+- perf&#40;desktop&#41;&#58; clear result documents once on invalidation ([fa73abc](https://github.com/connectedloops/safeparts/commit/fa73abc36ac035e2f57e959bab101e5ad018171f))
+- perf&#40;desktop&#41;&#58; update only the edited range during ordinary typing ([ea6cb85](https://github.com/connectedloops/safeparts/commit/ea6cb85e8f3c3ba3a2a1d6a80b2e5f15b74a0fef))
+- perf&#40;desktop&#41;&#58; inspect pasted Recovery shares without the typing delay ([c775fcd](https://github.com/connectedloops/safeparts/commit/c775fcddc327e71d34d2fca508e5d3cd09032d28))
 - perf&#40;desktop&#41;&#58; virtualize maximum share reveal ([17b3805](https://github.com/connectedloops/safeparts/commit/17b3805871fad2e0419102e320f5f65514d3acbc))
 - perf&#40;core&#41;&#58; bound maximum base58check encoding ([be95ce7](https://github.com/connectedloops/safeparts/commit/be95ce7a5a01c7b3450f9d1f720accd5dcb444c9))
 - perf&#40;desktop&#41;&#58; bound maximum workload presentation ([356e2fa](https://github.com/connectedloops/safeparts/commit/356e2fa72a5f00a1ac74c85a16c3debd9077be1f))
@@ -134,6 +153,10 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Documentation
 
+- docs&#40;desktop&#41;&#58; describe workspace commands and Cocoa checks ([fd9cc31](https://github.com/connectedloops/safeparts/commit/fd9cc318a58883725862202d4189881d1086d3bb))
+- docs&#40;agents&#41;&#58; correct preferred model to GPT 6&#46;3 Astra ([d321920](https://github.com/connectedloops/safeparts/commit/d321920e4f3bda28760177a9893a0db1effe5688))
+- docs&#40;agents&#41;&#58; require GPT 6&#46;3 Sol with adaptive thinking ([3217a7d](https://github.com/connectedloops/safeparts/commit/3217a7d999810badeba8550338e534517708be43))
+- docs&#40;desktop&#41;&#58; record local polish contracts and paste exception ([9894865](https://github.com/connectedloops/safeparts/commit/9894865b8e193b15898e7116047af894b532704e))
 - docs&#40;agents&#41;&#58; use GPT&#45;6&#46;1 Sol for delegated work ([d03aaa7](https://github.com/connectedloops/safeparts/commit/d03aaa723ecda140d1727b17bdd4b07d51227443))
 - docs&#40;desktop&#41;&#58; close manual package checkpoint ([c28e9e1](https://github.com/connectedloops/safeparts/commit/c28e9e1a8c6c8417ae2bb9a1d75a36681b040a01))
 - docs&#40;desktop&#41;&#58; record bounded workflow startup failure ([a03929d](https://github.com/connectedloops/safeparts/commit/a03929d1e35746792bfb205dd88fc6ea30aff745))
@@ -182,6 +205,9 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Tests
 
+- test&#40;desktop&#41;&#58; verify editor focus across window resizing ([1e4f505](https://github.com/connectedloops/safeparts/commit/1e4f50580ec86e956a0503851b4fd9d28ac5c1fe))
+- test&#40;desktop&#41;&#58; dismiss dialogs and menus before assertions ([39ba687](https://github.com/connectedloops/safeparts/commit/39ba687cc290eec4f804708aa58711f4bc25ec47))
+- test&#40;desktop&#41;&#58; match Recovery paste line endings to production ([975ee71](https://github.com/connectedloops/safeparts/commit/975ee71cae078cf8ad5299c333b13225a8f88a01))
 - test&#40;web&#41;&#58; expect typed unsupported&#45;version error ([32377bf](https://github.com/connectedloops/safeparts/commit/32377bfcaa899c301769df8ffefa805aa9cd9c22))
 - test&#40;desktop&#41;&#58; add bounded AX window comparison ([1b1522b](https://github.com/connectedloops/safeparts/commit/1b1522b76fa8fd02a9b2c8a98485c083526cc8c2))
 - test&#40;desktop&#41;&#58; verify packaged file save outcomes ([03a156e](https://github.com/connectedloops/safeparts/commit/03a156ee680b24a914efeec923b428cd4f5b147b))
@@ -235,6 +261,7 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Other changes
 
+- refine&#40;desktop&#41;&#58; quiet the format picker and reveal shares from the heading ([3d666d8](https://github.com/connectedloops/safeparts/commit/3d666d8774aca7f20750372c7dd9af6f00c4f679))
 - Migrate workflows to Blacksmith ([c345abc](https://github.com/connectedloops/safeparts/commit/c345abcbadd2ed109f56666fbf04a5347b73a99e))
 
 ## [v0&#46;3&#46;1](https://github.com/connectedloops/safeparts/releases/tag/v0.3.1) (2026-09-01)
