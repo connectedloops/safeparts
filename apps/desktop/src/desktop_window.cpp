@@ -222,6 +222,7 @@ private:
 
 QLabel *label(const QString &text, bool secondary = false) {
     auto *widget = secondary ? new SecondaryLabel(text) : new QLabel(text);
+    widget->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
     widget->setTextFormat(Qt::PlainText);
     widget->setWordWrap(true);
     return widget;
@@ -241,14 +242,18 @@ QLabel *heading(const QString &text, QWidget *result = nullptr) {
 QWidget *surface() {
     auto *widget = new QFrame;
     widget->setProperty("surface", true);
-    widget->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
     return widget;
 }
 
-void configureEditor(QPlainTextEdit *editor) {
+void configureEditor(QPlainTextEdit *editor, int minimumHeight = 0) {
     QFont font = QFontDatabase::systemFont(QFontDatabase::FixedFont);
     font.setPointSizeF(12);
     editor->setFont(font);
+    if (minimumHeight) {
+        // Ignore the default tall text-edit hint when Qt computes the scrolling page height.
+        editor->setMinimumHeight(minimumHeight);
+        editor->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Ignored);
+    }
     editor->setTabChangesFocus(true);
     editor->setFrameShape(QFrame::NoFrame);
     editor->setLineWrapMode(QPlainTextEdit::NoWrap);
@@ -396,24 +401,13 @@ private:
 };
 
 namespace {
-QWidget *column(QWidget *content, int top, int bottom) {
-    auto *viewport = new QWidget;
-    auto *layout = new QHBoxLayout(viewport);
-    layout->setContentsMargins(24, top, 24, bottom);
-    layout->addStretch();
-    content->setMaximumWidth(656);
-    layout->addWidget(content, 1, Qt::AlignTop);
-    layout->addStretch();
-    return viewport;
-}
-
-QWidget *centeredPage(QWidget *content) {
-    auto *viewport = column(content, 0, 20);
+QWidget *scrollingPage(QWidget *content) {
+    content->layout()->setContentsMargins(24, 0, 24, 20);
     auto *scroll = new QScrollArea;
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setWidgetResizable(true);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    scroll->setWidget(viewport);
+    scroll->setWidget(content);
     return scroll;
 }
 } // namespace
@@ -540,7 +534,7 @@ void DesktopWindow::buildUi() {
 
     auto *toolbar = new QWidget;
     auto *header = new QHBoxLayout(toolbar);
-    header->setContentsMargins(0, 0, 0, 0);
+    header->setContentsMargins(24, 16, 24, 14);
     header->setSpacing(8);
     modeSelector_ = new ModeSelector;
     header->addWidget(modeSelector_);
@@ -552,11 +546,11 @@ void DesktopWindow::buildUi() {
     startOverButton->setObjectName(QStringLiteral("startOverButton"));
     header->addWidget(help);
     header->addWidget(startOverButton);
-    root->addWidget(column(toolbar, 16, 14));
+    root->addWidget(toolbar);
 
     pages_ = new QStackedWidget;
-    pages_->addWidget(centeredPage(buildCreatePage()));
-    pages_->addWidget(centeredPage(buildRecoverPage()));
+    pages_->addWidget(scrollingPage(buildCreatePage()));
+    pages_->addWidget(scrollingPage(buildRecoverPage()));
     root->addWidget(pages_, 1);
     setCentralWidget(central);
 
@@ -637,12 +631,12 @@ void DesktopWindow::buildUi() {
 QWidget *DesktopWindow::buildCreatePage() {
     auto *entry = new QWidget;
     auto *entryLayout = new QVBoxLayout(entry);
-    entryLayout->setContentsMargins(0, 0, 0, 0);
     entryLayout->setSpacing(12);
     entryLayout->setSizeConstraint(QLayout::SetMinimumSize);
     auto *group = surface();
     group->setObjectName(QStringLiteral("createSurface"));
     auto *groupLayout = new QVBoxLayout(group);
+    groupLayout->setSizeConstraint(QLayout::SetMinAndMaxSize);
     groupLayout->setContentsMargins(20, 16, 20, 16);
     groupLayout->setSpacing(12);
     auto *sourceActions = new QHBoxLayout;
@@ -661,10 +655,9 @@ QWidget *DesktopWindow::buildCreatePage() {
     secretInput_->setObjectName(QStringLiteral("secretInput"));
     secretInput_->setAccessibleName(QStringLiteral("Secret"));
     secretInput_->setPlaceholderText(QStringLiteral("Type or paste text"));
-    secretInput_->setFixedHeight(154);
-    configureEditor(secretInput_);
+    configureEditor(secretInput_, 86);
     secretLabel->setBuddy(secretInput_);
-    groupLayout->addWidget(secretInput_);
+    groupLayout->addWidget(secretInput_, 1);
     secretFileMetadata_ = label({}, true);
     secretFileMetadata_->setObjectName(QStringLiteral("secretFileMetadata"));
     secretFileMetadata_->hide();
@@ -699,6 +692,7 @@ QWidget *DesktopWindow::buildCreatePage() {
     groupLayout->addLayout(options);
     createPassphrasePanel_ = new QWidget;
     auto *passphraseLayout = new QGridLayout(createPassphrasePanel_);
+    passphraseLayout->setSizeConstraint(QLayout::SetMinAndMaxSize);
     passphraseLayout->setContentsMargins(0, 0, 0, 0);
     auto *passphraseLabel = label(QStringLiteral("Passphrase"));
     createPassphrase_ = new ExactTextEdit(nullptr, kMaximumPassphraseBytes, true, false);
@@ -723,7 +717,6 @@ QWidget *DesktopWindow::buildCreatePage() {
     createPassphrasePanel_->hide();
     groupLayout->addWidget(createPassphrasePanel_);
     connect(protectWithPassphrase_, &QCheckBox::toggled, this, [this](bool enabled) {
-        secretInput_->setFixedHeight(enabled ? 86 : 154);
         createPassphrasePanel_->setVisible(enabled);
         if (!enabled) {
             createPassphrase_->clearExact();
@@ -745,7 +738,7 @@ QWidget *DesktopWindow::buildCreatePage() {
     createButton_->setObjectName(QStringLiteral("createButton"));
     action->addWidget(createButton_);
     groupLayout->addLayout(action);
-    entryLayout->addWidget(group);
+    entryLayout->addWidget(group, 1);
 
     createdResult_ = new QWidget;
     createdResult_->setObjectName(QStringLiteral("createdResult"));
@@ -764,7 +757,8 @@ QWidget *DesktopWindow::buildCreatePage() {
     createdRows_->setObjectName(QStringLiteral("createdShares"));
     createdLayout->addWidget(createdRows_);
     createdResult_->hide();
-    entryLayout->addWidget(createdResult_);
+    entryLayout->addWidget(createdResult_, 2);
+    entryLayout->addStretch();
 
     connect(createButton_, &QPushButton::clicked, this, &DesktopWindow::createShares);
     connect(chooseSecretFileButton_, &QPushButton::clicked, this, &DesktopWindow::chooseSecretFile);
@@ -783,11 +777,11 @@ QWidget *DesktopWindow::buildCreatePage() {
 QWidget *DesktopWindow::buildRecoverPage() {
     auto *page = new QWidget;
     auto *layout = new QVBoxLayout(page);
-    layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(12);
     auto *group = surface();
     group->setObjectName(QStringLiteral("recoverSurface"));
     auto *groupLayout = new QVBoxLayout(group);
+    groupLayout->setSizeConstraint(QLayout::SetMinimumSize);
     groupLayout->setContentsMargins(20, 16, 20, 16);
     groupLayout->setSpacing(10);
     auto *sourceActions = new QHBoxLayout;
@@ -803,7 +797,8 @@ QWidget *DesktopWindow::buildRecoverPage() {
     recoveryFieldsLayout_ = new QVBoxLayout(fields);
     recoveryFieldsLayout_->setContentsMargins(0, 0, 0, 0);
     recoveryFieldsLayout_->setSpacing(10);
-    groupLayout->addWidget(fields);
+    recoveryFieldsLayout_->setSizeConstraint(QLayout::SetMinimumSize);
+    groupLayout->addWidget(fields, 1);
     addRecoveryField();
     addRecoveryField();
 
@@ -863,14 +858,14 @@ QWidget *DesktopWindow::buildRecoverPage() {
     recoveryResult_ = surface();
     recoveryResult_->setObjectName(QStringLiteral("recoveryResult"));
     auto *resultLayout = new QVBoxLayout(recoveryResult_);
+    resultLayout->setSizeConstraint(QLayout::SetMinAndMaxSize);
     resultLayout->setContentsMargins(20, 12, 20, 16);
     recoveredDisplay_ = new QPlainTextEdit;
     recoveredDisplay_->setObjectName(QStringLiteral("recoveredText"));
     recoveredDisplay_->setAccessibleName(QStringLiteral("Recovered secret"));
     recoveredDisplay_->setReadOnly(true);
     recoveredDisplay_->setUndoRedoEnabled(false);
-    recoveredDisplay_->setFixedHeight(130);
-    configureEditor(recoveredDisplay_);
+    configureEditor(recoveredDisplay_, 130);
     copyRecovered_ = new CopyButton(QStringLiteral("Copy recovered Secret"));
     copyRecovered_->setObjectName(QStringLiteral("copyRecoveredButton"));
     auto *resultActions = new QHBoxLayout;
@@ -881,7 +876,7 @@ QWidget *DesktopWindow::buildRecoverPage() {
     saveRecovered_->setObjectName(QStringLiteral("saveRecoveredButton"));
     resultActions->addWidget(saveRecovered_);
     resultLayout->addLayout(resultActions);
-    resultLayout->addWidget(recoveredDisplay_);
+    resultLayout->addWidget(recoveredDisplay_, 1);
     recoveryResult_->hide();
     layout->addWidget(recoveryResult_);
 
@@ -1117,9 +1112,8 @@ void DesktopWindow::addRecoveryField() {
 
     auto *editor = new ExactTextEdit(nullptr, kMaximumRecoveryFieldBytes);
     editor->setPlaceholderText(QStringLiteral("Paste a share here…"));
-    editor->setFixedHeight(80);
-    configureEditor(editor);
-    fieldLayout->addWidget(editor);
+    configureEditor(editor, 80);
+    fieldLayout->addWidget(editor, 1);
     recoveryFields_.append(editor);
     recoveryFieldsLayout_->addWidget(field);
 
@@ -1652,8 +1646,7 @@ void DesktopWindow::showCreated(quint16 shareCount) {
         share->setReadOnly(true);
         share->setUndoRedoEnabled(false);
         share->setTextInteractionFlags(Qt::TextSelectableByKeyboard | Qt::TextSelectableByMouse);
-        share->setFixedHeight(60);
-        configureEditor(share);
+        configureEditor(share, 60);
         generatedShareDisplays_.append(share);
         rowLayout->addWidget(share, 1);
 

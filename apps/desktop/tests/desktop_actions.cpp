@@ -106,6 +106,17 @@ bool fullyVisible(QWidget *child) {
     return child->isVisible() && viewport->rect().contains(QRect(child->mapTo(viewport, QPoint()), child->size()));
 }
 
+void recordResize(DesktopWindow &window, QWidget *widget) {
+    const QString evidence = qEnvironmentVariable("DESKTOP_POLISH_SCREENSHOTS");
+    if (evidence.isEmpty())
+        return;
+    qInfo() << widget->objectName() << "window/widget/page scroll range:"
+            << window.size() << widget->size() << pageFor(widget)->verticalScrollBar()->maximum();
+    QDir().mkpath(evidence);
+    QVERIFY(window.grab().save(evidence + '/' + widget->objectName()
+                              + QStringLiteral("-%1.png").arg(window.width())));
+}
+
 void selectEncoding(DesktopWindow &window, const char *name, int encoding) {
     auto *button = required<QPushButton>(&window, name);
     QVERIFY(button->menu());
@@ -755,6 +766,73 @@ private slots:
             capture(QStringLiteral("combine-scroll"));
         }
     }
+    void editorsUseWindowSpaceAndShrinkWithoutLosingWork() {
+        DesktopWindow window;
+        window.resize(620, 480);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        activateForShortcuts(window);
+        const auto checkResize = [&](QPlainTextEdit *editor, QPushButton *action) {
+            auto *page = pageFor(editor);
+            auto *bar = page->verticalScrollBar();
+            if (editor->isReadOnly())
+                QTRY_VERIFY(bar->value() > 0 && fullyVisible(editor));
+            else
+                QTRY_COMPARE(bar->maximum(), 0);
+            const auto compact = editor->size();
+            const auto buttonSize = action->size();
+            const auto text = editor->toPlainText();
+            auto *focus = window.focusWidget();
+            recordResize(window, editor);
+            window.resize(1200, 850);
+            QTRY_COMPARE(bar->maximum(), 0);
+            recordResize(window, editor);
+            QVERIFY(editor->width() - compact.width() >= 1200 - 620);
+            QVERIFY(editor->height() > compact.height());
+            if (!editor->isReadOnly())
+                QVERIFY(editor->height() - compact.height() >= (850 - 480) / 2);
+            QVERIFY(fullyVisible(editor) && fullyVisible(action));
+            QCOMPARE(action->size(), buttonSize);
+            QCOMPARE(window.focusWidget(), focus);
+            window.resize(620, 480);
+            QTRY_COMPARE(editor->size(), compact);
+            if (editor->isReadOnly())
+                page->ensureWidgetVisible(action);
+            else
+                QTRY_COMPARE(bar->maximum(), 0);
+            QVERIFY(fullyVisible(action));
+            QVERIFY(editor->toPlainText() == text);
+            QCOMPARE(window.focusWidget(), focus);
+        };
+        auto *secret = required<ExactTextEdit>(&window, "secretInput");
+        const QByteArray example("Example: garden journals, volume 3\nSpring planting notes");
+        QVERIFY(secret->setExactUtf8(example));
+        auto *split = required<QPushButton>(&window, "createButton");
+        QTRY_VERIFY(split->isEnabled());
+        checkResize(secret, split);
+        split->click();
+        QTRY_VERIFY(required<QWidget>(&window, "createdResult")->isVisible());
+        auto *save = required<QPushButton>(&window, "saveShare1");
+        QTRY_VERIFY(save->isEnabled());
+        auto *first = required<QPlainTextEdit>(&window, "generatedShare1");
+        checkResize(first, save);
+        QVERIFY(secret->exactUtf8() == example);
+        const auto share1 = first->toPlainText().toUtf8();
+        const auto share2 = required<QPlainTextEdit>(&window, "generatedShare2")->toPlainText().toUtf8();
+        chooseRecover(window);
+        auto *field = required<ExactTextEdit>(&window, "recoveryShare1");
+        QVERIFY(field->setExactUtf8(share1));
+        QVERIFY(required<ExactTextEdit>(&window, "recoveryShare2")->setExactUtf8(share2));
+        auto *combine = required<QPushButton>(&window, "recoverButton");
+        QTRY_VERIFY(combine->isEnabled());
+        checkResize(field, combine);
+        combine->click();
+        auto *saveRecovered = required<QPushButton>(&window, "saveRecoveredButton");
+        QTRY_VERIFY(saveRecovered->isVisible());
+        auto *recovered = required<QPlainTextEdit>(&window, "recoveredText");
+        checkResize(recovered, saveRecovered);
+        QVERIFY(recovered->toPlainText().toUtf8() == example);
+    }
     void productPolishLayoutAndMenus() {
         DesktopWindow window;
         window.show();
@@ -1068,9 +1146,17 @@ void DesktopActions::binary_file_create_share_save_load_and_exact_recovery_save(
     QTest::mouseClick(required<QPushButton>(&window, "chooseSecretFileButton"), Qt::LeftButton);
     QVERIFY(required<QLabel>(&window, "secretFileMetadata")->text().contains(QStringLiteral("10 bytes")));
     QCOMPARE(required<ExactTextEdit>(&window, "secretInput")->exactUtf8(), QByteArray());
+    auto *sourceCard = required<QWidget>(&window, "createSurface");
+    QTRY_COMPARE(sourceCard->height(), sourceCard->sizeHint().height());
+    const int fileHeight = sourceCard->height();
+    window.resize(1200, 850);
+    QTRY_COMPARE(sourceCard->height(), fileHeight);
+    recordResize(window, sourceCard);
     required<QCheckBox>(&window, "protectWithPassphrase")->setChecked(true);
-    replaceExact(required<ExactTextEdit>(&window, "createPassphrase"),
-                 QStringLiteral("synthetic file passphrase"));
+    auto *passphrase = required<ExactTextEdit>(&window, "createPassphrase");
+    QTRY_VERIFY(fullyVisible(passphrase));
+    recordResize(window, passphrase);
+    replaceExact(passphrase, QStringLiteral("synthetic file passphrase"));
     replaceExact(required<ExactTextEdit>(&window, "confirmPassphrase"),
                  QStringLiteral("synthetic file passphrase"));
     QTRY_VERIFY_WITH_TIMEOUT(required<QPushButton>(&window, "createButton")->isEnabled(), 10'000);
@@ -1113,6 +1199,10 @@ void DesktopActions::binary_file_create_share_save_load_and_exact_recovery_save(
                                  ->text()
                                  .contains(QStringLiteral("may be incorrect")),
                              10'000);
+    window.resize(620, 480);
+    for (auto *editor : recoveryEditors(window))
+        QTRY_VERIFY(editor->parentWidget()->rect().contains(editor->geometry()));
+    window.resize(1200, 850);
     replaceExact(required<ExactTextEdit>(&window, "recoveryPassphrase"),
                  QStringLiteral("synthetic file passphrase"));
     QTRY_VERIFY_WITH_TIMEOUT(required<QPushButton>(&window, "recoverButton")->isEnabled(), 10'000);
@@ -1121,6 +1211,9 @@ void DesktopActions::binary_file_create_share_save_load_and_exact_recovery_save(
     QVERIFY(!required<QPlainTextEdit>(&window, "recoveredText")->isVisible());
     QVERIFY(!required<QPushButton>(&window, "copyRecoveredButton")->isVisible());
 
+    auto *binaryResult = required<QWidget>(&window, "recoveryResult");
+    QTRY_COMPARE(binaryResult->height(), binaryResult->sizeHint().height());
+    recordResize(window, binaryResult);
     const QString recovered = directory.filePath(QStringLiteral("recovered.bin"));
     savePath = recovered;
     const int beforeRecoveredSave = saveDialogCalls;
