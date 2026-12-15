@@ -227,10 +227,14 @@ QLabel *label(const QString &text, bool secondary = false) {
     return widget;
 }
 
-QLabel *heading(const QString &text) {
+QLabel *heading(const QString &text, QWidget *result = nullptr) {
     auto *title = label(text);
     title->setFont(pointFont(title, 15, QFont::DemiBold));
     title->setWordWrap(false);
+    if (result) {
+        title->setFocusPolicy(Qt::ClickFocus);
+        result->setFocusProxy(title);
+    }
     return title;
 }
 
@@ -750,7 +754,7 @@ QWidget *DesktopWindow::buildCreatePage() {
     createdLayout->setSpacing(10);
     createdLayout->setSizeConstraint(QLayout::SetMinimumSize);
     auto *resultHeader = new QHBoxLayout;
-    resultHeader->addWidget(heading(QStringLiteral("Recovery shares")));
+    resultHeader->addWidget(heading(QStringLiteral("Recovery shares"), createdResult_));
     resultHeader->addStretch();
     auto *storageHint = label(QStringLiteral("Store each share separately."), true);
     storageHint->setWordWrap(false);
@@ -870,7 +874,7 @@ QWidget *DesktopWindow::buildRecoverPage() {
     copyRecovered_ = new CopyButton(QStringLiteral("Copy recovered Secret"));
     copyRecovered_->setObjectName(QStringLiteral("copyRecoveredButton"));
     auto *resultActions = new QHBoxLayout;
-    resultActions->addWidget(heading(QStringLiteral("Recovered secret")));
+    resultActions->addWidget(heading(QStringLiteral("Recovered secret"), recoveryResult_));
     resultActions->addStretch();
     resultActions->addWidget(copyRecovered_);
     saveRecovered_ = new QPushButton(QStringLiteral("Save…"));
@@ -1584,6 +1588,12 @@ void DesktopWindow::revealAfterLayout(QWidget *target) {
     QTimer::singleShot(0, target, [this, target, generation = generation_] {
         if (generation != generation_ || !target->isVisible())
             return;
+        if (target == createdResult_ || target == recoveryResult_) {
+            if (target->isAncestorOf(focusWidget()))
+                return;
+            if (qobject_cast<ExactTextEdit *>(focusWidget()))
+                target->setFocus(Qt::OtherFocusReason);
+        }
         auto *page = qobject_cast<QScrollArea *>(pages_->currentWidget());
         if (target == createdResult_)
             page->verticalScrollBar()->setValue(target->mapTo(page->widget(), QPoint()).y());

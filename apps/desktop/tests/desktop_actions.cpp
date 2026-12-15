@@ -623,6 +623,53 @@ private slots:
         required<QAction>(&window, "closeAction")->trigger();
         QVERIFY(!window.isVisible());
     }
+    void keyboardResultsLeaveSensitiveEditors() {
+        DesktopWindow window;
+        window.resize(620, 480);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        activateForShortcuts(window);
+        auto *save = required<QAction>(&window, "saveAction");
+        const auto submit = [&](ExactTextEdit *editor, QWidget *result, const QString &title) {
+            const auto before = editor->exactUtf8();
+            editor->setFocus();
+            QTest::keySequence(editor, QKeySequence::SelectAll);
+            QVERIFY(editor->textCursor().hasSelection());
+            const auto sentinel = QStringLiteral("synthetic clipboard sentinel");
+            QApplication::clipboard()->setText(sentinel);
+            QTest::keyClick(editor, Qt::Key_Return, Qt::ControlModifier);
+            QTRY_VERIFY(result->isVisible() && pageFor(result)->verticalScrollBar()->value() > 0);
+            auto *focus = window.focusWidget();
+            QVERIFY(focus);
+            QTest::keySequence(focus, QKeySequence::Copy);
+            QVERIFY(QApplication::clipboard()->text() == sentinel);
+            QTest::keyClick(focus, Qt::Key_X);
+            QVERIFY(editor->exactUtf8() == before);
+            QVERIFY(result->isVisible());
+            QVERIFY(result->isAncestorOf(focus) && fullyVisible(focus));
+            auto *accessible = QAccessible::queryAccessibleInterface(focus);
+            QVERIFY(accessible && accessible->state().focusable);
+            QCOMPARE(accessible->text(QAccessible::Name), title);
+        };
+        pasteIntoCreate(window, QStringLiteral("synthetic selected source"));
+        submit(required<ExactTextEdit>(&window, "secretInput"), required<QWidget>(&window, "createdResult"),
+               QStringLiteral("Recovery shares"));
+        QTRY_VERIFY(required<QPushButton>(&window, "copyShare2")->isEnabled());
+        QVERIFY(!save->isEnabled());
+        auto *second = required<QPlainTextEdit>(&window, "generatedShare2");
+        second->setFocus();
+        QVERIFY(save->isEnabled());
+        QCOMPARE(save->text(), QStringLiteral("Save Share 2…"));
+        const auto share1 = required<QPlainTextEdit>(&window, "generatedShare1")->toPlainText();
+        const auto share2 = second->toPlainText();
+        chooseRecover(window);
+        pasteRecovery(window, share1);
+        pasteRecovery(window, share2);
+        submit(required<ExactTextEdit>(&window, "recoveryShare1"), required<QWidget>(&window, "recoveryResult"),
+               QStringLiteral("Recovered secret"));
+        QVERIFY(save->isEnabled());
+        QVERIFY(fullyVisible(required<QPushButton>(&window, "saveRecoveredButton")));
+    }
     void largeSetRevealsOnlyTheStartAndResetsToTheForm() {
         DesktopWindow window;
         window.show();
