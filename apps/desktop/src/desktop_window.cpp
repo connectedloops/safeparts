@@ -665,19 +665,19 @@ QWidget *DesktopWindow::buildCreatePage() {
     groupLayout->addWidget(secretFileMetadata_);
 
     auto *settings = new QHBoxLayout;
-    auto *shareCountLabel = label(QStringLiteral("Shares to create"));
-    shareCount_ = new ShareStepper(shareCountLabel->text(), 3);
-    shareCount_->setObjectName(QStringLiteral("shareCountInput"));
-    shareCountLabel->setBuddy(shareCount_);
-    settings->addWidget(shareCountLabel);
-    settings->addWidget(shareCount_);
-    settings->addStretch();
     auto *thresholdLabel = label(QStringLiteral("Needed to recover"));
     threshold_ = new ShareStepper(QStringLiteral("Minimum shares to recover"), 2);
     threshold_->setObjectName(QStringLiteral("thresholdInput"));
     thresholdLabel->setBuddy(threshold_);
     settings->addWidget(thresholdLabel);
     settings->addWidget(threshold_);
+    settings->addStretch();
+    auto *shareCountLabel = label(QStringLiteral("Shares to create"));
+    shareCount_ = new ShareStepper(shareCountLabel->text(), 3);
+    shareCount_->setObjectName(QStringLiteral("shareCountInput"));
+    shareCountLabel->setBuddy(shareCount_);
+    settings->addWidget(shareCountLabel);
+    settings->addWidget(shareCount_);
     groupLayout->addLayout(settings);
 
     auto *options = new QHBoxLayout;
