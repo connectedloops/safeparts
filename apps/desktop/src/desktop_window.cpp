@@ -1081,8 +1081,10 @@ void DesktopWindow::recoveryInputChanged(ExactTextEdit::Change change) {
     clearPendingExport();
     nextGeneration();
     recoverySyncTimer_->start(change == ExactTextEdit::Change::Typing ? 250 : 0);
-    recoveryResult_->hide();
-    recoveredDisplay_->clear();
+    if (!recoveryResult_->isHidden()) {
+        recoveryResult_->hide();
+        recoveredDisplay_->clear();
+    }
     recoverButton_->setEnabled(false);
     pending_ = Pending::Inspect;
     recoveryStatus_->setText(QStringLiteral("Checking Recovery shares…"));
@@ -1458,9 +1460,10 @@ void DesktopWindow::createInputChanged() {
     clearPendingExport();
     const bool invalidatesCreatedShares = createdResult_ != nullptr && !createdResult_->isHidden();
     nextGeneration();
-    clearGeneratedPresentation();
-    if (createdResult_ != nullptr)
+    if (invalidatesCreatedShares) {
+        clearGeneratedPresentation();
         createdResult_->hide();
+    }
     createStatus_->setText(QStringLiteral("%1 of %2 · %3")
                                .arg(threshold_->value())
                                .arg(shareCount_->value())
