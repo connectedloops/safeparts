@@ -13,7 +13,7 @@ Owns internal repository documentation for agents and developers.
 ## Local Contracts
 
 - Keep developer docs separate from end-user product docs in `README.md` and `web/help/`.
-- Supported scope is core, CLI, TUI, WASM, web, and help; CLI/TUI archives support Linux, macOS, and Windows. Update `dev/feature-matrix.md` when supported behavior or release packaging changes.
+- Cover core, CLI, TUI, WASM, web, help and the Qt Mac beta. Distinguish the public Apple silicon prerelease from local bundles and stable Linux, macOS and Windows terminal archives. Update `dev/feature-matrix.md` when supported behavior or release packaging changes.
 - Retired Tauri, SwiftUI, WinUI, and dedicated UniFFI sources remain dormant reference. Their guides and old Tauri plans are notices, not build, test, packaging, parity, or promotion instructions. Preserve historical records and existing issues.
 - Apply the `humanizer` skill before finalizing contributor-facing prose in `dev/`.
 

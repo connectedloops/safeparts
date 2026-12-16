@@ -2,7 +2,7 @@
 
 ## Title
 
-**Safeparts** - Threshold secret sharing toolkit (Rust core + CLI + TUI + Web UI + Help site)
+**Safeparts** - Threshold secret sharing toolkit (Rust core, CLI, TUI, Mac beta, web and help)
 
 ---
 
@@ -17,14 +17,16 @@ The project ships as a single repo with multiple deliverables:
 - Rust core library: `crates/safeparts_core/`
 - CLI: `crates/safeparts/` (`safeparts`)
 - TUI: `crates/safeparts_tui/` (`safeparts-tui`) + a `safeparts tui` launcher
+- Safeparts Desktop for Mac (Qt Widgets): `apps/desktop/` and `crates/safeparts_desktop_bridge/`
 - WASM bindings for the browser: `crates/safeparts_wasm/`
 - Web UI (Vite + React): `web/`
 - Help website (Astro Starlight, i18n): `web/help/`
 
-CLI/TUI archives support Linux, macOS, and Windows. Tauri, native SwiftUI macOS,
+CLI/TUI archives support Linux, macOS, and Windows. The [public Mac beta](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.1)
+is a separate Apple silicon prerelease. Tauri, native SwiftUI macOS,
 native WinUI Windows, and their dedicated UniFFI bridge are retired. Their source
 remains dormant reference outside supported builds, tests, packaging, and feature
-parity. A replacement requires a new decision; there is no plan or timeline.
+parity.
 
 Primary use cases:
 
@@ -74,7 +76,7 @@ Web UI currently supports:
 - `base64url`
 - `mnemo-words`
 
-(The CLI/TUI support the full encoding set.)
+The CLI, TUI and Mac app support all four encodings.
 
 ### 2.3 CLI
 
@@ -131,8 +133,15 @@ Requirements:
 
 - Served under `/help/` on the same domain as the main app.
 - i18n: English + Arabic (RTL).
-- Includes docs for the Web UI, CLI, TUI, build/run instructions, encodings, and
-  security notes.
+- Includes docs for the Web UI, CLI, TUI, Mac beta, recovery from retired apps,
+  build/run instructions, encodings, and security notes.
+
+### 2.7 Safeparts Desktop for Mac
+
+- Split a note (UTF-8 with LF line endings) or one file (exact bytes). Default to 2 of 3, Words and no passphrase. Require exact confirmation when enabling protection.
+- Combine pasted or loaded shares using Auto by default or an explicit encoding. Recover unprotected V1/V2 and protected V2 shares within [desktop limits](docs/dev/feature-matrix.md#mac-desktop-beta).
+- Save each share separately and recovered bytes exactly. Display and copy recovered text only when it is valid UTF-8. Switching modes discards unsaved work.
+- Run core operations locally on one worker through the Rust CXX adapter. Qt handles presentation and explicit clipboard and file access.
 
 ---
 
@@ -153,7 +162,8 @@ Local-first:
 
 Portability:
 
-- Rust components support Linux, macOS, and Windows.
+- The core and terminal tools support Linux, macOS, and Windows.
+- Mac 0.1.0 Beta 1 targets macOS 15.5 on Apple silicon and is not notarized. Testing on a development Mac does not establish clean-install, offline, minimum-version or Gatekeeper behavior.
 - Web and docs build into a single static bundle for easy self-hosting.
 
 ---
@@ -162,7 +172,8 @@ Portability:
 
 Rust:
 
-- CI runs `cargo fmt`, `cargo clippy`, and `cargo test`.
+- Linux Rust CI checks the CXX bridge policy and runs formatting, Clippy and all-feature workspace tests, including the bridge. [Qt tests and packaging](docs/dev/verification.md#mac-desktop-beta) run separately on a development Mac.
+- The `v*` release workflow publishes CLI/TUI archives and checksums only. It does not build the Mac app.
 
 Web and help:
 
@@ -184,6 +195,7 @@ Implemented:
 - Core split/combine + integrity + optional passphrase encryption.
 - Base64url, Base58check, mnemo-words, mnemo-bip39 encodings in Rust.
 - CLI + TUI.
+- Mac desktop beta for text and files.
 - WASM bindings.
 - Web UI (split/combine) with encoding auto-detection.
 - Help website under `/help/` with English/Arabic.

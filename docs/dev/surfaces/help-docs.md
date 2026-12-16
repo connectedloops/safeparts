@@ -13,7 +13,7 @@ This developer guide is only for contributors working on that site.
 
 - Apply the `humanizer` skill before finalizing user-facing prose.
 - Keep English and Arabic route structures aligned.
-- Preserve `/help/` base path behavior.
+- Preserve `/help/` base path behavior. Keep Mac beta instructions at `/help/desktop/` and `/help/ar/desktop/`, with recovery guidance for retired apps below them.
 - Keep examples synthetic. Do not include real secrets or real share packets.
 - Keep setup instructions linked to the bilingual saved-backup checkpoint in `it-devops-guide/break-glass.mdx`. Practice drills do not validate real saved Recovery shares; the checkpoint must precede working-copy retirement.
 - Update `web/help/DOCS_MAP.md` for navigation or structure changes.
@@ -27,7 +27,7 @@ Use the toolchain pinned in `mise.toml`. Commit `web/help/package.json` and `web
 
 ## Generated changelog
 
-The English and Arabic changelog pages contain full main-branch and published-release history, also available in root `CHANGELOG.md`. Run `mise run changelog:generate` from the repository root to refresh all three. Do not edit the generated pages or translate commit subjects. Normal builds use the committed pages without Git or network access.
+The English and Arabic changelog pages contain full main-branch and published-release history, also available in root `CHANGELOG.md`. Eligible Mac prereleases appear as separate dated links, without reassigning main commits. Run `mise run changelog:generate` from the repository root to refresh all three. Do not edit the generated pages or translate commit subjects. Normal builds use the committed pages without Git or network access.
 
 See [the generator guide](../../../scripts/dev/README.md#changelog-snapshots) for inputs, CI updates, and retry behavior.
 

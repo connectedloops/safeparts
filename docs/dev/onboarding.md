@@ -8,13 +8,13 @@ Before editing, read:
 
 1. [`AGENTS.md`](../../AGENTS.md)
 2. The nearest `AGENTS.md` for the folder you plan to touch
-3. The matching surface guide in [`surfaces/`](surfaces/)
+3. The matching [surface guide](README.md#surface-guides)
 
 The `AGENTS.md` files are the working contracts for this repo. If you add a durable workflow, boundary, or rule, update the nearest contract before you finish.
 
 ## 2. Install tools
 
-Run the examples in **Bash from the repository root** on Linux/macOS, or in a separately installed Unix-like shell on Windows. These blocks are not PowerShell commands. Supported setup covers core, CLI, TUI, WASM, web, and help; retired application toolchains are not required.
+Run the examples in **Bash from the repository root** on Linux/macOS, or in a separately installed Unix-like shell on Windows. These blocks are not PowerShell commands. The shared setup covers the Rust workspace (including the desktop bridge), web and help. Only the [Mac app build and tests](verification.md#mac-desktop-beta) need Qt, CMake and macOS development tools. Mise does not install those tools.
 
 Install these prerequisites separately:
 
@@ -68,6 +68,7 @@ mise run docs:dev
 - Core algorithm or encoding: [Core library](surfaces/core.md)
 - CLI flags or stdin/stdout behavior: [CLI](surfaces/cli.md)
 - Terminal workflow: [TUI](surfaces/tui.md)
+- Mac beta: [Qt app and CXX bridge](desktop-text-round-trip.md)
 - Browser bindings: [WASM bindings](surfaces/wasm.md)
 - React browser UI: [Web app](surfaces/web.md)
 - Help-site content: [Help docs](surfaces/help-docs.md)

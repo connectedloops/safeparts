@@ -11,13 +11,12 @@ Start here when you work on Safeparts as a contributor or maintainer.
 ## What to read
 
 - [Onboarding](onboarding.md): first setup, common commands, and first PR flow.
-- [Architecture](architecture.md): how core, CLI, TUI, WASM, web, help, and release packaging fit together.
+- [Architecture](architecture.md): how the Rust core connects to the terminal tools, Mac app and browser.
 - [Feature matrix](feature-matrix.md): the cross-surface map you update when behavior changes.
 - [Workflows](workflows.md): repeatable steps for features, bugs, encodings, UI work, docs, and releases.
 - [Developer manuals](manuals/README.md): longer guides for Rust library integration and CLI automation.
 - [Change checklist](change-checklist.md): template for multi-surface feature work.
 - [Verification](verification.md): local and CI check matrix.
-- [Experimental desktop text round trip](desktop-text-round-trip.md): issue 140 build, ownership, evidence, and qualification gaps.
 - [Generated artifacts](generated-artifacts.md): what is generated, what is tracked, and how to refresh it.
 - [Branch protection rollout](branch-protection.md): prepared merge-gate rule, rollout, rollback, and changelog-writer options.
 - [Troubleshooting](troubleshooting.md): local setup and build fixes.
@@ -27,10 +26,11 @@ Start here when you work on Safeparts as a contributor or maintainer.
 - [Core library](surfaces/core.md)
 - [CLI](surfaces/cli.md)
 - [TUI](surfaces/tui.md)
+- [Qt Mac beta](desktop-text-round-trip.md): local builds, text and file workflows, package checks and evidence limits.
 - [WASM bindings](surfaces/wasm.md)
 - [Web app](surfaces/web.md)
 - [Help docs](surfaces/help-docs.md)
-- [Release packaging](surfaces/release.md)
+- [Release packaging](surfaces/release.md): CLI/TUI automation and the separate public Mac prerelease.
 
 ## Dormant reference
 

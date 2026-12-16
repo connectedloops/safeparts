@@ -1,8 +1,8 @@
-# Release builds
+# CLI and TUI release builds
 
 Safeparts publishes archives containing `safeparts` and `safeparts-tui` for Linux, Windows, Intel macOS, and Apple Silicon macOS. The web UI and help are deployed separately.
 
-Tauri, native SwiftUI macOS, native WinUI Windows, and the UniFFI bridge are retired. Their source remains as dormant reference. Future releases do not build or publish GUI installers; historical releases remain unchanged.
+The [public Mac beta](../../docs/dev/surfaces/release.md#mac-desktop-beta) is a separate Qt app. Neither these scripts nor the `v*` release workflow builds or publishes it. `desktop-macos-v0.1.0-beta.1` does not match `v*`. Keep the retired Tauri, SwiftUI, WinUI and UniFFI sources out of release builds and leave historical assets unchanged.
 
 ## Release workflow controls
 
@@ -14,7 +14,7 @@ Before changing a release pin, follow the review and SHA-resolution steps in [`d
 mise run workflow:check
 ```
 
-This checks release pins and permissions, supported workload boundaries, platform archive coverage, and checksum safety. Release version validation reads only the active Rust crate manifests. Dormant manifests may need repair before they can be built again.
+This checks release pins and permissions, supported workload boundaries, platform archive coverage, and checksum safety. Release version validation reads the core, CLI, TUI and WASM manifests, not the desktop bridge manifest. Dormant manifests may need repair before they can be built again.
 
 To exercise the multi-platform path without publishing a GitHub Release, dispatch the workflow from the branch containing the proposed pins:
 

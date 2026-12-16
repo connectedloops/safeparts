@@ -9,7 +9,7 @@ The repository has an always-reporting PR check named `verification gate`. It ru
 
 - `workflow policy and actionlint` from `.github/workflows/merge-gate.yml`
 - `audit` from `.github/workflows/rustsec.yml`
-- Rust jobs when Rust/workflow/support paths match the Rust CI filters: `rust`, `terminal behavior (windows)`, and `terminal behavior (macos-native)`
+- Rust jobs when paths match the Rust CI filters, including `apps/desktop/**` and `crates/safeparts_desktop_bridge/**`: `rust`, `terminal behavior (windows)`, and `terminal behavior (macos-native)`
 - Web jobs when Web/deployment/changelog paths match the Web CI filters: `container smoke` and `build, test, and package Web artifact`
 
 Failed, cancelled, missing, pending-after-timeout, or unexpectedly skipped required jobs fail the gate. PR-only deployment jobs may skip without blocking because they publish only from main-capable runs.

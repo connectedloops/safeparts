@@ -1,26 +1,22 @@
 # Release packaging
 
-Owners: `scripts/release/`, `.github/workflows/release.yml`
-Nearest contracts: [`scripts/AGENTS.md`](../../../scripts/AGENTS.md), root [`AGENTS.md`](../../../AGENTS.md)
+Contracts: [Qt app](../../../apps/desktop/AGENTS.md), [release scripts](../../../scripts/AGENTS.md) and [repository](../../../AGENTS.md).
 
-## What belongs here
+## Mac desktop beta
 
-Release tooling builds and publishes:
+[Safeparts Desktop for Mac 0.1.0 Beta 1](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.1) is a separate public prerelease. The Qt 6.9.1 app targets macOS 15.5 on Apple silicon. The app has an ad hoc signature. Apple has not notarized it. Testing on a development Mac leaves clean installs, offline use, minimum-version support and Gatekeeper behavior after download unverified.
 
-- `safeparts` CLI archives
-- `safeparts-tui` archives
-- one checksum manifest listing every published asset by its release-page filename
+- `Safeparts-Desktop-0.1.0-beta.1-macos-arm64.zip` contains the app and `Third-Party-Licenses.txt`.
+- `SHA256SUMS.txt` covers that ZIP and `LGPL-Sources.tar.xz`. See [library sources and replacement limits](../desktop-macos-license-material.md#published-beta) for the archive contents and the separate Qt links.
+- [Local packaging](../desktop-text-round-trip.md#local-apple-silicon-bundle-material) stages an `.app` for testing. It neither assembles the public ZIP nor authorizes another release. The tag `desktop-macos-v0.1.0-beta.1` does not trigger `release.yml`.
 
-CLI/TUI archives support Linux, macOS, and Windows. Retired Tauri, SwiftUI, WinUI, and dedicated UniFFI output are excluded from future releases. Historical releases remain unchanged.
+## CLI and TUI archives
 
-The web UI is deployed as a tested, retained static artifact rather than a release archive. Netlify and Cloudflare consume the same artifact without rebuilding source. A manual `workflow_dispatch` assembles every release artifact and `SHA256SUMS.txt` into a short-lived dry-run artifact without creating a GitHub Release.
+[`scripts/release/package.py`](../../../scripts/release/package.py) puts both `safeparts` and `safeparts-tui` in each platform archive. On `v*` tag pushes, [release.yml](../../../.github/workflows/release.yml) publishes Linux, Windows, Intel Mac and Apple silicon Mac archives and a `SHA256SUMS.txt` listing those archives. A manual dispatch produces only a short-lived dry-run artifact. Version validation covers core, CLI, TUI and WASM, not the desktop bridge or app.
 
-## Platform ownership
+Keep retired Tauri, SwiftUI, WinUI and UniFFI output out of this workflow. Leave historical assets unchanged. Netlify and Cloudflare deploy the [tested web artifact](../../deployment/web-artifact.md) separately.
 
-- `scripts/release/package.py` owns CLI/TUI archives.
-- `.github/workflows/release.yml` joins these artifacts and creates the GitHub Release.
-
-## Change rules
+## CLI/TUI change rules
 
 - Keep packaging deterministic in inputs, layout, naming, and validation.
 - Do not embed secrets in scripts, archives, or logs.

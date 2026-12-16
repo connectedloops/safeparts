@@ -9,7 +9,7 @@ Use these checklists to keep future changes predictable.
 3. For multi-surface work, copy [change-checklist.md](change-checklist.md) into your issue, PR, or task notes.
 4. Update [feature-matrix.md](feature-matrix.md) with intended surface coverage.
 5. Add the lowest-level tests first.
-6. Update each exposed supported boundary: CLI, TUI, WASM, web, help docs, and release packaging.
+6. Update each exposed supported boundary: CLI, TUI, Qt/CXX, WASM, web, help docs, and release packaging.
 7. Update the nearest `AGENTS.md` if contracts changed.
 8. Update developer docs under `docs/dev/`.
 9. Update user docs only when the change is user-visible and the task includes that scope.
@@ -45,7 +45,7 @@ Use these checklists to keep future changes predictable.
 2. Add round-trip, malformed input, checksum, and auto-detection tests where relevant.
 3. Add CLI/TUI support if the encoding is part of the Rust toolchain.
 4. Add WASM support through the shared core encoding API.
-5. Decide whether web exposes it.
+5. Decide whether the web or Mac app exposes it. Test each selected UI and its binding.
 6. Update `docs/dev/feature-matrix.md`, `docs/dev/surfaces/core.md`, and affected surface guides.
 7. Update help docs only if the encoding becomes user-visible in a released surface.
 
@@ -58,13 +58,13 @@ Use these checklists to keep future changes predictable.
 5. Update help guidance when user-visible behavior changes. Retired applications have no parity requirement.
 6. Run web build, typecheck, and the relevant browser checks.
 
-## Work on the experimental Qt desktop slice
+## Work on the Qt Mac app
 
-1. Keep formats and reusable admission rules in `safeparts_core`; keep desktop operation ownership in `safeparts_desktop_bridge`.
+1. Read the [desktop contract](../../apps/desktop/AGENTS.md). Keep formats and reusable admission rules in `safeparts_core`; keep desktop operation ownership in `safeparts_desktop_bridge`.
 2. Run `mise run desktop:test` after changing the CXX seam, worker, clipboard adapter, or UI actions.
-3. Launch the development build with `mise run desktop:run`. Use synthetic text only.
+3. Launch the development build with `mise run desktop:run`. Use synthetic notes and files only.
 4. Run `mise run verify` separately. The desktop gate is host-specific and does not certify a release platform.
-5. Keep the accepted visual pointer and historical prototype branch listed in [the feature matrix](feature-matrix.md); do not restore the throwaway fixture as production code.
+5. For [local bundle checks](desktop-text-round-trip.md#local-apple-silicon-bundle-material), use a clean checkout. These tasks do not produce or publish the [Mac beta ZIP](surfaces/release.md#mac-desktop-beta).
 
 ## Change CI verification triggers
 
@@ -72,7 +72,7 @@ Use these checklists to keep future changes predictable.
 2. Branches without pull requests do not receive automatic Rust or Web push verification; open a draft pull request when you need CI feedback before review.
 3. Main-branch pushes still run Rust and Web verification, and Web deployment remains limited to main pushes or manual recovery dispatches.
 4. Keep RustSec on every pull request, main pushes that touch dependency audit inputs, and manual recovery.
-5. Preserve path filters so docs-only or unrelated changes do not start expensive Rust or Web jobs.
+5. Keep path filters and the PR merge gate in sync. Changes under `apps/desktop/` or `crates/safeparts_desktop_bridge/` trigger Rust CI, including docs under those paths. Neither path alone triggers Web CI.
 
 ## Change Web deployment
 
@@ -87,12 +87,12 @@ Use these checklists to keep future changes predictable.
 
 ## Dormant application source
 
-Tauri, SwiftUI, WinUI, and their dedicated UniFFI bridge are retired. Preserve their source and user-owned files as reference; supported feature work does not update or verify them. Existing native commands are not supported after workspace exclusion. A replacement requires a new decision; there is no plan or timeline.
+Tauri, SwiftUI, WinUI, and their dedicated UniFFI bridge are retired. Preserve their source and user-owned files as reference; supported feature work does not update or verify them. Reactivation requires a separate decision.
 
-## Change release packaging
+## Change CLI/TUI release packaging
 
 1. Preserve CLI/TUI archives for Linux, macOS, and Windows.
-2. Keep retired application installers and native bridge output outside future releases. Leave historical releases unchanged.
+2. Keep the `v*` workflow separate from the Mac beta and retired installers. Leave historical releases unchanged.
 3. Run the CLI/TUI package checks and `mise run workflow:check`.
 4. Verify archive layout, filenames, and the checksum manifest against the published asset set.
 5. Preserve pinned inputs, read-only assembly, tag-only publication permissions, and artifact-only web deployment.
