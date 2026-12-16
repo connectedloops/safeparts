@@ -15,6 +15,9 @@ OUTPUTS = ('CHANGELOG.md', 'web/help/src/content/docs/changelog.md',
            'web/help/src/content/docs/ar/changelog.md')
 BOT_SUBJECT = 'chore(changelog): update generated history'
 BASE = 'https://github.com/connectedloops/safeparts'
+VERSION_NUMBER = r'(?:0|[1-9][0-9]*)'
+MAC_BETA_TAG = re.compile(
+    rf'desktop-macos-v{VERSION_NUMBER}\.{VERSION_NUMBER}\.{VERSION_NUMBER}-beta\.{VERSION_NUMBER}')
 WEB_DEPLOYMENT_JOBS = ('deploy tested artifact to Netlify',
                        'deploy tested artifact to Cloudflare Workers')
 DEPLOYMENT_STEP_EVIDENCE = {
@@ -64,11 +67,14 @@ def collect(repo: Path, main_ref: str, metadata: object) -> tuple[list, list]:
         raise ValueError('Grafted history is incomplete; remove grafts before generating.')
     tip = git(repo, 'rev-parse', '--verify', refs[main_ref] + '^{commit}')
     # Git subjects can contain Unicode line separators; only NUL frames records.
-    rows = git(repo, 'log', '-z', '--topo-order', '--format=%H%x09%s', tip).rstrip('\0').split('\0')
-    reachable = {row.split('\t', 1)[0] for row in rows}
+    rows = git(repo, 'log', '-z', '--topo-order', '--format=%H%x09%T%x09%s', tip).rstrip('\0').split('\0')
+    reachable = set()
+    main_trees = set()
     commits = []
     for row in rows:
-        sha, subject = row.split('\t', 1)
+        sha, tree, subject = row.split('\t', 2)
+        reachable.add(sha)
+        main_trees.add(tree)
         if subject == BOT_SUBJECT:
             # Compare every parent separately: merges carrying real work must remain.
             parents = git(repo, 'rev-list', '--parents', '-n', '1', sha).split()[1:]
@@ -98,15 +104,19 @@ def collect(repo: Path, main_ref: str, metadata: object) -> tuple[list, list]:
             seen.add(tag)
             git(repo, 'check-ref-format', 'refs/tags/' + tag)
             sha = git(repo, 'rev-parse', '--verify', 'refs/tags/' + tag + '^{commit}')
+            desktop_beta = release.get('prerelease') is True and MAC_BETA_TAG.fullmatch(tag) is not None
             if sha not in reachable:
-                continue
+                # Rebasing a published beta can change the commit ID but preserve its full tree.
+                if not desktop_beta or git(repo, 'rev-parse', '--verify', sha + '^{tree}') not in main_trees:
+                    continue
             published = datetime.fromisoformat(release['published_at'].replace('Z', '+00:00'))
             if published.tzinfo is None:
                 raise ValueError('Release published_at must include a timezone.')
             releases.append(dict(tag=tag, name=release.get('name') or tag,
                                  published=published.astimezone(timezone.utc),
                                  prerelease=bool(release.get('prerelease')),
-                                 reachable=set(git(repo, 'rev-list', sha).splitlines())))
+                                 desktop_beta=desktop_beta,
+                                 reachable=set() if desktop_beta else set(git(repo, 'rev-list', sha).splitlines())))
     releases.sort(key=lambda r: (r['published'], r['tag']))
     return commits, releases
 
@@ -119,11 +129,25 @@ def escape(text: str) -> str:
                    else f'&#{ord(c)};' for c in text)
 
 
+def release_link(release: dict, arabic: bool) -> str:
+    title = escape(release['name'])
+    if release['name'] != release['tag']:
+        title += ' (' + escape(release['tag']) + ')'
+    if arabic:
+        title = '<span dir="ltr">' + title + '</span>'
+    link = f'[{title}]({BASE}/releases/tag/{quote(release["tag"], safe="")})'
+    return link + ' (' + release['published'].date().isoformat() + ')'
+
+
 def render(commits: list, releases: list, arabic: bool = False) -> str:
-    """Assign each commit to the earliest published release that contains it."""
+    """Assign each commit to the earliest published product release that contains it."""
     groups = []
+    desktop_links = []
     assigned = set()
     for release in releases:
+        if release['desktop_beta']:
+            desktop_links.append('- ' + release_link(release, arabic))
+            continue
         entries = [(sha, subject) for sha, subject in commits
                    if sha in release['reachable'] and sha not in assigned]
         assigned.update(sha for sha, _ in entries)
@@ -134,24 +158,21 @@ def render(commits: list, releases: list, arabic: bool = False) -> str:
     support = (
         'تصف المدخلات التاريخية الدعم وقت كل تغيير، وليست توصيات تثبيت حالية. '
         '[التثبيت الحالي](https://safeparts.netlify.app/help/ar/build-and-run/) · '
-        '[الاسترداد بعد توقف دعم سطح المكتب](https://safeparts.netlify.app/help/ar/desktop/)'
+        '[تطبيقات سطح المكتب والاسترداد](https://safeparts.netlify.app/help/ar/desktop/)'
         if arabic else
         'Historical entries describe support at the time of each change, not current installation recommendations. '
         '[Current installation](https://safeparts.netlify.app/help/build-and-run/) · '
-        '[Retired-desktop recovery](https://safeparts.netlify.app/help/desktop/)'
+        '[Desktop apps and recovery](https://safeparts.netlify.app/help/desktop/)'
     )
     lines = ['<!-- Generated by scripts/dev/changelog.py. Do not edit. -->', '', intro, '', support, '']
+    if desktop_links:
+        heading = 'إصدارات سطح المكتب التجريبية' if arabic else 'Desktop prereleases'
+        lines.extend(['## ' + heading, '', *reversed(desktop_links), ''])
     for release, entries in reversed(groups):
         if release is None:
             heading = 'غير مُصدر' if arabic else 'Unreleased'
         else:
-            title = escape(release['name'])
-            if release['name'] != release['tag']:
-                title += ' (' + escape(release['tag']) + ')'
-            if arabic:
-                title = '<span dir="ltr">' + title + '</span>'
-            heading = f'[{title}]({BASE}/releases/tag/{quote(release["tag"], safe="")})'
-            heading += ' (' + release['published'].date().isoformat() + ')'
+            heading = release_link(release, arabic)
             if release['prerelease']:
                 heading += ' · ' + ('إصدار تجريبي' if arabic else 'Prerelease')
         lines.extend(['## ' + heading, ''])

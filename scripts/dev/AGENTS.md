@@ -30,9 +30,10 @@ Owns local developer-experience diagnostics and verification helpers.
 ## Local Contracts
 
 - Scripts must be deterministic and explicit about failures; generated reports belong under `target/`.
-- Changelog framing is generator-owned and links current installation and retired-desktop recovery in each locale without changing historical subjects.
+- The changelog generator links current installation and desktop recovery guidance in each locale. Escape release names and original commit subjects.
 - Changelogs are intentional tracked outputs: root `CHANGELOG.md` and both help `changelog.md` pages. Generate them together; normal site builds consume the snapshots without Git or network access.
-- Changelog history uses explicit main refs and published-release ancestry, never feature HEAD. Preserve original subjects as safely escaped text. Ignore only the fixed generated-only commit contract; generation must remain byte-identical after those commits.
+- Assign commits by published-release ancestry on explicit main refs, never feature HEAD. List published Mac desktop betas separately without assigning commits. Only these prereleases may qualify off main, by exact Git tree match. See [Changelog snapshots](README.md#changelog-snapshots) for tag and eligibility rules.
+- Ignore only commits matching the generated-only contract; generation must remain byte-identical after those commits.
 - The changelog writer is restricted to this repository's main branch and the three explicit outputs. Use non-force pushes and the existing main-only Web dispatch; preserve its complete artifact verification/deployment gates.
 - Do not print secrets, share text, passphrases, or reconstructed secrets.
 - Prefer actionable messages that name the command or file to fix.
