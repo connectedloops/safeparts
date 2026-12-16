@@ -7,7 +7,11 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 سجل كامل للتغييرات في الفرع الرئيسي والإصدارات المنشورة. عناوين التغييرات بلغتها الأصلية.
 
-تصف المدخلات التاريخية الدعم وقت كل تغيير، وليست توصيات تثبيت حالية. [التثبيت الحالي](https://safeparts.netlify.app/help/ar/build-and-run/) · [الاسترداد بعد توقف دعم سطح المكتب](https://safeparts.netlify.app/help/ar/desktop/)
+تصف المدخلات التاريخية الدعم وقت كل تغيير، وليست توصيات تثبيت حالية. [التثبيت الحالي](https://safeparts.netlify.app/help/ar/build-and-run/) · [تطبيقات سطح المكتب والاسترداد](https://safeparts.netlify.app/help/ar/desktop/)
+
+## إصدارات سطح المكتب التجريبية
+
+- [<span dir="ltr">Safeparts Desktop for Mac 0&#46;1&#46;0 Beta 1 (desktop&#45;macos&#45;v0&#46;1&#46;0&#45;beta&#46;1)</span>](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.1) (2026-12-15)
 
 ## غير مُصدر
 
