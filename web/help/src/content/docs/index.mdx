@@ -43,9 +43,9 @@ Use these docs to choose a recovery plan, pick an interface, and avoid common ha
 		[Review security](security/)
 	</Card>
 	<Card title="Use an app or terminal" icon="laptop">
-		Use the web app, CLI, or TUI depending on how you work.
+		Use the browser for text, the Mac beta for notes and files on Apple silicon, or the terminal for scripts and guided recovery.
 		
-		[Web app](web-ui/) · [CLI](cli/) · [TUI](tui/)
+		[Web app](web-ui/) · [Mac beta](desktop/) · [CLI](cli/) · [TUI](tui/)
 	</Card>
 	<Card title="Run an operations process" icon="setting">
 		Build CLI runbooks for break-glass recovery, drills, and operator-approved automation.
@@ -66,6 +66,6 @@ For support requests, tests, and screenshots, use synthetic examples instead of 
 - Splits arbitrary bytes with Shamir-style threshold sharing over <span class="token token--mono">GF(256)</span>.
 - Checks set metadata and a BLAKE3 integrity tag to reject mixed sets and detect corruption. These checks [do not authenticate the sender](technical-design/#integrity-tag).
 - Can encrypt before splitting with Argon2id and ChaCha20-Poly1305 when you add a passphrase.
-- Exposes the same core through CLI, TUI, WASM, web, and Rust APIs.
+- Uses the same Rust core for the web app, Mac beta, CLI, TUI, and WASM bindings.
 
 Safeparts is not a vault, password manager, or wallet seed tool. Your storage plan is still the security boundary.

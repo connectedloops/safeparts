@@ -5,29 +5,34 @@ description: ثبّت مخرجات الإصدار وابن Safeparts من الم
 
 import { Steps } from '@astrojs/starlight/components';
 
-استخدم الإصدارات عندما تريد CLI أو TUI دون بناء المستودع. ابن من المصدر عندما تطوّر Safeparts أو تستضيف تطبيق الويب الثابت بنفسك.
-
 ## تنزيلات الإصدارات
 
-نزّل مخرجات الإصدار من GitHub:
+نزّل [أرشيفات CLI وTUI على Linux وWindows وmacOS](https://github.com/connectedloops/safeparts/releases). اختر الأرشيف المناسب لنظام التشغيل والمعالج. لتطبيق ماك إصدار تجريبي منفصل.
 
-- https://github.com/connectedloops/safeparts/releases
+مثبتات الواجهات الرسومية التاريخية غير مدعومة. إذا استخدمت أحد تلك التطبيقات، فراجع [دليل الاسترداد من تطبيقات سطح المكتب القديمة](../desktop/#retired-apps).
 
-نزّل أرشيفات CLI وTUI على Linux وWindows وmacOS. اختر الأرشيف المطابق لنظام التشغيل والمعمارية، وتحقق منه باستخدام `SHA256SUMS.txt` قبل تشغيل البرامج.
+### <span id="mac-beta">تطبيق Safeparts للماك (نسخة تجريبية)</span>
 
-مثبتات الواجهات الرسومية التاريخية غير مدعومة. يبقى سجل الإصدارات دون تغيير؛ تنزيلات سطح المكتب القديمة ليست توصيات حالية. على المستخدمين الحاليين قراءة [دليل توقف دعم سطح المكتب والاسترداد](../desktop/) قبل تغيير الأدوات.
+[الإصدار <span dir="ltr">0.1.0 Beta 1</span> على GitHub](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.1) مخصّص لأجهزة ماك بمعالجات Apple silicon فقط. يستهدف التطبيق <span dir="ltr">macOS 15.5</span> أو أحدث، لكننا لم نتحقق من أدنى إصدار يعمل عليه ولم نختبره على نظام مُثبّت من الصفر. لم توثّق Apple هذا الإصدار، لذا قد يطلب macOS موافقتك عند تشغيله لأول مرة أو يمنع تشغيله.
 
-### تحقّق من الأرشيف واستخرجه
+نزّل `Safeparts-Desktop-0.1.0-beta.1-macos-arm64.zip` و`SHA256SUMS.txt` من ذلك الإصدار. لا تحتاج إلى `LGPL-Sources.tar.xz` لتشغيل التطبيق.
 
-نزّل الأرشيف و`SHA256SUMS.txt` من الإصدار الموثوق نفسه إلى مجلد جديد. احسب تجزئة SHA-256 للأرشيف من ذلك المجلد، مع استبدال اسم الملف في المثال:
+### تحقّق من تجزئة SHA-256
+
+احفظ الأرشيف و`SHA256SUMS.txt` من الإصدار الموثوق نفسه في مجلد جديد. نفّذ الأمر المناسب للتنزيل من ذلك المجلد. إذا نزّلت CLI وTUI، فاستبدل اسم الملف في المثال باسم ملفك.
 
 | النظام وبيئة الأوامر | الأمر |
 | --- | --- |
 | Linux، Bash | `sha256sum safeparts-release.tar.gz` |
-| macOS، Bash | `shasum -a 256 safeparts-release.tar.gz` |
+| النسخة التجريبية للماك، الطرفية | `shasum -a 256 Safeparts-Desktop-0.1.0-beta.1-macos-arm64.zip` |
+| <span dir="ltr">macOS CLI/TUI</span>، Bash | `shasum -a 256 safeparts-release.tar.gz` |
 | Windows، PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\safeparts-release.zip` |
 
 قارن جميع محارف التجزئة (64 محرفاً) مع السطر الخاص باسم الملف نفسه في البيان؛ لا يهم اختلاف حالة الأحرف. **توقّف عند عدم التطابق أو غياب السطر.** تطابق التجزئة يتحقق من التنزيل مقابل البيان، لا من موثوقية ناشره.
+
+إذا نزّلت النسخة التجريبية للماك وتطابقت التجزئة، ففكّ ضغط الأرشيف وانقل Safeparts إلى مجلد التطبيقات ثم [جرّب تقسيم ملاحظة](../desktop/).
+
+### تثبيت CLI وTUI
 
 بعد التطابق فقط، استخرج الأرشيف إلى مجلد إصدار جديد:
 
@@ -41,14 +46,6 @@ import { Steps } from '@astrojs/starlight/components';
 2. شغّل <span class="token token--mono" dir="ltr">safeparts --help</span>؛ يجب أن يعرض طريقة استخدام CLI.
 3. في طرفية تفاعلية، شغّل <span class="token token--mono" dir="ltr">safeparts-tui</span>. اضغط <kbd>F1</kbd> للمساعدة و<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Q</kbd></span> للخروج.
 </Steps>
-
-### Gatekeeper في macOS
-
-إذا عزل macOS ملفاً بعد التحقق من الأرشيف أعلاه وكنت تثق بناشره، فأزل خاصية العزل من مجلد الإصدار المستخرج فقط، لا من مجلد التنزيلات كله:
-
-```bash
-xattr -dr com.apple.quarantine /path/to/safeparts-release/
-```
 
 ## بناء الملفات التنفيذية من المصدر
 

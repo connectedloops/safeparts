@@ -19,7 +19,7 @@ Owns browser smoke, end-to-end, docs route, and accessibility tests for the supp
 - Keep test fixtures synthetic. Do not paste real secrets or real shares into tests.
 - Sensitive-input coverage inspects live effective spellchecking and writing-assistance attributes in English and Arabic, including added Recovery-share fields, and checks exact input/paste content and Share encoding detection with synthetic data.
 - Active suites require only web/help servers. Retained desktop tests are not smoke/full verification or web parity requirements.
-- `retirement.e2e.spec.ts` covers bilingual supported navigation, retained migration routes, and terminal-only download recommendations.
+- `retirement.e2e.spec.ts` covers bilingual Mac beta discovery, tagged release and checksum guidance, CLI/TUI downloads, and recovery from retired apps.
 - Generated WASM module mocks must match both `/src/wasm_pkg/safeparts_wasm.js` in dev and `/assets/safeparts_wasm-<hash>.js` in built artifacts, allow query strings, and assert interception. Match the public module URL without hardcoding hashes or minifier internals.
 - Accessibility tests should fail on serious, critical, and total axe violations unless a task explicitly changes the policy.
 
