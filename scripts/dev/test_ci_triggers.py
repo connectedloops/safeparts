@@ -3,6 +3,8 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
+from merge_gate import RUST_PATHS
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = REPO_ROOT / ".github" / "workflows"
 
@@ -27,7 +29,9 @@ class CiTriggerPolicyTests(unittest.TestCase):
         expected_paths = {
             "rust-ci.yml": (
                 "Cargo.toml",
+                "apps/desktop/**",
                 "crates/safeparts_core/**",
+                "crates/safeparts_desktop_bridge/**",
                 "crates/safeparts_wasm/**",
                 "web/package.json",
                 ".github/**",
@@ -48,6 +52,19 @@ class CiTriggerPolicyTests(unittest.TestCase):
                 self.assert_pr_keeps_path_filtering(text)
                 self.assert_paths_include(text, paths)
 
+    def test_rust_push_and_pr_paths_match_the_merge_gate(self) -> None:
+        triggers = self.workflow_text("rust-ci.yml").split("\njobs:", 1)[0]
+        push, pr = triggers.split("  pull_request:\n")
+        for event, block in (("push", push), ("pull_request", pr)):
+            with self.subTest(event=event):
+                paths = block.split("    paths:\n", 1)[1].splitlines()
+                self.assertCountEqual(paths, [f"      - '{path}'" for path in RUST_PATHS])
+
+    def test_rust_ci_checks_the_desktop_bridge_in_the_linux_workspace_job(self) -> None:
+        rust = self.workflow_text("rust-ci.yml").split("\n  rust:\n", 1)[1]
+        self.assertIn("run: crates/safeparts_desktop_bridge/scripts/policy_guard.sh\n", rust)
+        self.assertIn("run: cargo test --all-features --workspace\n", rust)
+
     def test_web_recovery_triggers_remain_available(self) -> None:
         text = self.workflow_text("web-ci.yml")
 
@@ -58,6 +75,7 @@ class CiTriggerPolicyTests(unittest.TestCase):
         text = self.workflow_text("rustsec.yml")
 
         self.assertIn("  pull_request:\n  push:\n    branches: [main]\n", text)
+        self.assert_paths_include(text, ("crates/safeparts_desktop_bridge/Cargo.toml",))
         self.assertIn("  workflow_dispatch:\n", text)
         self.assertNotIn("  schedule:", text)
 

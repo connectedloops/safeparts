@@ -69,6 +69,29 @@ class MergeGateTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("merge gate passed", result.stdout)
 
+    def test_active_desktop_changes_require_rust_but_not_web_checks(self) -> None:
+        for path in ("apps/desktop/src/desktop_window.cpp", "crates/safeparts_desktop_bridge/src/bridge.rs"):
+            with self.subTest(path=path):
+                result = self.run_gate([path], BASE_CHECKS)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                for check in RUST_CHECKS:
+                    self.assertIn(f"{check['name']}: missing", result.stderr)
+                result = self.run_gate([path], BASE_CHECKS + RUST_CHECKS)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_retired_desktop_changes_require_only_base_checks(self) -> None:
+        result = self.run_gate(
+            [
+                "desktop/package.json",
+                "desktop/src-tauri/Cargo.toml",
+                "macos/Package.swift",
+                "windows/Safeparts.App/App.xaml",
+                "crates/safeparts_uniffi/Cargo.toml",
+            ],
+            BASE_CHECKS,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_irrelevant_docs_change_does_not_wait_for_filtered_workloads(self) -> None:
         result = self.run_gate(["docs/dev/verification.md"], BASE_CHECKS)
 
