@@ -6,8 +6,10 @@ on:
     paths:
       - 'Cargo.toml'
       - 'Cargo.lock'
+      - 'apps/desktop/**'
       - 'crates/safeparts/**'
       - 'crates/safeparts_core/**'
+      - 'crates/safeparts_desktop_bridge/**'
       - 'crates/safeparts_tui/**'
       - 'crates/safeparts_wasm/**'
       - 'scripts/dev/**'
@@ -20,8 +22,10 @@ on:
     paths:
       - 'Cargo.toml'
       - 'Cargo.lock'
+      - 'apps/desktop/**'
       - 'crates/safeparts/**'
       - 'crates/safeparts_core/**'
+      - 'crates/safeparts_desktop_bridge/**'
       - 'crates/safeparts_tui/**'
       - 'crates/safeparts_wasm/**'
       - 'scripts/dev/**'
@@ -111,6 +115,9 @@ jobs:
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
 
+      - name: Check desktop CXX bridge policy
+        run: crates/safeparts_desktop_bridge/scripts/policy_guard.sh
+
       - name: Rustfmt
         run: cargo fmt --all -- --check
 
@@ -118,7 +125,7 @@ jobs:
         run: cargo clippy --all-targets --all-features -- -D warnings
 
       - name: Tests
-        run: cargo test --all-features
+        run: cargo test --all-features --workspace
 
       - name: WASM browser tests
         run: bash web/scripts/test-wasm.sh

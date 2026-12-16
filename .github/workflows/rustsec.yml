@@ -9,6 +9,7 @@ on:
       - 'Cargo.toml'
       - 'crates/safeparts/Cargo.toml'
       - 'crates/safeparts_core/Cargo.toml'
+      - 'crates/safeparts_desktop_bridge/Cargo.toml'
       - 'crates/safeparts_tui/Cargo.toml'
       - 'crates/safeparts_wasm/Cargo.toml'
       - 'rustsec-policy.toml'
