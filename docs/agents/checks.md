@@ -7,7 +7,7 @@ Source of truth:
 - `.github/workflows/release.yml`
 - `.github/workflows/rustsec.yml`
 
-Supported checks cover core, CLI, TUI, WASM, web, and help. CLI/TUI archives retain Linux, macOS, and Windows host support. Retired applications and their dedicated UniFFI bridge are excluded from supported setup, workspace, coverage, dependency policy, verification, and future release packaging.
+The Rust workspace includes the desktop CXX bridge. The `v*` release workflow publishes CLI/TUI archives for Linux, macOS and Windows, separate from the Mac beta. Retired applications and their dedicated UniFFI bridge are excluded from supported setup, workspace, coverage, dependency policy, verification, and future release packaging.
 
 ## Shortcut tasks
 
@@ -50,7 +50,7 @@ The release-workflow policy gate rejects mutable action references, moving build
 
 **Test (all)**
 
-- `cargo test --all-features`
+- `cargo test --all-features --workspace` (Linux Rust CI, including desktop capacity test hooks)
 
 **Run a single test (most important)**
 
@@ -82,9 +82,14 @@ The release-workflow policy gate rejects mutable action references, moving build
 
 - `cargo bench`
 
+## Qt Mac app
+
+- Changes under `apps/desktop/` and `crates/safeparts_desktop_bridge/` trigger Rust CI. Linux runs `crates/safeparts_desktop_bridge/scripts/policy_guard.sh` in addition to workspace checks. The macOS and Windows host jobs test CLI/TUI behavior only.
+- Run `mise run desktop:test` on the [development Mac](../dev/verification.md#mac-desktop-beta) for the guard, generated CXX contract and Qt actions. Neither `mise run verify` nor CI builds the app. [Local package checks](../dev/desktop-text-round-trip.md#local-apple-silicon-bundle-material) do not publish a release.
+
 ## Dormant application reference
 
-Tauri, SwiftUI, WinUI, and dedicated UniFFI source and tests remain reference only. Existing native commands are not supported after workspace exclusion. There is no copied-UI parity, binding-refresh, or native promotion gate. Preserve user-owned files and secret-handling safeguards; see `docs/dev/README.md#dormant-reference`.
+Tauri, SwiftUI, WinUI, and dedicated UniFFI source and tests remain reference only. Their old build commands are unsupported. There is no copied-UI parity, binding-refresh, or native promotion gate. Preserve user-owned files and secret-handling safeguards; see `docs/dev/README.md#dormant-reference`.
 
 ## React / TypeScript (Web UI)
 

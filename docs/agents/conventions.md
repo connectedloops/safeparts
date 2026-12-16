@@ -24,7 +24,7 @@ The sections below are the established repo standards and conventions for agenti
 
 - Use `rustfmt` with default settings unless repo config overrides.
 - Keep lines reasonably short; prefer clarity over cleverness.
-- Workspace lints forbid `unsafe` (see `Cargo.toml`).
+- Workspace lints forbid `unsafe`. Only generated CXX glue has a [guarded exception](../../crates/safeparts_desktop_bridge/AGENTS.md); keep handwritten Rust safe.
 
 **Imports**
 
