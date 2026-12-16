@@ -1,6 +1,6 @@
 # Safeparts
 
-> Safeparts is a local-first Rust toolkit for splitting bytes into threshold shares and recombining them through a core library, CLI, TUI, WASM bindings, web UI, and help site.
+> Safeparts is a local-first Rust toolkit for splitting bytes into threshold shares and recombining them through a core library, CLI, TUI, Qt Mac beta, WASM bindings and web UI.
 
 LLM integration + maintenance guide for this repository.
 This is not end-user documentation. It exists to help an LLM locate the right code, use the APIs correctly, and make safe changes.
@@ -13,7 +13,7 @@ If you only read one section, read "Non-negotiable safety rules".
 - In examples and tests, use synthetic inputs ("hello", random bytes created locally).
 - Avoid printing data that could contain secrets (including debug dumps of packets).
 - Do not commit generated build output (notably `web/src/wasm_pkg/`, `target/`, `web/dist/`).
-- This workspace forbids `unsafe` code (see `Cargo.toml`). Do not add `unsafe`.
+- Keep handwritten Rust free of `unsafe`. The [guarded CXX exception](crates/safeparts_desktop_bridge/AGENTS.md) applies only to generated glue.
 - Avoid `unwrap()`/`expect()` in non-test code; return errors instead.
 - Preserve zeroization patterns (`zeroize`, `Zeroizing`) when touching code that handles secrets/passphrases.
 
@@ -21,6 +21,7 @@ If you only read one section, read "Non-negotiable safety rules".
 - Rust library for integration: `safeparts_core` (`crates/safeparts_core/`)
 - CLI: `safeparts` (`crates/safeparts/`)
 - TUI: `safeparts-tui` (`crates/safeparts_tui/`) + `safeparts tui` launcher
+- [Safeparts Desktop for Mac 0.1.0 Beta 1](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.1): Qt Widgets, Apple silicon only
 - WASM bindings: `safeparts_wasm` (`crates/safeparts_wasm/`)
 - Web UI: `web/` (Vite + React; split/combine runs locally in the browser via WASM)
 - Help site: `web/help/` (Astro + Starlight; served under `/help/` and built into `web/dist/help/`)
@@ -29,6 +30,7 @@ Repo map (quick)
 - Core logic: `crates/safeparts_core/src/`
 - CLI: `crates/safeparts/src/main.rs`
 - TUI: `crates/safeparts_tui/src/app.rs` + `crates/safeparts_tui/src/domain.rs`
+- Mac app: `apps/desktop/` + `crates/safeparts_desktop_bridge/`
 - WASM exports: `crates/safeparts_wasm/src/lib.rs`
 - Web UI: `web/src/`
 - CI truth: `.github/workflows/`
@@ -249,6 +251,12 @@ Keybindings (high signal)
 Clipboard
 - Uses system clipboard when available, otherwise OSC52 (`crates/safeparts_tui/src/clipboard.rs`).
 
+### Mac desktop beta
+- [Qt](apps/desktop/AGENTS.md) handles editors and explicit OS I/O. One worker calls the [CXX adapter](crates/safeparts_desktop_bridge/AGENTS.md). Rust owns validation, packets, recovery state and recovered bytes.
+- Split UTF-8/LF text or one exact-byte file. Defaults: 2 of 3, Words, no passphrase. Support all four encodings and confirmed optional protection. Combine defaults to Auto for pasted or loaded shares.
+- Use Save for exact recovered bytes. Copy is a text handoff. Direct writes can leave a partial destination. See [limits and clipboard behavior](docs/dev/desktop-text-round-trip.md).
+- Help: `/help/desktop/` and `/help/ar/desktop/`, with recovery from retired apps below the Mac instructions.
+
 ### WASM: `safeparts_wasm`
 Implementation: `crates/safeparts_wasm/src/lib.rs`
 
@@ -325,7 +333,8 @@ Docs integration (web)
 Basic Rust checks (not the complete CI suite)
 - `cargo fmt --all -- --check`
 - `cargo clippy --all-targets --all-features -- -D warnings`
-- `cargo test --all-features`
+- `cargo test --all-features --workspace` (includes the Rust desktop bridge)
+- Linux Rust CI also runs `crates/safeparts_desktop_bridge/scripts/policy_guard.sh`. Run `mise run desktop:test` separately on the [development Mac](docs/dev/verification.md#mac-desktop-beta); CI and `mise run verify` do not build the Qt app.
 
 Setup and verification are owned by `docs/dev/onboarding.md` and `docs/dev/verification.md`.
 - `mise run verify` runs Rust format/lint/tests, the combined static-site build, DX checks, and workflow policy/actionlint. It omits live RustSec/Trivy scans, coverage, WASM browser tests, browser e2e/accessibility, and Docker smoke.
@@ -347,7 +356,8 @@ Add a new encoding end-to-end
 5. Web UI exposure (optional):
    - `web/src/components/ui/encoding-selector.tsx` (type union)
    - `web/src/components/SplitForm.tsx` and `web/src/components/CombineForm.tsx` (options + UX)
-6. Tests:
+6. For Mac exposure, update the CXX mapping and Qt Share format menu. Test Auto and explicit formats.
+7. Tests:
    - round-trip tests in the encoding module
    - CLI e2e coverage in `crates/safeparts/tests/e2e.rs`
 
@@ -375,11 +385,12 @@ Add binary-secret support to the web UI
 - `k=1` is valid but provides no threshold secrecy.
 
 ## Release packaging
-- Local release-style archives are built via `scripts/release/package.py`.
-- Release archives include CLI/TUI binaries; the web UI is not packaged (see `scripts/release/README.md`).
+- `scripts/release/package.py` and the `v*` workflow package CLI/TUI binaries for Linux, macOS and Windows. Web deployment is separate.
+- The [Mac prerelease](docs/dev/surfaces/release.md#mac-desktop-beta) targets macOS 15.5 and is not notarized. Development-host tests do not verify clean installs, offline use, minimum macOS or Gatekeeper. Local `.app` staging does not produce the published ZIP. See [library sources and replacement limits](docs/dev/desktop-macos-license-material.md#published-beta).
 
 ## Ignore / low-signal directories
-- `target/`: Rust build output
+- `desktop/`, `macos/`, `windows/`, `crates/safeparts_uniffi/`: retired Tauri, SwiftUI, WinUI and UniFFI sources, not the Qt app
+- `target/`: Rust and desktop build output
 - `web/dist/`: web build output
 - `web/src/wasm_pkg/`: generated by wasm-pack
 - `mobile/`: currently not a supported deliverable (looks like only `node_modules/`)
