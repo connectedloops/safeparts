@@ -17,6 +17,7 @@ This template creates a public issue. Use it only for non-sensitive questions. E
 - [ ] Core library
 - [ ] CLI
 - [ ] TUI
+- [ ] Mac desktop beta
 - [ ] Web UI
 - [ ] WASM
 - [ ] Docs
