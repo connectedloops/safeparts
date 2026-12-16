@@ -1,41 +1,59 @@
 import { expect, test } from '@playwright/test'
 
+const macRelease = 'https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.1'
+const macZip = 'Safeparts-Desktop-0.1.0-beta.1-macos-arm64.zip'
+const interfaces = ['web-ui', 'desktop', 'cli', 'tui']
+
 for (const locale of ['', 'ar/']) {
   const root = `/help/${locale}`
-  test(`downloads recommend supported terminal archives: ${root} @smoke`, async ({ page }) => {
+  const macTitle = locale ? 'تطبيق Safeparts للماك (نسخة تجريبية)' : 'Safeparts Desktop for Mac (beta)'
+
+  test(`downloads distinguish the Mac beta from terminal archives and retired installers: ${root} @smoke`, async ({ page }) => {
     await page.goto(`${root}build-and-run/`)
     const main = page.locator('main')
     await expect(main).toContainText(locale
       ? 'أرشيفات CLI وTUI على Linux وWindows وmacOS'
       : 'CLI and TUI archives for Linux, Windows, and macOS')
+    await expect(main.locator('#mac-beta')).toHaveText(macTitle)
+    await expect(main.locator(`a[href="${macRelease}"]`)).toBeVisible()
+    await expect(main).toContainText(`shasum -a 256 ${macZip}`)
+    await expect(main).toContainText('SHA256SUMS.txt')
+    await expect(main).toContainText(locale ? 'توقّف عند عدم التطابق أو غياب السطر' : 'Stop on a mismatch or missing entry')
     await expect(main).toContainText(locale ? 'مثبتات الواجهات الرسومية التاريخية غير مدعومة' : 'Historical GUI installers are unsupported')
     await expect(main.locator('a[href="../desktop/"]')).toBeVisible()
-    await expect(main).not.toContainText(/tauri:|macos:package|Safeparts\.exe|AppImage|\.dmg|\.msi|safeparts_uniffi/)
+    await expect(main.locator('a[href="../desktop/#retired-apps"]')).toBeVisible()
+    await expect(main).not.toContainText(/tauri:|macos:package|Safeparts\.exe|AppImage|\.dmg|\.msi|safeparts_uniffi|xattr/)
   })
 
-  test(`supported navigation and desktop migration: ${root} @smoke`, async ({ page }) => {
+  test(`Mac beta discovery and desktop migration: ${root} @smoke`, async ({ page }) => {
     await page.goto(root)
-    await expect(page.locator('a[href$="/desktop/"], a[href="desktop/"]')).toHaveCount(0)
-    for (const slug of ['web-ui', 'cli', 'tui']) {
-      const link = page.locator(`main a[href="${slug}/"]`).first()
+    for (const slug of interfaces) {
+      const link = page.locator(`main a[href="${slug}/"]`)
       await expect(link).toBeVisible()
       expect(await link.evaluate((anchor: HTMLAnchorElement) => new URL(anchor.href).pathname)).toBe(`${root}${slug}/`)
     }
+    await page.goto(`${root}getting-started/`)
+    await expect(page.locator('main a[href="../desktop/"]')).toBeVisible()
     await page.goto(`${root}web-ui/`)
     await expect(page.locator('meta[name="description"]')).not.toHaveAttribute('content', /desktop|Tauri|سطح المكتب/)
-    await expect(page.locator('nav.sidebar a[href$="/desktop/"]')).toHaveCount(0)
-    for (const slug of ['web-ui', 'cli', 'tui']) {
+    for (const slug of interfaces) {
       await expect(page.locator(`nav.sidebar a[href="${root}${slug}/"]`)).toBeVisible()
     }
     await expect(page.locator('main')).not.toContainText(/native.*workflow|التطبيقات الأصلية|ملفات أصلي/)
     const response = await page.goto(`${root}desktop/`)
     expect(response?.status()).toBe(200)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      locale ? 'توقف دعم تطبيقات سطح المكتب' : 'Desktop applications retired',
-    )
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(macTitle)
     const main = page.locator('main')
-    await expect(main).toContainText(locale ? 'لا يبطل حصص الاسترداد' : 'does not invalidate existing Recovery shares')
-    await expect(main).toContainText(locale ? 'عبارات المرور' : 'passphrases')
+    await expect(main.locator(`a[href="${macRelease}"]`)).toHaveText('Safeparts Desktop for Mac 0.1.0 Beta 1')
+    await expect(main.locator('a[href="../build-and-run/#mac-beta"]')).toBeVisible()
+    await expect(main).toContainText(locale ? 'Apple silicon فقط' : 'Apple silicon only')
+    await expect(main).toContainText('macOS 15.5')
+    await expect(main).toContainText(locale ? 'لم توثّق Apple' : /Apple hasn['’]t notarized/)
+    await expect(main).toContainText(locale ? 'احتفظ بالنسخة الأصلية' : 'Keep the original')
+    await expect(main.locator('h2 #retired-apps')).toBeVisible()
+    for (const app of ['Tauri', 'SwiftUI', 'WinUI']) await expect(main).toContainText(app)
+    await expect(main).toContainText(locale ? 'لا يبطل حصص الاسترداد' : 'does not invalidate existing recovery shares')
+    await expect(main).toContainText(locale ? 'عبارات مرور' : 'passphrases')
     await expect(main).toContainText('UTF-8')
     for (const encoding of ['base64url', 'mnemo-words']) {
       const token = main.getByText(encoding, { exact: true })
@@ -43,9 +61,11 @@ for (const locale of ['', 'ar/']) {
       await expect(token).toHaveAttribute('dir', 'ltr')
     }
     await expect(main).toContainText(locale ? 'البايتات بدقة' : 'exact bytes')
-    for (const slug of ['web-ui', 'cli', 'tui', 'it-devops-guide/break-glass']) {
-      await expect(main.locator(`a[href*="${slug}/"]`).first()).toBeVisible()
+    for (const slug of ['web-ui', 'cli', 'tui', 'troubleshooting']) {
+      await expect(main.locator(`a[href="../${slug}/"]`)).toBeVisible()
     }
+    await expect(main.locator('a[href="../cli/#passphrase-file-bytes"]')).toBeVisible()
+    await expect(main.locator('ol a[href="../it-devops-guide/break-glass/#verify-saved-backup"]')).toBeVisible()
     await expect(main.locator('a[href*="releases/download"], a[href$=".dmg"], a[href$=".msi"]')).toHaveCount(0)
   })
 }

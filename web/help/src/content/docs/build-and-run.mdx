@@ -5,29 +5,34 @@ description: Install release artifacts, build Safeparts from source, and run the
 
 import { Steps } from '@astrojs/starlight/components';
 
-Use releases when you want the CLI or TUI without building the repository. Build from source when you are developing Safeparts or self-hosting the static web app.
-
 ## Release downloads
 
-Download release artifacts from GitHub:
+Download [CLI and TUI archives for Linux, Windows, and macOS](https://github.com/connectedloops/safeparts/releases). Choose the archive for your operating system and processor. The Mac app has a separate beta release.
 
-- https://github.com/connectedloops/safeparts/releases
+Historical GUI installers are unsupported. If you used one of those apps, see [recovery from retired desktop apps](../desktop/#retired-apps).
 
-Download CLI and TUI archives for Linux, Windows, and macOS. Choose the archive matching your operating system and architecture, and verify it against `SHA256SUMS.txt` before running the binaries.
+### <span id="mac-beta">Safeparts Desktop for Mac (beta)</span>
 
-Historical GUI installers are unsupported. The release history is unchanged; its older desktop downloads are not current recommendations. Existing users should read the [desktop retirement and recovery guide](../desktop/) before changing tools.
+[0.1.0 Beta 1 on GitHub](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.1) is for Apple silicon only. The build targets macOS 15.5 or later, but we haven't verified the minimum version or tested a clean installation. Apple hasn't notarized it, so macOS may ask for approval or block the first launch.
 
-### Verify and extract
+Download `Safeparts-Desktop-0.1.0-beta.1-macos-arm64.zip` and `SHA256SUMS.txt` from that release. You don't need `LGPL-Sources.tar.xz` to run the app.
 
-Download the archive and `SHA256SUMS.txt` from the same trusted release into a new directory. In that directory, calculate the archive's SHA-256 hash (replace the example filename):
+### Verify the SHA-256 checksum
+
+Save the archive and `SHA256SUMS.txt` from the same trusted release in a new folder. In that folder, run the command for your download. For the CLI and TUI, replace the example filename with yours.
 
 | Platform and shell | Command |
 | --- | --- |
 | Linux, Bash | `sha256sum safeparts-release.tar.gz` |
-| macOS, Bash | `shasum -a 256 safeparts-release.tar.gz` |
+| Mac beta, Terminal | `shasum -a 256 Safeparts-Desktop-0.1.0-beta.1-macos-arm64.zip` |
+| macOS CLI/TUI, Bash | `shasum -a 256 safeparts-release.tar.gz` |
 | Windows, PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\safeparts-release.zip` |
 
 Compare all 64 hexadecimal characters with the manifest entry for that exact filename; letter case does not matter. **Stop on a mismatch or missing entry.** A matching hash checks the download against the manifest, not the trustworthiness of its publisher.
+
+For the Mac beta, unzip the verified archive, move Safeparts to Applications, and [try a sample note](../desktop/).
+
+### Install the CLI and TUI
 
 Only after the hash matches, extract into a new release directory:
 
@@ -41,14 +46,6 @@ Windows command references: [Get-FileHash](https://learn.microsoft.com/en-us/pow
 2. Run <span class="token token--mono">safeparts --help</span>; it should print CLI usage.
 3. In an interactive terminal, run <span class="token token--mono">safeparts-tui</span>. Press <kbd>F1</kbd> for help and <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Q</kbd></span> to quit.
 </Steps>
-
-### macOS Gatekeeper
-
-If macOS quarantines a binary after you have verified the archive above and trust its publisher, remove quarantine only from that extracted release directory, not your whole Downloads folder:
-
-```bash
-xattr -dr com.apple.quarantine /path/to/safeparts-release/
-```
 
 ## Build Rust binaries from source
 

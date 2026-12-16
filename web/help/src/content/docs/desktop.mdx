@@ -1,20 +1,40 @@
 ---
-title: Desktop applications retired
-description: Recover with supported tools after retirement of the Tauri, native macOS, and native Windows applications.
+title: Safeparts Desktop for Mac (beta)
+description: Try splitting and recovering a note or file on Apple silicon, or recover a secret from shares made with a retired desktop app.
 ---
 
-The Tauri desktop app, native SwiftUI macOS app, and native WinUI Windows app are retired. They are no longer supported, verified, or packaged for future releases. Their source and dedicated UniFFI bridge remain dormant reference code. No replacement application or timeline is promised.
+import { Steps } from '@astrojs/starlight/components';
 
-Historical releases remain available, but their GUI installers are unsupported. This notice does not update or fix applications you already downloaded.
+[Safeparts Desktop for Mac 0.1.0 Beta 1](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.1) splits a note or file into recovery shares. You choose how many shares to create and how many you need to recover the original. If you add a passphrase, you'll need it for recovery too. Keep it separate from the shares.
 
-## Keep your Recovery shares
+## Before you install
 
-Retirement does not invalidate existing Recovery shares. Keep your saved shares and any passphrases used for Passphrase protection. Do not delete or overwrite them as part of changing tools.
+This beta is for **Apple silicon only**. The build targets macOS 15.5 or later. We tested it on a development Mac, not on a clean installation or at the minimum version.
+
+Apple hasn't notarized this beta. macOS may ask for approval or block the first launch. [Verify the ZIP and install the app](../build-and-run/#mac-beta).
+
+## Try it with a sample note
+
+<Steps>
+1. In <samp>Split</samp>, type <span class="token">practice note</span>. Keep the defaults and click <samp>Split</samp>.
+2. Save each of the three shares to a separate file **before switching modes**. Switching discards unsaved work.
+3. Switch to <samp>Combine</samp>, load any two of those files, and click <samp>Combine</samp>. Check that you get the same note back.
+</Steps>
+
+To split a file instead, press <kbd>⌘O</kbd> in <samp>Split</samp>. Use <kbd>⌘S</kbd> to save the focused share or the recovered file.
+
+**Keep the original.** A practice run doesn't verify a real backup. Store real shares [separately](../security/) and [verify recovery from the saved copies](../it-devops-guide/break-glass/#verify-saved-backup) before relying on them. For a file, save the recovered result to a new file and compare it byte for byte with the original.
+
+## <span id="retired-apps">Recover a secret from shares made with a retired app</span>
+
+The Tauri app, the SwiftUI app for macOS, and the WinUI app for Windows are retired. Their historical installers are unsupported. The Mac beta is a separate app, not an update to those apps.
+
+Retirement does not invalidate existing recovery shares. Keep your saved shares and any passphrases you used. Do not delete or overwrite them when changing tools.
 
 1. Choose a supported recovery tool:
    - Use the [web app](../web-ui/) for UTF-8 text with <span class="token" dir="ltr">base64url</span> or <span class="token" dir="ltr">mnemo-words</span> shares.
-   - Use the [CLI](../cli/) or [TUI](../tui/) for all four Share encodings and file recovery that preserves the exact bytes. CLI/TUI archives remain available for Linux, Windows, and macOS through the [download guide](../build-and-run/).
-2. Gather at least the Threshold number of Recovery shares from the same set in a controlled recovery environment. Supply the original passphrase if Passphrase protection was used. Keep Secrets, shares, and passphrases out of online converters and logs.
+   - Use the [CLI](../cli/) or [TUI](../tui/) for all four share encodings. Save the result to a file to preserve the exact bytes. CLI/TUI archives remain available for Linux, Windows, and macOS through the [download guide](../build-and-run/).
+2. Gather at least the threshold number of recovery shares from the same set in a controlled recovery environment. Supply the original passphrase if passphrase protection was used. Keep secrets, shares, and passphrases out of online converters and logs.
 3. Verify recovery with the supported tool before relying on it. Follow the [saved-backup checkpoint](../it-devops-guide/break-glass/#verify-saved-backup) to check your actual saved copies, compare exact bytes, and restore separated custody after the check. A synthetic practice run alone does not verify your saved shares.
 
 When using CLI passphrase files, check the [trailing CR/LF normalization rule](../cli/#passphrase-file-bytes). Existing passphrases that intentionally end with these bytes need a trusted byte-preserving input route; keep saved shares unchanged.
