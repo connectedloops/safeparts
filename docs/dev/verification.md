@@ -1,6 +1,6 @@
 # Verification
 
-Use the smallest check that proves your change, then run the broader gate before a PR when practical. Supported verification covers core, CLI, TUI, WASM, web, and help, plus CLI/TUI archives for Linux, macOS, and Windows. Retired applications and their dedicated UniFFI bridge have no build, test, coverage, dependency, packaging, or parity gate.
+Use the smallest check that proves your change, then run the broader gate before a PR when practical. The Rust workspace includes the desktop CXX bridge. Run the [Qt app tests](#mac-desktop-beta) separately on a development Mac. Retired applications and their dedicated UniFFI bridge have no build, test, coverage, dependency, packaging, or parity gate.
 
 ## One-command checks
 
@@ -24,6 +24,7 @@ It is not a claim of full CI equivalence. Run additional checks for the affected
 
 | Not included in `verify` | Entry point |
 | --- | --- |
+| Desktop bridge policy and Qt actions | `crates/safeparts_desktop_bridge/scripts/policy_guard.sh` for the guard alone, `mise run desktop:test` for both |
 | Rust coverage and floors | `mise run coverage` |
 | Independent live RustSec audit | `mise run audit` |
 | Live supported dependency scan | `mise run security:scan` (see [scope and identity reconciliation](dependency-scans.md#supported-scope)) |
@@ -34,7 +35,11 @@ It is not a claim of full CI equivalence. Run additional checks for the affected
 
 Complete [onboarding](onboarding.md#2-install-tools) before these commands. Browser suites need both web/help dependencies, generated WASM, and the browser install step below.
 
-`mise run workflow:check` runs the lightweight workflow-policy, coverage-filter, RustSec-classifier, changelog, and actionlint checks. Rust CI publishes the matching stable check as `workflow policy and actionlint`; branch-protection rules are managed outside this repository. Relevant Rust, dependency, and workflow pull requests also run `cargo test -p safeparts --all-features` and `cargo test -p safeparts_tui --all-features` on pinned Windows and one native macOS runner. GitHub records the hosted job timings; documentation-only changes outside the Rust workflow path filters do not start those host jobs.
+`mise run workflow:check` runs the lightweight workflow-policy, coverage-filter, RustSec-classifier, changelog, and actionlint checks. Rust CI publishes the matching stable check as `workflow policy and actionlint`; branch-protection rules are managed outside this repository.
+
+Changes under `apps/desktop/` or `crates/safeparts_desktop_bridge/` trigger Rust CI on pull requests and main pushes. The PR merge gate requires the matching Rust jobs. Linux runs `crates/safeparts_desktop_bridge/scripts/policy_guard.sh` and `cargo test --all-features --workspace`, including the bridge's `capacity-test-hooks` tests. Ignored capacity cases still require the [fresh-process runner](desktop-text-round-trip.md#automated-issue-147-evidence). No CI job builds the Qt app.
+
+Relevant Rust, desktop, dependency, and workflow pull requests also run `cargo test -p safeparts --all-features` and `cargo test -p safeparts_tui --all-features` on pinned Windows and one native macOS runner. GitHub records the hosted job timings; documentation-only changes outside the Rust workflow path filters do not start those host jobs.
 
 ## Dependency reports
 
@@ -64,7 +69,7 @@ Coverage:
 mise run coverage
 ```
 
-This is the same production-only line metric used by Rust CI. It stops counting a source file at its first `#[cfg(test)]` section and excludes trivial launch shims. The gate requires 70% overall, with floors of 90% for core, 75% for CLI, and 50% for TUI. WASM line coverage remains informational because its browser tests do not currently produce a stable LLVM profile.
+This is the same production-only line metric used by Rust CI. It stops counting a source file at its first `#[cfg(test)]` section and excludes trivial launch shims. The gate requires 70% overall, with floors of 90% for core, 75% for CLI, and 50% for TUI. WASM line coverage remains informational because its browser tests do not currently produce a stable LLVM profile. The production summary excludes the desktop bridge.
 
 Reports are written to `target/coverage/`: `production-summary.json` is the floor result, `rust.lcov` is machine-readable coverage, and `html/index.html` is the browsable report. CI uploads the directory as the `rust-coverage` artifact and runs the headless Chrome WASM suite separately.
 
@@ -74,7 +79,7 @@ Dependency audit:
 mise run audit
 ```
 
-The audit fails on vulnerabilities, unexpected unsound or unmaintained advisories, stale exceptions, and expired reviews. Warnings without an advisory ID cannot receive an exception. For a yanked package, update the locked version. `rustsec-policy.toml` is the exception source of truth. Each entry names the dependency path, practical exposure, upstream constraint, owner, and review date. The `rustsec audit` workflow runs on every pull request and on pushes to `main` that change audit inputs. You can also run it manually.
+The audit fails on vulnerabilities, unexpected unsound or unmaintained advisories, stale exceptions, and expired reviews. Warnings without an advisory ID cannot receive an exception. For a yanked package, update the locked version. `rustsec-policy.toml` is the exception source of truth. Each entry names the dependency path, practical exposure, upstream constraint, owner, and review date. The `rustsec audit` workflow runs on every pull request and on pushes to `main` that change audit inputs, including `crates/safeparts_desktop_bridge/Cargo.toml`. You can also run it manually.
 
 Targeted examples:
 
@@ -105,9 +110,16 @@ cargo test -p safeparts_core --test share_compatibility
 
 Then run the core security properties and the full Rust gate.
 
-## Experimental Qt desktop slice
+## Mac desktop beta
 
-On a development host with Qt 6.9 or newer and CMake 3.21 or newer:
+For a bridge-only Rust change, run the guard and bridge tests without Qt:
+
+```bash
+crates/safeparts_desktop_bridge/scripts/policy_guard.sh
+cargo test -p safeparts_desktop_bridge --all-features
+```
+
+To exercise the app, use an Apple silicon development Mac with mise, Xcode tools, CMake 3.21 or newer and Qt Widgets and Test (CMake requires Qt 6.9 or newer; the beta uses 6.9.1). Use only synthetic notes, files and clipboard contents:
 
 ```bash
 mise run desktop:test
@@ -116,7 +128,7 @@ mise run desktop:run
 
 `desktop:test` runs the generated-glue policy guard, a locked Rust release build, strict C++ compilation, the executable CXX ownership/error contract, and Qt user-action/lifecycle checks. Generated CXX files and CMake output stay under `target/`. The build dynamically links the selected Qt installation and restricts Qt plugin lookup to that installation at launch.
 
-The current evidence is Apple-silicon macOS 15.5 with Qt 6.9.1, CMake 4.0.1, Apple Clang 17, Rust 1.93.0, and CXX 1.0.195. This does not qualify the approved Qt 6.11 packaging target or any release platform. See [the feature matrix](feature-matrix.md#experimental-desktop-coverage) for the implemented and deferred slices.
+See the [feature matrix](feature-matrix.md#mac-desktop-beta) for test coverage and the [local bundle guide](desktop-text-round-trip.md#local-apple-silicon-bundle-material) for staging, relocation and license checks. Those checks do not qualify the [public beta](surfaces/release.md#mac-desktop-beta) on a clean host, offline, at the minimum macOS version or under Gatekeeper.
 
 ## Web app
 
@@ -204,7 +216,7 @@ For route parity and accessibility coverage, run the web test suites from `web/`
 
 ## Dormant application reference
 
-Tauri, SwiftUI, WinUI, and the dedicated UniFFI bridge retain source and tests as reference. Existing native commands are not supported after workspace exclusion. See the [reference notices](README.md#dormant-reference); supported changes do not require native binding refresh, copied-UI synchronization, or preview promotion.
+Tauri, SwiftUI, WinUI, and the dedicated UniFFI bridge retain source and tests as reference. Old build commands for those apps are unsupported. See the [reference notices](README.md#dormant-reference); supported changes do not require native binding refresh, copied-UI synchronization, or preview promotion.
 
 ## Release packaging
 
@@ -217,7 +229,7 @@ cargo build --release -p safeparts -p safeparts_tui
 python3 scripts/release/package.py --version 0.3.1
 ```
 
-Release CI packages CLI/TUI archives for Linux, macOS, and Windows. Future releases exclude retired installers and native bridge output; historical releases remain unchanged. The assembly job generates one checksum manifest that lists only published assets by their release-page filenames. On `workflow_dispatch`, it uploads the complete result as a short-lived dry-run artifact instead of creating a GitHub Release. With explicit authorization for a remote dry run, run the full platform matrix with `gh workflow run release.yml --ref <branch> -f version=v0.3.1`.
+The `v*` workflow packages CLI/TUI archives for Linux, macOS and Windows only. It does not publish the Mac beta or retired installers. The assembly job generates one checksum manifest that lists only published assets by their release-page filenames. On `workflow_dispatch`, it uploads the complete result as a short-lived dry-run artifact instead of creating a GitHub Release. With explicit authorization for a remote dry run, run the full platform matrix with `gh workflow run release.yml --ref <branch> -f version=v0.3.1`.
 
 The release workflow pins every third-party action to a reviewed commit SHA and records the action version in a comment. Rust follows `mise.toml`; ordinary Rust CI uses the same compiler pin, and release jobs use fixed Blacksmith runner labels. Bun/Node belong to web build and deployment tooling, not the Rust archive jobs. Repository permissions default to `contents: read`; only the tag-only `publish` job has `contents: write`. Follow the pin-review procedure in [`surfaces/release.md`](surfaces/release.md) before updating these inputs.
 

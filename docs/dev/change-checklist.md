@@ -9,10 +9,11 @@ Affected surfaces:
 - Core:
 - CLI:
 - TUI:
+- Mac beta (Qt and CXX bridge):
 - WASM:
 - Web:
 - Help docs:
-- Release packaging:
+- Terminal archives / separate Mac beta assets:
 
 Source of truth:
 

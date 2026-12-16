@@ -13,8 +13,8 @@ Owns contributor onboarding, local workflow docs, feature coverage maps, and sur
 - `workflows.md`: repeatable development workflows.
 - `change-checklist.md`: multi-surface feature checklist template.
 - `verification.md`: exact local aggregate gate, additional CI checks, and development-server versus built-site browser recipes.
-- `desktop-text-round-trip.md`: issue 140 native slice commands, ownership, evidence, and explicit qualification gaps.
-- `desktop-macos-license-material.md`: local deployed-closure license inventory, offline material workflow, replacement limits, and packaged-workflow seam.
+- `desktop-text-round-trip.md`: active Qt Mac app development, local packaging and qualification limits.
+- `desktop-macos-license-material.md`: published library sources, local bundle inventory and untested library replacement.
 - `dependency-scans.md`: local supported dependency scope, scanner/database contract, fail-closed exits, artifacts and explicit retired-source coverage gaps.
 - `generated-artifacts.md`: generated/tracked artifact policy.
 - `branch-protection.md`: prepared PR merge-gate, required-check, rollout, rollback, and changelog-writer compatibility guidance.
@@ -27,7 +27,7 @@ Owns contributor onboarding, local workflow docs, feature coverage maps, and sur
 - These docs are for contributors, not end users. Do not replace help-site content here.
 - Update `feature-matrix.md` whenever a change adds, removes, or changes a feature surface.
 - Keep every surface guide aligned with the nearest source `AGENTS.md` contract.
-- Active workflows cover core, CLI, TUI, WASM, web, help, and CLI/TUI releases for Linux/macOS/Windows. Retired application and UniFFI guides are concise dormant-reference notices; omit obsolete commands and parity obligations.
+- For Mac beta changes, distinguish Linux Rust bridge checks from local Qt tests and the public Apple silicon ZIP from `v*` CLI/TUI releases. Retired application and UniFFI guides are concise dormant-reference notices; omit obsolete commands and parity obligations.
 - Local dependency-report guidance must keep live scans separate from offline fixtures and the independent RustSec audit. Bun completeness means exact canonical identity reconciliation, not a nonempty scanner response; preserve source-key mappings and distinguish lock records from identity/advisory counts. Retired inventory gaps are disclosed limitations, not a reinstated verification gate.
 - Apply the `humanizer` skill before finalizing prose edits.
 
@@ -45,4 +45,4 @@ Owns contributor onboarding, local workflow docs, feature coverage maps, and sur
 ## Child DOX Index
 
 - `manuals/`: long-form developer manuals for Rust library integration and CLI automation.
-- `surfaces/`: active guides for core, CLI, TUI, WASM, web, help docs, and release; dormant-reference notices for desktop, macOS, Windows, and mobile.
+- `surfaces/`: active guides for core, CLI, TUI, WASM, web, help docs, and release; dormant-reference notices for Tauri, SwiftUI, WinUI and mobile. The Qt app guide lives directly under `dev/`.
