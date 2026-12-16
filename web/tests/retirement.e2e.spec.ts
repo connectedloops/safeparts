@@ -11,9 +11,13 @@ for (const locale of ['', 'ar/']) {
   test(`downloads distinguish the Mac beta from terminal archives and retired installers: ${root} @smoke`, async ({ page }) => {
     await page.goto(`${root}build-and-run/`)
     const main = page.locator('main')
-    await expect(main).toContainText(locale
+    const terminalDownloads = locale
       ? 'أرشيفات CLI وTUI على Linux وWindows وmacOS'
-      : 'CLI and TUI archives for Linux, Windows, and macOS')
+      : 'CLI and TUI archives for Linux, Windows, and macOS'
+    await expect(main.getByRole('link', { name: terminalDownloads })).toHaveAttribute(
+      'href', 'https://github.com/connectedloops/safeparts/releases/latest',
+    )
+    await expect(main).toContainText('safeparts-<version>-<platform>-<arch>')
     await expect(main.locator('#mac-beta')).toHaveText(macTitle)
     await expect(main.locator(`a[href="${macRelease}"]`)).toBeVisible()
     await expect(main).toContainText(`shasum -a 256 ${macZip}`)
@@ -49,6 +53,8 @@ for (const locale of ['', 'ar/']) {
     await expect(main).toContainText(locale ? 'Apple silicon فقط' : 'Apple silicon only')
     await expect(main).toContainText('macOS 15.5')
     await expect(main).toContainText(locale ? 'لم توثّق Apple' : /Apple hasn['’]t notarized/)
+    const fileLimits = main.locator('p').filter({ hasText: locale ? 'ملفاً غير فارغ' : 'nonempty file' })
+    await expect(fileLimits).toContainText(/1 MiB.*16 MiB.*32.*512 KiB/)
     await expect(main).toContainText(locale ? 'احتفظ بالنسخة الأصلية' : 'Keep the original')
     await expect(main.locator('h2 #retired-apps')).toBeVisible()
     for (const app of ['Tauri', 'SwiftUI', 'WinUI']) await expect(main).toContainText(app)
