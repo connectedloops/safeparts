@@ -6,10 +6,11 @@
 
 Safeparts splits a secret into recovery shares. With a 2-of-3 setup, any two distinct, valid shares from the same split can recover it. If you enable passphrase protection, you also need the original passphrase.
 
-- Web app: https://safeparts.netlify.app
-- Docs: https://safeparts.netlify.app/help/ (English) and https://safeparts.netlify.app/help/ar/ (Arabic)
-- Releases: https://github.com/connectedloops/safeparts/releases
-- Changelog: [repository](CHANGELOG.md) or [docs page](https://safeparts.netlify.app/help/changelog/)
+- [Safeparts Desktop for Mac 0.1.0 Beta 1](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.1): split and recover notes or files on Apple silicon. [Try the Mac app](#mac-app-beta).
+- [Web app](https://safeparts.netlify.app): work with text locally in your browser.
+- [Stable terminal downloads](https://github.com/connectedloops/safeparts/releases/latest): CLI and TUI for Linux, macOS, and Windows.
+- Integration APIs: [Rust library](#rust-library) and [WASM bindings](docs/dev/surfaces/wasm.md).
+- Help: [English](https://safeparts.netlify.app/help/) and [Arabic](https://safeparts.netlify.app/help/ar/). Changelog: [repository](CHANGELOG.md) or [docs page](https://safeparts.netlify.app/help/changelog/).
 
 ## What it's for
 
@@ -25,18 +26,21 @@ The threshold (*k*) is the number of shares needed to recover; the share count (
 
 Common starting points are 2 of 3 for personal recovery and 3 of 5 for teams. Pick a plan people can execute under stress.
 
-## Choose an interface
-
-- **Web UI**: text workflows, processed locally in your browser via WASM.
-- **CLI** (`safeparts`): scripts and operator-approved automation.
-- **TUI** (`safeparts-tui` or `safeparts tui`): interactive terminal workflows.
-- **Rust crate** (`safeparts_core`) and **WASM bindings** (`safeparts_wasm`): integration APIs.
-
-The CLI and TUI support Linux, macOS, and Windows. Desktop applications are retired; see [existing desktop users](#existing-desktop-users) for supported recovery tools.
-
 ## Install
 
-Download a CLI/TUI archive from [GitHub Releases](https://github.com/connectedloops/safeparts/releases). Follow the [installation and checksum steps](https://safeparts.netlify.app/help/build-and-run/) before running the binaries. Historical desktop installers remain available but are unsupported.
+### Mac app (beta)
+
+[Download the Mac ZIP](https://github.com/connectedloops/safeparts/releases/download/desktop-macos-v0.1.0-beta.1/Safeparts-Desktop-0.1.0-beta.1-macos-arm64.zip) for Apple silicon. The build targets macOS 15.5 or later. Apple hasn't notarized it, so macOS may ask for approval or block launch. Testing covered a development Mac only. We haven't verified a clean install, offline use, the minimum macOS version or Gatekeeper behavior after download.
+
+1. Compare the ZIP's SHA-256 with `SHA256SUMS.txt` on the [beta release page](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.1). Unzip it and move `Safeparts.app` to Applications.
+2. In **Split**, enter a sample note. Keep the defaults: 2 of 3, Words, no passphrase. Split the note and save each share to a separate file before switching modes.
+3. In **Combine**, leave the format on Auto, load any two of those files and check that you recover the note.
+
+Keep your original until you've verified recovery from your saved shares. For files, use Save to preserve the exact bytes. See the Mac guide in [English](https://safeparts.netlify.app/help/desktop/) or [Arabic](https://safeparts.netlify.app/help/ar/desktop/).
+
+### Terminal tools (stable)
+
+Choose the `safeparts-<version>-<platform>-<arch>` archive from the [latest stable release](https://github.com/connectedloops/safeparts/releases/latest). It includes `safeparts` for scripts and `safeparts-tui` for interactive use. Follow the [installation and checksum steps](https://safeparts.netlify.app/help/build-and-run/). Older desktop installers on that page are [retired](#existing-desktop-users).
 
 ## CLI quickstart
 
@@ -60,7 +64,7 @@ For optional passphrase protection, use `--passphrase-file` (`-P`) rather than a
 
 `split` supports `base64url` (CLI alias: `base64`), `base58check` (alias: `base58`), `mnemo-words`, and `mnemo-bip39`. `combine` auto-detects the encoding when you omit `--encoding`.
 
-For the interactive workflow, run `safeparts-tui` in a terminal. Press F1 for help and Ctrl+Q to quit. See the [TUI guide](https://safeparts.netlify.app/help/tui/) for shortcuts.
+For the interactive workflow, run `safeparts-tui` or `safeparts tui` in a terminal. Press F1 for help and Ctrl+Q to quit. See the [TUI guide](https://safeparts.netlify.app/help/tui/) for shortcuts.
 
 ## Safety
 
@@ -76,7 +80,7 @@ The web app processes secrets and recovery shares locally in your browser. Use a
 
 Safeparts uses Shamir-style sharing over `GF(256)`. Optional passphrase protection uses Argon2id and ChaCha20-Poly1305 before splitting. A BLAKE3 digest detects corruption during recovery; it does not authenticate the sender or prevent replacement with another valid set. See [technical design](https://safeparts.netlify.app/help/technical-design/) for packet metadata and integrity limits.
 
-Safeparts does not store your shares or prevent recovery by someone with enough valid shares and the passphrase, if used. Mnemonic shares are encodings, **not wallet seeds**. The web UI offers `base64url` and `mnemo-words`; CLI/TUI support all four encodings.
+Safeparts does not keep a backup for you. Anyone with enough valid shares and the passphrase, if used, can recover the secret. Mnemonic shares are encodings, **not wallet seeds**. The web UI offers `base64url` and `mnemo-words`; the CLI, TUI, and Mac beta support all four encodings.
 
 ## Rust library
 
@@ -131,11 +135,11 @@ These are not the full CI suite. See [verification](docs/dev/verification.md) fo
 
 ## Existing desktop users
 
-Keep your saved recovery shares and any passphrase. Retirement does not change the share packet format or require re-splitting. Supported tools retain decoding for released Safeparts V1 and V2 shares.
+The older Tauri, SwiftUI and WinUI apps are retired. Keep your saved recovery shares and any passphrase. You don't need to split again or install the Mac beta. Supported tools retain decoding for released Safeparts V1 and V2 shares.
 
 Use CLI/TUI file output for all encodings and exact binary recovery; use the web app for text workflows. Keep originals until you have checked the recovered bytes in a trusted environment. Never send shares or passphrases to support.
 
-See the [retired-desktop recovery notice](https://safeparts.netlify.app/help/desktop/) ([Arabic](https://safeparts.netlify.app/help/ar/desktop/)) and [dormant source references](docs/dev/README.md#dormant-reference). There is no replacement plan or timeline.
+For older apps, see the recovery section below the Mac instructions in the [desktop guide](https://safeparts.netlify.app/help/desktop/) ([Arabic](https://safeparts.netlify.app/help/ar/desktop/)) or the [dormant source references](docs/dev/README.md#dormant-reference).
 
 ## Contributing
 
@@ -147,4 +151,4 @@ Safeparts was created by [Mustafa Mohsen](https://github.com/mustafamohsen) and 
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Safeparts uses the [MIT license](LICENSE). The Mac ZIP includes `Third-Party-Licenses.txt` alongside the app. The [beta release notes](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.1) link to library sources and describe how to replace shared libraries. We haven't tested a modified library build.
