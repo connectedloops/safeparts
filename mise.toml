@@ -140,7 +140,7 @@ python3 scripts/dev/changelog.py --main-ref origin/main --releases-json target/c
 '''
 
 [tasks."desktop:build"]
-description = "Build the experimental Qt desktop text round-trip app."
+description = "Build the Qt Mac app locally."
 run = [
   "cmake -S apps/desktop -B target/desktop-build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON",
   "cmake --build target/desktop-build -j2",
@@ -176,7 +176,7 @@ description = "Run a named desktop capacity case in a fresh process with macOS m
 run = "apps/desktop/scripts/run_capacity_evidence.sh ${CAPACITY_CASE:-maximum-words}"
 
 [tasks."desktop:run"]
-description = "Build and launch the experimental Qt desktop app on the development host."
+description = "Build and launch the Qt Mac app locally."
 run = "apps/desktop/run.sh"
 
 [tasks."docs:dev"]
