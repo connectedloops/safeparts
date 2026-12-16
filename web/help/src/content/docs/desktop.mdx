@@ -21,7 +21,9 @@ Apple hasn't notarized this beta. macOS may ask for approval or block the first 
 3. Switch to <samp>Combine</samp>, load any two of those files, and click <samp>Combine</samp>. Check that you get the same note back.
 </Steps>
 
-To split a file instead, press <kbd>⌘O</kbd> in <samp>Split</samp>. Use <kbd>⌘S</kbd> to save the focused share or the recovered file.
+To split a file instead, press <kbd>⌘O</kbd> in <samp>Split</samp>. Choose a nonempty file up to 1 MiB. The file size multiplied by the total number of shares you create must not exceed 16 MiB. For 32 shares, the file limit is 512 KiB.
+
+Use <kbd>⌘S</kbd> to save the focused share or the recovered file.
 
 **Keep the original.** A practice run doesn't verify a real backup. Store real shares [separately](../security/) and [verify recovery from the saved copies](../it-devops-guide/break-glass/#verify-saved-backup) before relying on them. For a file, save the recovered result to a new file and compare it byte for byte with the original.
 
