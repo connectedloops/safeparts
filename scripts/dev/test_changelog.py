@@ -87,6 +87,62 @@ class ChangelogTests(unittest.TestCase):
             self.assertEqual(1, text.count('/commit/' + sha))
         self.assertIn('not current installation recommendations', outputs[OUTPUTS[0]])
         self.assertIn('ليست توصيات تثبيت حالية', outputs[OUTPUTS[2]])
+        self.assertIn('Desktop apps and recovery', outputs[OUTPUTS[0]])
+        self.assertIn('تطبيقات سطح المكتب والاسترداد', outputs[OUTPUTS[2]])
+
+    def test_desktop_betas_link_matching_trees_without_claiming_main_commits(self):
+        import html
+        self.commit('Initial import')
+        stable = self.commit('feat: on main')
+        self.git('tag', 'v1')
+        tip = self.commit('fix: still unreleased')
+        direct = 'desktop-macos-v0.1.0-beta.10'
+        self.git('tag', direct)
+        self.git('checkout', '-b', 'preview', stable)
+        self.git('commit', '--amend', '-m', 'private branch subject')
+        side = self.git('rev-parse', 'HEAD')
+        rebased = 'desktop-macos-v0.1.0-beta.9'
+        self.git('tag', '-a', rebased, '-m', 'preview')
+        product = self.release('v1', '2025-03-01T00:00:00Z')
+        baseline = self.generate([product])
+        title = 'Mac <script> [preview](bad)'
+        releases = [product, dict(self.release(rebased), prerelease=True, name=title),
+                    dict(self.release(direct, '2025-02-01T00:00:00Z'), prerelease=True)]
+        outputs = self.generate(releases)
+        self.assertEqual(outputs, self.generate(list(reversed(releases))))
+        for index, name in enumerate(OUTPUTS):
+            heading = '## إصدارات سطح المكتب التجريبية' if index == 2 else '## Desktop prereleases'
+            unreleased = '## غير مُصدر' if index == 2 else '## Unreleased'
+            self.assertEqual(1, outputs[name].count(heading))
+            intro, group = outputs[name].split(heading)
+            group, history = group.split(unreleased)
+            self.assertEqual(baseline[name], intro + unreleased + history)
+            self.assertIn(stable, history)
+            self.assertIn(tip, history)
+            self.assertNotIn('/commit/', group)
+            self.assertNotIn(side, outputs[name])
+            self.assertNotIn('private branch subject', outputs[name])
+            self.assertIn(title, html.unescape(group))
+            self.assertNotIn('<script>', group)
+            self.assertNotIn('[preview](bad)', group)
+            self.assertLess(group.index('/releases/tag/' + direct + ') (2025-02-01)'),
+                            group.index('/releases/tag/' + rebased + ') (2025-01-01)'))
+
+    def test_off_main_exception_requires_published_mac_beta_and_identical_tree(self):
+        self.commit('Initial import')
+        self.git('checkout', '-b', 'side')
+        self.git('commit', '--amend', '-m', 'same tree')
+        beta = 'desktop-macos-v0.1.0-beta.1'
+        self.git('tag', beta)
+        releases = [self.release(beta)]  # Not marked as a prerelease.
+        for tag in ('v2-preview', beta + '-other', 'desktop-macos-v0.1.0-beta.01'):
+            self.git('tag', tag)
+            releases.append(dict(self.release(tag), prerelease=True))
+        self.commit('feat: divergent tree')
+        divergent = 'desktop-macos-v0.1.0-beta.2'
+        self.git('tag', divergent)
+        releases.append(dict(self.release(divergent), prerelease=True))
+        self.assertEqual(self.generate([]), self.generate(releases))
 
     def test_dates_same_commit_prereleases_and_divergent_ancestry(self):
         root = self.commit('Initial import')
