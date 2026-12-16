@@ -45,6 +45,9 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 ### إصلاحات
 
+- <span dir="ltr">fix&#40;changelog&#41;&#58; list published Mac betas separately from main history ([bb62da2](https://github.com/connectedloops/safeparts/commit/bb62da2dd2f961a811fa172613c93802207d639c))</span>
+- <span dir="ltr">fix&#40;ci&#41;&#58; require Rust checks for active desktop changes ([09971eb](https://github.com/connectedloops/safeparts/commit/09971eb1aae5b85110fd5ea1a46370170c1a3aa7))</span>
+- <span dir="ltr">fix&#40;help&#41;&#58; distinguish the Mac beta from retired desktop apps ([a2ea715](https://github.com/connectedloops/safeparts/commit/a2ea7154801c230c87a7d511a7a4c435516c7b33))</span>
 - <span dir="ltr">fix&#40;desktop&#41;&#58; place the recovery threshold before the share count ([71a8afa](https://github.com/connectedloops/safeparts/commit/71a8afaad80bbb73dc9a2c85d02bfd74bd331a89))</span>
 - <span dir="ltr">fix&#40;desktop&#41;&#58; soft&#45;wrap ordinary recovery shares ([de9b2d4](https://github.com/connectedloops/safeparts/commit/de9b2d4b2bc0354f11abd785809e5b00e0dd1584))</span>
 - <span dir="ltr">fix&#40;desktop&#41;&#58; let editors and results grow with the window ([ba2654f](https://github.com/connectedloops/safeparts/commit/ba2654f37260e0abef19d9b94dad037a88f1b807))</span>
@@ -157,6 +160,11 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 ### التوثيق
 
+- <span dir="ltr">docs&#40;dx&#41;&#58; distinguish Rust bridge checks from local Qt tasks ([823745c](https://github.com/connectedloops/safeparts/commit/823745cf086fb1c664d026f1213f7822d50acb17))</span>
+- <span dir="ltr">docs&#40;help&#41;&#58; clarify Mac file limits and stable terminal downloads ([1a7b1c0](https://github.com/connectedloops/safeparts/commit/1a7b1c0fdd95c19eb2aa83bf485fd847a48403db))</span>
+- <span dir="ltr">docs&#40;agents&#41;&#58; route desktop work to the Qt app and Rust bridge ([d402c67](https://github.com/connectedloops/safeparts/commit/d402c674969b005dd5dcc68e8ef1a2ef014d7ce7))</span>
+- <span dir="ltr">docs&#40;desktop&#41;&#58; distinguish the public Mac beta from local builds ([ecfc62f](https://github.com/connectedloops/safeparts/commit/ecfc62fc0eb69ba275cdcd3a923ef30c47406c57))</span>
+- <span dir="ltr">docs&#40;readme&#41;&#58; point Mac users to the Apple silicon beta ([1ba2561](https://github.com/connectedloops/safeparts/commit/1ba25619583e5a1e3023c9428ead538058b1a2ae))</span>
 - <span dir="ltr">docs&#40;desktop&#41;&#58; describe workspace commands and Cocoa checks ([fd9cc31](https://github.com/connectedloops/safeparts/commit/fd9cc318a58883725862202d4189881d1086d3bb))</span>
 - <span dir="ltr">docs&#40;agents&#41;&#58; correct preferred model to GPT 6&#46;3 Astra ([d321920](https://github.com/connectedloops/safeparts/commit/d321920e4f3bda28760177a9893a0db1effe5688))</span>
 - <span dir="ltr">docs&#40;agents&#41;&#58; require GPT 6&#46;3 Sol with adaptive thinking ([3217a7d](https://github.com/connectedloops/safeparts/commit/3217a7d999810badeba8550338e534517708be43))</span>
@@ -261,6 +269,7 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 ### الصيانة
 
+- <span dir="ltr">chore&#40;github&#41;&#58; list the Mac desktop beta in issue templates ([fc9863e](https://github.com/connectedloops/safeparts/commit/fc9863e59ecbaf6f123e6e6c2bfc5a842ad17ba2))</span>
 - <span dir="ltr">chore&#40;automation&#41;&#58; retire desktop workloads and releases &#40;&#35;97&#41; ([e1bbac6](https://github.com/connectedloops/safeparts/commit/e1bbac6b2ba0a57de458438f50004da7fe4034b6))</span>
 
 ### تغييرات أخرى
