@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <optional>
+#include <utility>
 
 namespace {
 constexpr qsizetype kMaximumPasteBytes = 16 * 1'048'576;
@@ -88,6 +89,10 @@ void ExactTextEdit::setSoftWrapLimit(qsizetype maximumUtf8Bytes) {
     setLineWrapMode(softWrapLimit_ > 0 && exactUtf8Size_ <= softWrapLimit_ ? WidgetWidth : NoWrap);
 }
 
+void ExactTextEdit::setSizeAdmission(std::function<bool(qsizetype)> admit) {
+    admitSize_ = std::move(admit);
+}
+
 bool ExactTextEdit::setExactUtf8(QByteArrayView bytes, bool preserveLineEndings) {
     if (bytes.size() > maximumUtf8Bytes_)
         return false;
@@ -97,10 +102,13 @@ bool ExactTextEdit::setExactUtf8(QByteArrayView bytes, bool preserveLineEndings)
     const auto originalSize = text->size();
     if (normalizeLineEndings_ && !preserveLineEndings)
         *text = withLfLineEndings(std::move(*text));
+    // Each collapsed CRLF removes one UTF-16 unit and one UTF-8 byte.
+    const qsizetype resultingBytes = bytes.size() - (originalSize - text->size());
+    if (admitSize_ && !admitSize_(resultingBytes))
+        return false;
     exact_.fill(u'\0');
     exact_ = std::move(*text);
-    // Each collapsed CRLF removes one UTF-16 unit and one UTF-8 byte.
-    exactUtf8Size_ = bytes.size() - (originalSize - exact_.size());
+    exactUtf8Size_ = resultingBytes;
     renderAt(exact_.size());
     emit exactTextChanged(Change::Replacement);
     return true;
@@ -295,7 +303,10 @@ void ExactTextEdit::applyEdit(QTextCursor cursor, const QString &text, Change ch
         return;
     }
 
-    exactUtf8Size_ = retainedBytes + *insertedBytes;
+    const qsizetype resultingBytes = retainedBytes + *insertedBytes;
+    if (admitSize_ && !admitSize_(resultingBytes))
+        return;
+    exactUtf8Size_ = resultingBytes;
     const bool editInPlace = change == Change::Typing && !masked_ && normalizeLineEndings_
                              && document()->characterCount() == exact_.size() + 1
                              && (start == 0 || exact_.at(start - 1) != u'\r');

@@ -1093,6 +1093,104 @@ private slots:
     void masked_passphrase_admission_and_disclosure_are_bounded();
     void protected_create_and_recovery_require_exact_confirmed_passphrase();
     void passphrase_edits_invalidate_outputs_and_lifecycle_clears_controls();
+    void recoveryEditsRespectRetainedLimit() {
+        const QStringList shares = fixtureText(QStringLiteral(
+            "crates/safeparts_core/tests/fixtures/protected_surface_interoperability/desktop/base64url.txt"))
+                                       .split(u'\n', Qt::SkipEmptyParts);
+        QVERIFY(shares.size() >= 2);
+        const QByteArray a = shares.at(0).toUtf8();
+        const QByteArray b = shares.at(1).toUtf8();
+        DesktopWindow window(defaultDesktopAllocationPolicy(), nullptr, a.size() + b.size());
+        window.show();
+        chooseRecover(window);
+        QTRY_VERIFY(required<QPushButton>(&window, "addRecoveryShareButton")->isEnabled());
+        auto *first = required<ExactTextEdit>(&window, "recoveryShare1");
+        auto *second = required<ExactTextEdit>(&window, "recoveryShare2");
+        auto *passphrase = required<ExactTextEdit>(&window, "recoveryPassphrase");
+        auto *combine = required<QPushButton>(&window, "recoverButton");
+        auto *display = required<QPlainTextEdit>(&window, "recoveredText");
+        QVERIFY(first->setExactUtf8(a));
+        QVERIFY(second->setExactUtf8(b));
+        QTRY_VERIFY(passphrase->isVisible());
+        QVERIFY(passphrase->setExactUtf8("issue-142 synthetic interoperability passphrase"));
+        QTRY_VERIFY(combine->isEnabled());
+        combine->click();
+        QTRY_VERIFY(display->isVisible());
+
+        int replacements = 0;
+        connect(&window, &DesktopWindow::requestReplaceRecovery, &window, [&] { ++replacements; });
+        QSignalSpy resets(&window, &DesktopWindow::requestReset);
+        QSignalSpy refreshes(&window, &DesktopWindow::requestRefreshProtectedInspection);
+        QSignalSpy firstEdits(first, &ExactTextEdit::exactTextChanged);
+        QSignalSpy secondEdits(second, &ExactTextEdit::exactTextChanged);
+        QTest::keyClick(first, Qt::Key_X);
+        QVERIFY(first->exactUtf8() == a);
+        auto *status = required<QLabel>(&window, "recoveryStatus");
+        QVERIFY(status->text().contains(QStringLiteral("160 MiB")));
+
+        second->moveCursor(QTextCursor::PreviousCharacter, QTextCursor::KeepAnchor);
+        QInputMethodEvent ime;
+        ime.setCommitString(QStringLiteral("é"));
+        QApplication::sendEvent(second, &ime);
+        QVERIFY(!second->setExactUtf8(b + 'x'));
+        QVERIFY(second->exactUtf8() == b);
+        QCOMPARE(second->textCursor().position(), b.size() - 1);
+        QCOMPARE(second->textCursor().anchor(), b.size());
+        QVERIFY(firstEdits.isEmpty() && secondEdits.isEmpty());
+        QVERIFY(combine->isEnabled() && display->isVisible());
+        QVERIFY(display->toPlainText() == QStringLiteral("synthetic protected desktop interoperability"));
+        QVERIFY(required<QAction>(&window, "saveAction")->isEnabled());
+        QVERIFY(refreshes.isEmpty() && resets.isEmpty());
+        QCOMPARE(replacements, 0);
+
+        passphrase->clearExact();
+        QTRY_VERIFY(status->text().startsWith(QStringLiteral("Enter the passphrase")));
+        QCOMPARE(refreshes.size(), 1);
+        QCOMPARE(replacements, 0);
+        QVERIFY(resets.isEmpty());
+
+        // Deleting one byte in the earlier field now lets the two-byte replacement fit exactly.
+        QTest::keyClick(first, Qt::Key_Backspace);
+        QApplication::sendEvent(second, &ime);
+        QVERIFY(first->exactUtf8() == a.chopped(1));
+        QVERIFY(second->exactUtf8() == b.chopped(1) + QStringLiteral("é").toUtf8());
+        QTRY_COMPARE(replacements, 1);
+    }
+
+    void recoveryFilesRespectRetainedLimit() {
+        const QString path = QStringLiteral(SAFEPARTS_REPO_ROOT
+            "/crates/safeparts_core/tests/fixtures/surface_interoperability/cli/base64url.txt");
+        const qsizetype bytes = QFileInfo(path).size();
+        QVERIFY(bytes > 0);
+        DesktopWindow window(defaultDesktopAllocationPolicy(), nullptr, 2 * bytes);
+        window.setFileServicesForTests(std::make_shared<FileIo>(), {},
+                                       [&] { return QStringList{path, path}; }, {});
+        window.show();
+        chooseRecover(window);
+        QTRY_VERIFY(required<QPushButton>(&window, "addRecoveryShareButton")->isEnabled());
+        auto *first = required<ExactTextEdit>(&window, "recoveryShare1");
+        auto *second = required<ExactTextEdit>(&window, "recoveryShare2");
+        auto *load = required<QPushButton>(&window, "loadRecoveryFilesButton");
+        auto *status = required<QLabel>(&window, "recoveryStatus");
+        QList<qsizetype> batches;
+        connect(&window, &DesktopWindow::requestReplaceRecovery, &window,
+                [&](quint64, const QList<SecureByteBuffer> &inputs) { batches.append(inputs.size()); });
+        QVERIFY(first->setExactUtf8("x"));
+        load->click();
+        QVERIFY(batches.isEmpty());
+        QVERIFY(status->text().contains(QStringLiteral("160 MiB")));
+        QVERIFY(first->exactUtf8() == "x" && second->exactUtf8Size() == 0);
+        QCOMPARE(recoveryEditors(window).size(), 2);
+
+        first->clearExact();
+        load->click();
+        QCOMPARE(first->exactUtf8Size(), bytes);
+        QCOMPARE(second->exactUtf8Size(), bytes);
+        QCOMPARE(batches, QList<qsizetype>{2});
+        QTRY_VERIFY(required<QPushButton>(&window, "addRecoveryShareButton")->isEnabled());
+        QVERIFY(!required<QPushButton>(&window, "recoverButton")->isEnabled());
+    }
+
     void passphraseEditsReuseAcceptedShares() {
         DesktopWindow window;
         window.show();

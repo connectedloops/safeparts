@@ -105,6 +105,32 @@ private slots:
         QCOMPARE(editor.exactUtf8(), QByteArray("a12de"));
     }
 
+    void replacementChecksRetainedSizeBeforeChangingText() {
+        ExactTextEdit editor(nullptr, 8);
+        editor.setSizeAdmission([](qsizetype bytes) { return bytes <= 4; });
+        QVERIFY(editor.setExactUtf8("a\r\nb"));
+        QTextCursor cursor = editor.textCursor();
+        cursor.setPosition(1, QTextCursor::KeepAnchor);
+        editor.setTextCursor(cursor);
+        QSignalSpy edits(&editor, &ExactTextEdit::exactTextChanged);
+        QSignalSpy changes(editor.document(), &QTextDocument::contentsChange);
+
+        setClipboard(QStringLiteral("😀").toUtf8());
+        editor.paste();
+        QVERIFY(!editor.setExactUtf8("abcde"));
+        QVERIFY(changes.isEmpty() && edits.isEmpty());
+        QCOMPARE(editor.exactUtf8(), QByteArray("a\nb"));
+        QCOMPARE(editor.textCursor().position(), 1);
+        QCOMPARE(editor.textCursor().anchor(), 3);
+
+        setClipboard(QStringLiteral("é\r\n").toUtf8());
+        editor.paste();
+        QCOMPARE(edits.size(), 1);
+        QCOMPARE(editor.exactUtf8(), QStringLiteral("aé\n").toUtf8());
+        QVERIFY(editor.setExactUtf8(QStringLiteral("a\r\né").toUtf8()));
+        QCOMPARE(editor.exactUtf8Size(), qsizetype(4));
+    }
+
     void pastePreservesLeadingBom_data() {
         QTest::addColumn<bool>("masked");
         QTest::newRow("secret") << false;
