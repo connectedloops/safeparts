@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -12,6 +13,10 @@ WORKFLOWS = REPO_ROOT / ".github" / "workflows"
 class CiTriggerPolicyTests(unittest.TestCase):
     def workflow_text(self, name: str) -> str:
         return (WORKFLOWS / name).read_text(encoding="utf-8")
+
+    def safety_task(self) -> str:
+        tasks = tomllib.loads((REPO_ROOT / "mise.toml").read_text(encoding="utf-8"))["tasks"]
+        return tasks["verify:safety"]["run"]
 
     def assert_push_limited_to_main(self, text: str) -> None:
         self.assertIn("  push:\n    branches: [main]\n    paths:\n", text)
@@ -64,6 +69,28 @@ class CiTriggerPolicyTests(unittest.TestCase):
         rust = self.workflow_text("rust-ci.yml").split("\n  rust:\n", 1)[1]
         self.assertIn("run: crates/safeparts_desktop_bridge/scripts/policy_guard.sh\n", rust)
         self.assertIn("run: cargo test --all-features --workspace\n", rust)
+
+    def test_protected_reinspection_runs_in_isolation_and_requires_a_pass(self) -> None:
+        rust = self.workflow_text("rust-ci.yml").split("\n  rust:\n", 1)[1]
+        test = "protected_reinspection_at_retained_limit_allows_recovery"
+        steps = [step for step in rust.split("\n      - ") if test in step]
+        self.assertEqual(len(steps), 1)
+        self.assertNotIn("continue-on-error", steps[0])
+        for commands in (steps[0], self.safety_task()):
+            self.assertIn("set -euo pipefail", commands)
+            self.assertIn(
+                "cargo test --release -p safeparts_desktop_bridge --features capacity-test-hooks --test operation",
+                commands,
+            )
+            self.assertIn(f"{test} -- --ignored --exact", commands)
+            self.assertIn("1 passed;", commands)
+            self.assertIn("exit !passed", commands)
+
+    def test_safety_task_includes_mnemonic_and_passphrase_regressions(self) -> None:
+        safety = self.safety_task()
+        self.assertIn("cargo test -p safeparts --all-features", safety)
+        self.assertIn("cargo test -p safeparts_core --test mnemonic_input", safety)
+        self.assertIn("passphrase-line-breaks.e2e.spec.ts", safety)
 
     def test_web_recovery_triggers_remain_available(self) -> None:
         text = self.workflow_text("web-ci.yml")
@@ -126,7 +153,7 @@ class CiTriggerPolicyTests(unittest.TestCase):
         self.assertNotIn("rust_coverage.py", job)
         self.assertNotIn("test-wasm.sh", job)
 
-    def test_only_native_macos_runs_the_qt_file_io_target(self) -> None:
+    def test_only_native_macos_runs_the_focused_qt_targets(self) -> None:
         text = self.workflow_text("rust-ci.yml")
         job = text.split("  terminal_behavior_hosts:\n", 1)[1].split("\n  rust:\n", 1)[0]
         qt_steps = [
@@ -141,10 +168,24 @@ class CiTriggerPolicyTests(unittest.TestCase):
         self.assertIn("jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06", install)
         self.assertIn("version: '6.9.1'", install)
         self.assertIn("archives: qtbase\n", install)
-        self.assertIn("cmake --build target/desktop-build --target desktop-file-io -j2\n", check)
-        self.assertIn("ctest --test-dir target/desktop-build", check)
-        self.assertIn("--no-tests=error", check)
-        self.assertIn("-R '^desktop-file-io$'", check)
+        self.assertNotIn("desktop-actions", check)
+        macos = self.safety_task().split('if [ "$(uname -s)" = Darwin ]; then', 1)[1]
+        safety = macos.split("else", 1)[0]
+        build = "cmake --build target/desktop-build --target desktop-file-io desktop-paste-admission"
+        self.assertIn(f"{build} -j2\n", check)
+        self.assertIn(f"{build} desktop-actions -j2\n", safety)
+        for commands in (check, safety):
+            for target in ("desktop-file-io", "desktop-paste-admission"):
+                self.assertIn(
+                    "ctest --test-dir target/desktop-build --output-on-failure "
+                    f"--no-tests=error -R '^{target}$'\n",
+                    commands,
+                )
+        self.assertIn(
+            "QT_QPA_PLATFORM=offscreen target/desktop-build/desktop-actions "
+            "secondaryClicksPreserveCurrentModeAndInput passphraseEditsReuseAcceptedShares\n",
+            safety,
+        )
 
     def test_rustsec_ci_runs_classifier_regressions_before_audit(self) -> None:
         text = self.workflow_text("rustsec.yml")
