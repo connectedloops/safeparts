@@ -7,7 +7,7 @@ Owns the `safeparts` command-line interface.
 ## Ownership
 
 - `src/main.rs`: clap command definitions, stdin/stdout/file IO, passphrase file handling, TUI launcher.
-- `tests/e2e.rs`: black-box CLI behavior tests.
+- `tests/e2e.rs` and `tests/mnemonic_input.rs`: black-box command behavior and mnemonic recovery framing.
 
 ## Local Contracts
 
@@ -26,7 +26,7 @@ Owns the `safeparts` command-line interface.
 
 ## Verification
 
-- `cargo test -p safeparts --test e2e`
+- `cargo test -p safeparts --test e2e --test mnemonic_input`
 - `cargo test --all-features`
 - `cargo fmt --all -- --check`
 - `cargo clippy --all-targets --all-features -- -D warnings`

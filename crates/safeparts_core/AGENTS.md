@@ -23,7 +23,7 @@ Owns the core library for secret splitting, combining, packets, encodings, integ
 - Keep reusable pre-recovery metadata inspection and strict version-preserving parsing for every share encoding here so front ends can enforce admission policy without decoding packets independently or interpolating early.
 - Do not log or fixture real secrets, share packets, passphrases, or reconstructed secrets.
 - Preserve strict validation and typed errors for malformed input, including empty BIP-39 frames.
-- `parse_share_packets_wrapped_mnemonics` accepts complete mnemonic packets per line only when every nonempty line strictly decodes; otherwise it decodes blank-line-separated wrapped packets. Consume all input in either framing.
+- `parse_share_packets` and the wrapped parsers use the same strict framing: accept one mnemonic packet per nonempty line, or decode each blank-line-separated paragraph as a wrapped packet. Consume all input, ignore trailing blank lines, and support one word per line in Auto and explicit modes with LF or CRLF.
 - Retain decoding for every released Share packet version unless an explicit migration decision changes the policy.
 - Treat `tests/fixtures/share_compatibility/` as immutable released evidence: add new versioned fixtures without regenerating expected data.
 - Treat `tests/fixtures/surface_interoperability/` and `tests/fixtures/binary_surface_interoperability/` as captured boundary evidence. Verify their hashes and provenance; add a new fixture set instead of regenerating files in place.
