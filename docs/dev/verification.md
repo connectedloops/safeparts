@@ -8,8 +8,11 @@ Use the smallest check that proves your change, then run the broader gate before
 mise run doctor          # local environment diagnostics
 mise run dx:verify       # docs, AGENTS, lockfile, and generated-artifact checks
 mise run workflow:check  # workflow policy/support tests and actionlint
+mise run verify:safety   # focused CLI, web and deployment checks, plus Qt file I/O on macOS
 mise run verify          # local aggregate gate (scope below)
 ```
+
+`mise run verify:safety` runs the CLI and deployment tests, rebuilds WASM, and runs the two Split regression suites with CI’s Playwright runner and no retries. It also checks Qt file I/O on macOS. Install the [browser prerequisites](#built-site-browser-suite) first. For manual checks, use local Stagehand.
 
 `mise run verify` runs exactly these task groups from `mise.toml`:
 
@@ -37,7 +40,7 @@ Complete [onboarding](onboarding.md#2-install-tools) before these commands. Brow
 
 `mise run workflow:check` runs the lightweight workflow-policy, coverage-filter, RustSec-classifier, changelog, and actionlint checks. Rust CI publishes the matching stable check as `workflow policy and actionlint`; branch-protection rules are managed outside this repository.
 
-Changes under `apps/desktop/` or `crates/safeparts_desktop_bridge/` trigger Rust CI on pull requests and main pushes. The PR merge gate requires the matching Rust jobs. Linux runs `crates/safeparts_desktop_bridge/scripts/policy_guard.sh` and `cargo test --all-features --workspace`, including the bridge's `capacity-test-hooks` tests. Ignored capacity cases still require the [fresh-process runner](desktop-text-round-trip.md#automated-issue-147-evidence). No CI job builds the Qt app.
+Changes under `apps/desktop/` or `crates/safeparts_desktop_bridge/` trigger Rust CI on pull requests and main pushes. The PR merge gate requires the matching Rust jobs. Linux runs `crates/safeparts_desktop_bridge/scripts/policy_guard.sh` and `cargo test --all-features --workspace`, including the bridge's `capacity-test-hooks` tests. Ignored capacity cases still require the [fresh-process runner](desktop-text-round-trip.md#automated-issue-147-evidence). The `macos-native` job builds and runs only `desktop-file-io` for Qt. No CI job builds the Qt app.
 
 Relevant Rust, desktop, dependency, and workflow pull requests also run `cargo test -p safeparts --all-features` and `cargo test -p safeparts_tui --all-features` on pinned Windows and one native macOS runner. GitHub records the hosted job timings; documentation-only changes outside the Rust workflow path filters do not start those host jobs.
 
@@ -191,7 +194,7 @@ Then, from the root:
 
 Stop the server with Ctrl+C afterward. Use a plain static server: Vite preview inherits the `/help` development proxy. Do not start retired desktop servers.
 
-Use the [Web artifact deployment guide](../deployment/web-artifact.md) to prepare and dry-run the same credential-free provider package.
+Use the [Web artifact deployment guide](../deployment/web-artifact.md) to prepare and dry-run the same credential-free provider package. Keep the site and evidence directories separate. `prepare` rejects overlapping paths before changing either directory and never deletes directories recursively.
 
 Use local browser automation through the project browser skill or `browse` CLI for manual web smoke checks. Playwright remains the CI test runner and should not be the default manual browser tool unless a task asks for it.
 
