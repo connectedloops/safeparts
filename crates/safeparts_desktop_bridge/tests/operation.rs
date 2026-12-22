@@ -47,27 +47,21 @@ fn complete_recovery_replacement_is_transactional() {
     let second = source.encode_share(1, 1);
 
     let mut recovery = new_operation();
-    let ready = replace_recovery(
-        &mut recovery,
-        2,
-        &[first.bytes, second.bytes],
-        ShareEncoding::Auto,
-    );
+    let mut inputs = [first.bytes, second.bytes];
+    let ready = replace_recovery(&mut recovery, 2, &inputs, ShareEncoding::Auto);
     assert!(ready.status == Status::Ok);
     assert_eq!(ready.recovery_batch_count, 2);
 
-    let rejected = replace_recovery(
-        &mut recovery,
-        3,
-        &[b"malformed".to_vec()],
-        ShareEncoding::Auto,
-    );
+    let wrong_format = replace_recovery(&mut recovery, 3, &inputs, ShareEncoding::Base64url);
+    assert!(wrong_format.status == Status::MalformedInput);
+    inputs[1][0] = b'!';
+    let rejected = replace_recovery(&mut recovery, 4, &inputs, ShareEncoding::Auto);
     assert!(rejected.status == Status::MalformedInput);
     assert_eq!(rejected.recovery_batch_count, 2);
 
     let oversized = replace_recovery(
         &mut recovery,
-        4,
+        5,
         &[vec![b'x'; 16 * 1_048_576 + 1]],
         ShareEncoding::Auto,
     );
@@ -76,14 +70,18 @@ fn complete_recovery_replacement_is_transactional() {
 
     let token_limited = replace_recovery(
         &mut recovery,
-        5,
+        6,
         &["x ".repeat(1_048_577).into_bytes()],
         ShareEncoding::MnemoWords,
     );
     assert!(token_limited.status == Status::TokenLimit);
     assert_eq!(token_limited.recovery_batch_count, 2);
 
-    let recovered = recovery.recover(6);
+    let slash_heavy = replace_recovery(&mut recovery, 7, &[vec![b'/'; 4096]], ShareEncoding::Auto);
+    assert!(slash_heavy.status == Status::MalformedInput);
+    assert_eq!(slash_heavy.recovery_batch_count, 2);
+
+    let recovered = recovery.recover(8);
     assert!(recovered.status == Status::Ok);
     assert_eq!(recovered.bytes, b"transactional replacement");
 }

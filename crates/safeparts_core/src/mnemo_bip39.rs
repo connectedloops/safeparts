@@ -40,9 +40,10 @@ pub fn decode_packet(s: &str) -> CoreResult<SharePacket> {
 }
 
 pub fn decode_packet_with_version(s: &str) -> CoreResult<DecodedSharePacket> {
-    let phrases: Vec<&str> = s.split('/').map(str::trim).collect();
+    let phrases = s.split('/').map(str::trim);
 
-    if phrases.iter().any(|phrase| phrase.is_empty()) {
+    // Keep empty-frame errors first without allocating a slice per separator.
+    if phrases.clone().any(str::is_empty) {
         return Err(CoreError::Encoding("empty bip39 frame".to_string()));
     }
 
