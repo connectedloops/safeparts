@@ -48,6 +48,8 @@
 #include <memory>
 #include <optional>
 
+#include <sys/stat.h>
+
 #ifdef Q_OS_MACOS
 bool writeRawClipboard(const QByteArray &bytes);
 #endif
@@ -1328,6 +1330,11 @@ void DesktopActions::binary_file_create_share_save_load_and_exact_recovery_save(
     QTest::mouseClick(required<QPushButton>(&window, "saveRecoveredButton"), Qt::LeftButton);
     QCOMPARE(saveDialogCalls, beforeRecoveredSave + 1);
     QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(recovered), 10'000);
+    for (const QString &path : {first, second, recovered}) {
+        struct stat info {};
+        QCOMPARE(::stat(QFile::encodeName(path).constData(), &info), 0);
+        QCOMPARE(info.st_mode & 07777, 0600);
+    }
     QFile recoveredFile(recovered);
     QVERIFY(recoveredFile.open(QIODevice::ReadOnly));
     QCOMPARE(recoveredFile.readAll(), secret);
