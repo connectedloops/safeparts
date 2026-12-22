@@ -95,20 +95,21 @@ jobs:
       - name: TUI behavior tests
         run: cargo test -p safeparts_tui --all-features
 
-      - name: Install Qt for desktop file I/O tests
+      - name: Install Qt for desktop safety tests
         if: matrix.id == 'macos-native'
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
         with:
           version: '6.9.1'
           archives: qtbase
 
-      - name: Test desktop file I/O
+      - name: Test desktop file I/O and offscreen paste admission
         if: matrix.id == 'macos-native'
         run: |
           cmake -S apps/desktop -B target/desktop-build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
             -DCMAKE_OSX_SYSROOT=macosx -DQt6_DIR="$QT_ROOT_DIR/lib/cmake/Qt6"
-          cmake --build target/desktop-build --target desktop-file-io -j2
+          cmake --build target/desktop-build --target desktop-file-io desktop-paste-admission -j2
           ctest --test-dir target/desktop-build --output-on-failure --no-tests=error -R '^desktop-file-io$'
+          ctest --test-dir target/desktop-build --output-on-failure --no-tests=error -R '^desktop-paste-admission$'
 
   rust:
     runs-on: blacksmith-4vcpu-ubuntu-2404
@@ -141,6 +142,13 @@ jobs:
 
       - name: Tests
         run: cargo test --all-features --workspace
+
+      - name: Test protected reinspection at the 160 MiB retained-input limit
+        run: |
+          set -euo pipefail
+          cargo test --release -p safeparts_desktop_bridge --features capacity-test-hooks --test operation \
+            protected_reinspection_at_retained_limit_allows_recovery -- --ignored --exact --color never |
+            awk '{print} /^test result: ok[.] 1 passed;/ {passed=1} END {exit !passed}'
 
       - name: WASM browser tests
         run: bash web/scripts/test-wasm.sh

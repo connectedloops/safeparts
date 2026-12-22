@@ -188,7 +188,7 @@ Use the single-context domain model in `CONTEXT.md` and relevant records under `
 ## Release packaging
 
 - For terminal archives, follow `scripts/release/README.md`. Keep `release.yml` limited to CLI/TUI archives and checksums, with publication only on `v*` tag pushes.
-- For the Mac app, follow `apps/desktop/AGENTS.md`. Rust CI tests the bridge on Linux and only the Qt `desktop-file-io` target on native macOS. Local packaging does not produce the public ZIP or authorize further publication.
+- For the Mac app, follow `apps/desktop/AGENTS.md`. Rust CI tests the bridge on Linux and Qt file I/O and offscreen paste admission on native macOS. Local packaging does not produce the public ZIP or authorize further publication.
 
 ## OpenSpec tooling
 
