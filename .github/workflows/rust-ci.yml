@@ -53,6 +53,7 @@ jobs:
           python3 scripts/dev/test_ci_triggers.py
           python3 scripts/dev/test_rust_coverage.py
           python3 scripts/dev/test_rustsec_audit.py
+          python3 scripts/dev/test_dependency_scan.py
           python3 scripts/dev/test_workflow_policy.py
           python3 scripts/dev/workflow_policy.py
 

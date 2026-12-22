@@ -12,7 +12,7 @@ Owns local developer-experience diagnostics and verification helpers.
 - `rust_coverage.py`: Rust coverage runner, production-code filter, report writer, and floor gate.
 - `test_rust_coverage.py`: unit tests for coverage filtering and floor diagnostics.
 - `rustsec_audit.py`: Cargo audit runner and exact policy-exception gate.
-- `test_rustsec_audit.py`: unit tests for RustSec finding classification.
+- `test_rustsec_audit.py`: RustSec policy classification and command tests with controlled cargo-audit responses.
 - `dependency_scan.py`, `test_dependency_scan.py`: explicit supported/retired locked-graph reports and controlled public-CLI fixtures.
 - `test_web_deploy.py`: local build graph, destructive-writer rehearsal, final-route checks, deployment artifact behavior, and immutable Web workflow policy tests.
 - `test_backup_rehearsal.py`: executes English/Arabic synthetic saved-backup examples through the CLI; checks success, failed verification, working-copy retention, re-verification, and cleanup.
@@ -40,8 +40,8 @@ Owns local developer-experience diagnostics and verification helpers.
 - DX checks require supported surface guides and the Feature/Core/CLI/TUI/WASM/Web/Help docs/Tests/Update when changed matrix. Retired guides remain notices, not supported implementation requirements.
 - Keep `apps/desktop/**` and `crates/safeparts_desktop_bridge/**` in both Rust CI and merge-gate filters. Linux runs the CXX policy guard, workspace tests and the ignored 160 MiB protected reinspection test in isolation. Require one pass for that test. Only the required `macos-native` job installs pinned Qt and tests `desktop-file-io` and offscreen `desktop-paste-admission`. Require a separate exact CTest match for each. Keep `desktop-actions` local.
 - Coverage counts core, CLI, TUI, and WASM production source only; preserve overall/core/CLI/TUI floors.
-- Active RustSec policy exceptions must match dependencies still in Cargo.lock. Warnings without an advisory ID, including yanked packages, always fail the audit. Report the package and version.
-- Dependency scans validate named lockfiles and manifests before scanning, including the desktop CXX bridge in the Cargo workspace graph. Stage Cargo alone; normalize every Bun record's canonical npm name/version into per-lock CycloneDX inventories and reconcile those identities with Trivy's SBOM results. Preserve all source resolution keys, including duplicate/scoped/optional/dev records. Missing or unexpected identities and unsupported/malformed records fail closed; a nonempty native Bun inventory is insufficient. Keep Trivy/Bun pins aligned with `mise.toml`, all severities included and the current-database check intact. Preserve independent RustSec policy.
+- Require a valid cargo-audit JSON report and a matching exit status before evaluating policy. Operational failures and malformed reports must never produce a pass. Active RustSec policy exceptions must match dependencies still in Cargo.lock. Warnings without an advisory ID, including yanked packages, always fail the audit. Report the package and version.
+- Dependency scans validate named lockfiles and manifests before scanning, including the desktop CXX bridge in the Cargo workspace graph. Stage Cargo alone and reconcile all locked name/version pairs, including local crates, with Trivy’s Cargo inventory. Normalize every Bun record's canonical npm name/version into per-lock CycloneDX inventories and reconcile those identities with Trivy's SBOM results. Preserve all source resolution keys, including duplicate/scoped/optional/dev records. Missing or unexpected identities and unsupported/malformed records fail closed; a nonempty native Bun inventory is insufficient. Keep Trivy/Bun pins aligned with `mise.toml`, all severities included and the current-database check intact. Preserve independent RustSec policy.
 - Retired scan mode is explicit reporting only: inventory unresolved Tauri/native/UniFFI surfaces as incomplete coverage without restore/build steps. Coverage gaps alone do not fail this mode; vulnerabilities exit 1 and operational failures exit 2. Scope, artifacts and freshness policy are documented in `../../docs/dev/dependency-scans.md`.
 
 ## Work Guidance
@@ -52,7 +52,7 @@ Owns local developer-experience diagnostics and verification helpers.
 
 ## Verification
 
-- Run changed scripts directly with `python3`.
+- Run changed scripts directly with `python3`. Keep the offline RustSec and dependency scan fixtures in both CI policy jobs and `verify:safety`; run live checks separately.
 - Coverage automation: `python3 scripts/dev/test_rust_coverage.py` and `mise run coverage`.
 - RustSec automation: `python3 scripts/dev/test_rustsec_audit.py` and `mise run audit`.
 - Dependency scan orchestration: `python3 scripts/dev/test_dependency_scan.py` (also in `mise run workflow:policy`). After changing inventory normalization or scanner versions, also run the explicit live nested-version regression documented in `../../docs/dev/dependency-scans.md`. Use `mise run security:scan` for live supported findings; a finding exit is distinct from a fixture failure.

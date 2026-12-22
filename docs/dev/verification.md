@@ -14,9 +14,9 @@ mise run verify          # local aggregate gate (scope below)
 
 Install the [browser prerequisites](#built-site-browser-suite) before running `mise run verify:safety`. It covers:
 
-- CLI and deployment tests, core `mnemonic_input`, and an isolated Rust bridge release test for protected reinspection at the 160 MiB retained-input limit.
+- CLI and deployment tests, offline RustSec and dependency scan fixtures, core `mnemonic_input`, and an isolated Rust bridge release test for protected reinspection at the 160 MiB retained-input limit.
 - A WASM rebuild and three browser specs without retries: `split-touch-focus`, `split-parameters` and `passphrase-line-breaks`. Playwright runs the automated suites for developers and CI. Use local Stagehand for manual checks.
-- On [macOS](#mac-desktop-beta), `desktop-file-io`, `desktop-paste-admission` and two local offscreen `desktop-actions` checks: secondary clicks preserve input, and passphrase edits reuse accepted shares.
+- On [macOS](#mac-desktop-beta), `desktop-file-io`, `desktop-paste-admission` and four local offscreen `desktop-actions` checks. Secondary clicks preserve input, passphrase edits reuse accepted shares, and the last two checks cover the combined input limit for editor changes and multi-file loads.
 
 `mise run verify` runs exactly these task groups from `mise.toml`:
 
@@ -42,7 +42,7 @@ It is not a claim of full CI equivalence. Run additional checks for the affected
 
 Complete [onboarding](onboarding.md#2-install-tools) before these commands. Browser suites need both web/help dependencies, generated WASM, and the browser install step below.
 
-`mise run workflow:check` runs the lightweight workflow-policy, coverage-filter, RustSec-classifier, changelog, and actionlint checks. Rust CI publishes the matching stable check as `workflow policy and actionlint`; branch-protection rules are managed outside this repository.
+`mise run workflow:check` runs workflow policy, coverage filtering, offline RustSec and dependency scan fixtures, changelog checks and actionlint. Rust CI and the PR merge gate both run the dependency fixtures in `workflow policy and actionlint`. Branch protection is managed outside this repository.
 
 Changes under `apps/desktop/` or `crates/safeparts_desktop_bridge/` trigger Rust CI on pull requests and main pushes. The PR merge gate requires the matching Rust jobs. Linux runs `crates/safeparts_desktop_bridge/scripts/policy_guard.sh` and `cargo test --all-features --workspace`, including the bridge's `capacity-test-hooks` tests. Linux also runs `protected_reinspection_at_retained_limit_allows_recovery` separately. Capacity measurements still require the [fresh-process runner](desktop-text-round-trip.md#automated-issue-147-evidence). The `macos-native` job builds and runs only `desktop-file-io` and `desktop-paste-admission` for Qt. No CI job builds the Qt app.
 
@@ -86,7 +86,7 @@ Dependency audit:
 mise run audit
 ```
 
-The audit fails on vulnerabilities, unexpected unsound or unmaintained advisories, stale exceptions, and expired reviews. Warnings without an advisory ID cannot receive an exception. For a yanked package, update the locked version. `rustsec-policy.toml` is the exception source of truth. Each entry names the dependency path, practical exposure, upstream constraint, owner, and review date. The `rustsec audit` workflow runs on every pull request and on pushes to `main` that change audit inputs, including `crates/safeparts_desktop_bridge/Cargo.toml`. You can also run it manually.
+The audit rejects failed commands and incomplete or inconsistent JSON reports. It also fails on vulnerabilities, unexpected unsound or unmaintained advisories, stale exceptions, and expired reviews. Warnings without an advisory ID cannot receive an exception. For a yanked package, update the locked version. `rustsec-policy.toml` is the exception source of truth. Each entry names the dependency path, practical exposure, upstream constraint, owner, and review date. The `rustsec audit` workflow runs on every pull request and on pushes to `main` that change audit inputs, including `crates/safeparts_desktop_bridge/Cargo.toml`. You can also run it manually.
 
 Targeted examples:
 
