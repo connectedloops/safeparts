@@ -228,24 +228,6 @@ fn write_output_bytes(path: Option<PathBuf>, bytes: &[u8]) -> Result<()> {
     }
 }
 
-#[test]
-fn stdout_propagates_flush_failure_after_successful_write() {
-    struct FlushFails;
-
-    impl Write for FlushFails {
-        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-            Ok(bytes.len())
-        }
-
-        fn flush(&mut self) -> io::Result<()> {
-            Err(io::ErrorKind::BrokenPipe.into())
-        }
-    }
-
-    let error = write_stdout(FlushFails, b"test").unwrap_err();
-    assert_eq!(error.to_string(), "flush stdout");
-}
-
 fn read_passphrase(
     passphrase: Option<String>,
     passphrase_file: Option<PathBuf>,
@@ -263,5 +245,39 @@ fn read_passphrase(
         }
         (None, None) => Ok(None),
         (Some(_), Some(_)) => Err(anyhow!("use either --passphrase or --passphrase-file")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::write_stdout;
+    use std::io::{self, Write};
+
+    #[test]
+    fn stdout_rejects_zero_and_partial_writes() {
+        for capacity in [0, 2] {
+            let mut buffer = [0; 2];
+            let error = write_stdout(&mut buffer[..capacity], b"test").unwrap_err();
+            assert_eq!(error.to_string(), "write stdout");
+            assert_eq!(&buffer[..capacity], &b"test"[..capacity]);
+        }
+    }
+
+    #[test]
+    fn stdout_propagates_flush_failure_after_successful_write() {
+        struct FlushFails;
+
+        impl Write for FlushFails {
+            fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+                Ok(bytes.len())
+            }
+
+            fn flush(&mut self) -> io::Result<()> {
+                Err(io::ErrorKind::BrokenPipe.into())
+            }
+        }
+
+        let error = write_stdout(FlushFails, b"test").unwrap_err();
+        assert_eq!(error.to_string(), "flush stdout");
     }
 }
