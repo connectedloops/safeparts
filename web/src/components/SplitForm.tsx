@@ -89,8 +89,9 @@ export function SplitForm({ strings }: SplitFormProps) {
     e.currentTarget.select();
   }
   const [encoding, setEncoding] = useState<Encoding>("mnemo-words");
-  const [passphrase, setPassphrase] = useState("");
-  const [passphraseConfirmation, setPassphraseConfirmation] = useState("");
+  // A rejected paste (null) must never mean “split without protection” ("").
+  const [passphrase, setPassphrase] = useState<string | null>("");
+  const [passphraseConfirmation, setPassphraseConfirmation] = useState<string | null>("");
   const [shares, setShares] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -116,7 +117,7 @@ export function SplitForm({ strings }: SplitFormProps) {
   const countsValid = validK && validN && k <= n;
   const countErrorId = countsValid ? undefined : "split-count-error";
   const passphrasesMatch =
-    passphrase.length === 0 || passphrase === passphraseConfirmation;
+    passphrase !== null && passphrase === passphraseConfirmation;
   const canSplit = secret.length > 0 && countsValid && passphrasesMatch;
 
   function invalidateGeneratedShares() {
@@ -153,14 +154,15 @@ export function SplitForm({ strings }: SplitFormProps) {
   function updatePassphrase(value: string) {
     if (value === passphrase) return;
     invalidateGeneratedShares();
-    setPassphrase(value);
-    if (value.length === 0) setPassphraseConfirmation("");
+    const next = /[\r\n]/.test(value) ? null : value;
+    setPassphrase(next);
+    if (!next) setPassphraseConfirmation("");
   }
 
   function updatePassphraseConfirmation(value: string) {
     if (value === passphraseConfirmation) return;
     invalidateGeneratedShares();
-    setPassphraseConfirmation(value);
+    setPassphraseConfirmation(/[\r\n]/.test(value) ? null : value);
   }
 
   async function onSplit() {
@@ -402,15 +404,21 @@ export function SplitForm({ strings }: SplitFormProps) {
                   onChange={updatePassphrase}
                   autoComplete="new-password"
                   labelledBy="split-passphrase-label"
-                  describedBy="split-passphrase-hint"
+                  describedBy={passphrase === null ? "split-passphrase-error" : "split-passphrase-hint"}
+                  invalid={passphrase === null}
                   showLabel={strings.showPassphrase}
                   hideLabel={strings.hidePassphrase}
                   pasteLabel={strings.pastePassphrase}
                   clearLabel={strings.clearPassphrase}
                 />
+                {passphrase === null ? (
+                  <p className="mt-1 text-xs text-rose-400" id="split-passphrase-error" role="alert">
+                    {strings.passphraseLineBreakError}
+                  </p>
+                ) : null}
               </div>
 
-              {passphrase.length > 0 ? (
+              {passphrase ? (
                 <div className="block">
                   <label
                     className="field-label"
@@ -436,7 +444,11 @@ export function SplitForm({ strings }: SplitFormProps) {
                     clearLabel={strings.clearPassphraseConfirmation}
                     invalid={!passphrasesMatch}
                   />
-                  {!passphrasesMatch ? <p className="text-xs text-rose-400" id="split-passphrase-mismatch" role="alert">{strings.passphraseMismatch}</p> : null}
+                  {!passphrasesMatch ? (
+                    <p className="text-xs text-rose-400" id="split-passphrase-mismatch" role="alert">
+                      {passphraseConfirmation === null ? strings.passphraseLineBreakError : strings.passphraseMismatch}
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
             </div>

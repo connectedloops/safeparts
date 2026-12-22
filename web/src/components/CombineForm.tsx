@@ -307,6 +307,7 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
   }
 
   const canCombine = shares.length > 0;
+  const hasLineBreaks = /[\r\n]/.test(passphrase);
 
   return (
     <section className="glass p-4 sm:p-6">
@@ -346,16 +347,24 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
           </p>
           <PassphraseInput
             id="recover-passphrase"
-            value={passphrase}
+            value={hasLineBreaks
+              ? passphrase.replaceAll("\\", "\\\\").replaceAll("\r", "\\r").replaceAll("\n", "\\n")
+              : passphrase}
+            readOnly={hasLineBreaks}
             onChange={updatePassphrase}
             autoComplete="current-password"
             labelledBy="recover-passphrase-label"
-            describedBy="recover-passphrase-hint"
+            describedBy={hasLineBreaks ? "recover-passphrase-breaks" : "recover-passphrase-hint"}
             showLabel={strings.showPassphrase}
             hideLabel={strings.hidePassphrase}
             pasteLabel={strings.pastePassphrase}
             clearLabel={strings.clearPassphrase}
           />
+          {hasLineBreaks ? (
+            <p className="field-hint mt-1" id="recover-passphrase-breaks" role="status">
+              {strings.passphraseLineBreakNotice}
+            </p>
+          ) : null}
         </div>
 
         <div>

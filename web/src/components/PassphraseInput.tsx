@@ -34,7 +34,7 @@ function EyeIcon({ hidden }: { hidden: boolean }) {
 
 type PassphraseInputProps = {
   id: string;
-  value: string;
+  value: string | null;
   onChange: (value: string) => void;
   onClear?: () => void;
   autoComplete: "new-password" | "current-password";
@@ -45,6 +45,7 @@ type PassphraseInputProps = {
   pasteLabel: string;
   clearLabel: string;
   invalid?: boolean;
+  readOnly?: boolean;
 };
 
 export function PassphraseInput({
@@ -60,6 +61,7 @@ export function PassphraseInput({
   pasteLabel,
   clearLabel,
   invalid = false,
+  readOnly = false,
 }: PassphraseInputProps) {
   const [revealed, setRevealed] = useState(false);
   const revealLabel = revealed ? hideLabel : showLabel;
@@ -75,8 +77,19 @@ export function PassphraseInput({
       <input
         id={id}
         type={revealed ? "text" : "password"}
-        value={value}
+        value={value ?? ""}
+        readOnly={readOnly}
+        dir={readOnly ? "ltr" : undefined}
         onChange={(event) => onChange(event.target.value)}
+        onPaste={(event) => {
+          // Single-line inputs discard CR/LF before onChange sees the paste.
+          const text = event.clipboardData.getData("text/plain");
+          if (!/[\r\n]/.test(text)) return;
+          event.preventDefault();
+          if (readOnly) return;
+          const { value, selectionStart, selectionEnd } = event.currentTarget;
+          onChange(value.slice(0, selectionStart ?? 0) + text + value.slice(selectionEnd ?? 0));
+        }}
         className="input input-with-passphrase-actions"
         autoComplete={autoComplete}
         autoCorrect="off"
@@ -99,7 +112,7 @@ export function PassphraseInput({
           <EyeIcon hidden={!revealed} />
           <span className="sr-only">{revealLabel}</span>
         </button>
-        {value.length === 0 ? (
+        {value === "" ? (
           <PasteButton
             label={pasteLabel}
             onPaste={onChange}

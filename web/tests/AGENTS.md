@@ -18,6 +18,7 @@ Owns browser smoke, end-to-end, docs route, and accessibility tests for the supp
 - For manual browser smoke work, prefer the project browser skill or `browse` CLI unless the user asks for Playwright.
 - Keep test fixtures synthetic. Do not paste real secrets or real shares into tests.
 - Sensitive-input coverage inspects live effective spellchecking and writing-assistance attributes in English and Arabic, including added Recovery-share fields, and checks exact input/paste content and Share encoding detection with synthetic data.
+- `passphrase-line-breaks.e2e.spec.ts` uses a mock clipboard and native paste events with real WASM, zero retries, and both languages. Cover rejection in both Split fields, shortcut gating, output invalidation, and exact recovery of legacy multiline passphrases through Combine.
 - Active suites require only web/help servers. Retained desktop tests are not smoke/full verification or web parity requirements.
 - `retirement.e2e.spec.ts` covers bilingual Mac beta discovery, tagged release and checksum guidance, CLI/TUI downloads, and recovery from retired apps.
 - `split-parameters.e2e.spec.ts` exercises count validation through the generated JavaScript binding, including values that would wrap or truncate in a byte parameter. Keep retries off for this suite and `split-touch-focus.e2e.spec.ts` in CI.
