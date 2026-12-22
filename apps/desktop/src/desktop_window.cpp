@@ -177,6 +177,15 @@ protected:
     }
 
     void mousePressEvent(QMouseEvent *event) override {
+        bool primary = event->button() == Qt::LeftButton;
+#ifdef Q_OS_MACOS
+        // Qt maps the physical Control key to Meta on macOS.
+        primary = primary && !event->modifiers().testFlag(Qt::MetaModifier);
+#endif
+        if (!primary) {
+            event->ignore();
+            return;
+        }
         setCurrentIndex(event->position().x() < width() / 2.0 ? 0 : 1);
         setFocus(Qt::MouseFocusReason);
         event->accept();
