@@ -21,7 +21,7 @@ Owns local developer-experience diagnostics and verification helpers.
 - `test_workflow_policy.py`: public-behavior tests for release pins, permissions, tag-only publication, and retired-workload rejection.
 - `merge_gate.py`: stable PR gate evaluator for applicable check-run results and path-filtered workloads.
 - `test_merge_gate.py`: fixture tests for relevant, irrelevant, failed, cancelled, missing, pending, and expected-skip gate outcomes, including desktop app and bridge changes.
-- `test_ci_triggers.py`: Rust/Web/RustSec PR and main push filters, Linux bridge checks, Windows/native macOS CLI/TUI jobs, manual dispatch, and a Web-only schedule.
+- `test_ci_triggers.py`: Rust/Web/RustSec PR and main push filters, Linux bridge checks, Windows/native macOS CLI/TUI jobs, macOS-only Qt file I/O, manual dispatch, and a Web-only schedule.
 - `test_retirement.py`: active Cargo/task/CI boundaries, CLI/TUI release hosts and checksum safety, supported version manifests, and staged Docker Cargo inputs.
 - `changelog.py`: main-history/release collector and renderer for the three committed changelog snapshots.
 - `test_changelog.py`, `test_changelog_workflow.py`: isolated Git/release fixtures and main-only writer/artifact handoff guards; require supported WASM/web/help gates without retired desktop builds.
@@ -38,7 +38,7 @@ Owns local developer-experience diagnostics and verification helpers.
 - Do not print secrets, share text, passphrases, or reconstructed secrets.
 - Prefer actionable messages that name the command or file to fix.
 - DX checks require supported surface guides and the Feature/Core/CLI/TUI/WASM/Web/Help docs/Tests/Update when changed matrix. Retired guides remain notices, not supported implementation requirements.
-- Keep `apps/desktop/**` and `crates/safeparts_desktop_bridge/**` in both Rust CI and merge-gate filters. Linux runs the CXX policy guard and workspace tests including the bridge. Qt app tests run separately on Mac.
+- Keep `apps/desktop/**` and `crates/safeparts_desktop_bridge/**` in both Rust CI and merge-gate filters. Linux runs the CXX policy guard and workspace tests including the bridge. Keep the pinned Qt install and `desktop-file-io` build and test in the required `macos-native` job only. Fail on zero matching tests. Full app checks stay local.
 - Coverage counts core, CLI, TUI, and WASM production source only; preserve overall/core/CLI/TUI floors.
 - Active RustSec policy exceptions must match dependencies still in Cargo.lock. Warnings without an advisory ID, including yanked packages, always fail the audit. Report the package and version.
 - Dependency scans validate named lockfiles and manifests before scanning, including the desktop CXX bridge in the Cargo workspace graph. Stage Cargo alone; normalize every Bun record's canonical npm name/version into per-lock CycloneDX inventories and reconcile those identities with Trivy's SBOM results. Preserve all source resolution keys, including duplicate/scoped/optional/dev records. Missing or unexpected identities and unsupported/malformed records fail closed; a nonempty native Bun inventory is insufficient. Keep Trivy/Bun pins aligned with `mise.toml`, all severities included and the current-database check intact. Preserve independent RustSec policy.
