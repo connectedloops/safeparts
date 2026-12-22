@@ -115,7 +115,7 @@ class CiTriggerPolicyTests(unittest.TestCase):
 
         self.assertIn("name: terminal behavior (${{ matrix.id }})", job)
         self.assertIn("os: blacksmith-4vcpu-windows-2025", job)
-        self.assertIn("os: blacksmith-6vcpu-macos-15", job)
+        self.assertIn("os: blacksmith-6vcpu-macos-15\n            id: macos-native", job)
         self.assertIn("toolchain: '1.93.0'", job)
         self.assertIn("cargo test -p safeparts --all-features", job)
         self.assertIn("cargo test -p safeparts_tui --all-features", job)
@@ -125,6 +125,26 @@ class CiTriggerPolicyTests(unittest.TestCase):
         self.assertNotIn("cargo clippy", job)
         self.assertNotIn("rust_coverage.py", job)
         self.assertNotIn("test-wasm.sh", job)
+
+    def test_only_native_macos_runs_the_qt_file_io_target(self) -> None:
+        text = self.workflow_text("rust-ci.yml")
+        job = text.split("  terminal_behavior_hosts:\n", 1)[1].split("\n  rust:\n", 1)[0]
+        qt_steps = [
+            step for step in job.split("\n      - ")
+            if "install-qt-action" in step or "cmake --build" in step
+        ]
+        self.assertEqual(len(qt_steps), 2)
+        install, check = qt_steps
+        for step in qt_steps:
+            self.assertIn("if: matrix.id == 'macos-native'\n", step)
+            self.assertNotIn("continue-on-error", step)
+        self.assertIn("jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06", install)
+        self.assertIn("version: '6.9.1'", install)
+        self.assertIn("archives: qtbase\n", install)
+        self.assertIn("cmake --build target/desktop-build --target desktop-file-io -j2\n", check)
+        self.assertIn("ctest --test-dir target/desktop-build", check)
+        self.assertIn("--no-tests=error", check)
+        self.assertIn("-R '^desktop-file-io$'", check)
 
     def test_rustsec_ci_runs_classifier_regressions_before_audit(self) -> None:
         text = self.workflow_text("rustsec.yml")

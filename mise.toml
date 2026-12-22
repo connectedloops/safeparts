@@ -71,6 +71,27 @@ depends = ["verify:rust"]
 description = "Run the full local verification gate."
 depends = ["verify:rust", "web:build:site", "dx:verify", "workflow:check"]
 
+[tasks."verify:safety"]
+description = "Check CLI, deployment, and web Split safety, plus desktop file I/O on macOS."
+shell = "bash -c"
+run = '''
+set -eu
+cargo test -p safeparts --all-features
+python3 scripts/dev/test_web_deploy.py
+(
+  cd web
+  bun run build:wasm
+  CI=1 PLAYWRIGHT_BASE_URL= bun run test:e2e:full --retries=0 split-touch-focus.e2e.spec.ts split-parameters.e2e.spec.ts
+)
+if [ "$(uname -s)" = Darwin ]; then
+  cmake -S apps/desktop -B target/desktop-build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCMAKE_OSX_SYSROOT=macosx
+  cmake --build target/desktop-build --target desktop-file-io -j2
+  ctest --test-dir target/desktop-build --output-on-failure --no-tests=error -R '^desktop-file-io$'
+else
+  echo "Skipping desktop-file-io: macOS only."
+fi
+'''
+
 [tasks."workflow:check"]
 description = "Test release policy and lint GitHub Actions workflows."
 depends = ["workflow:policy", "workflow:lint"]
