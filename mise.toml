@@ -72,7 +72,7 @@ description = "Run the full local verification gate."
 depends = ["verify:rust", "web:build:site", "dx:verify", "workflow:check"]
 
 [tasks."verify:safety"]
-description = "Check core, CLI, bridge, deployment, and web safety, plus focused Qt tests on macOS."
+description = "Check core, CLI, bridge, dependency fixtures, deployment, and web safety, plus focused Qt tests on macOS."
 shell = "bash -c"
 run = '''
 set -euo pipefail
@@ -81,6 +81,8 @@ cargo test -p safeparts_core --test mnemonic_input
 cargo test --release -p safeparts_desktop_bridge --features capacity-test-hooks --test operation \
   protected_reinspection_at_retained_limit_allows_recovery -- --ignored --exact --color never |
   awk '{print} /^test result: ok[.] 1 passed;/ {passed=1} END {exit !passed}'
+python3 scripts/dev/test_rustsec_audit.py
+python3 scripts/dev/test_dependency_scan.py
 python3 scripts/dev/test_web_deploy.py
 (
   cd web
@@ -93,7 +95,7 @@ if [ "$(uname -s)" = Darwin ]; then
   cmake --build target/desktop-build --target desktop-file-io desktop-paste-admission desktop-actions -j2
   ctest --test-dir target/desktop-build --output-on-failure --no-tests=error -R '^desktop-file-io$'
   ctest --test-dir target/desktop-build --output-on-failure --no-tests=error -R '^desktop-paste-admission$'
-  QT_QPA_PLATFORM=offscreen target/desktop-build/desktop-actions secondaryClicksPreserveCurrentModeAndInput passphraseEditsReuseAcceptedShares
+  QT_QPA_PLATFORM=offscreen target/desktop-build/desktop-actions secondaryClicksPreserveCurrentModeAndInput passphraseEditsReuseAcceptedShares recoveryEditsRespectRetainedLimit recoveryFilesRespectRetainedLimit
 else
   echo "Skipping focused Qt tests: macOS only."
 fi

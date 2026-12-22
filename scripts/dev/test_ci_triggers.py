@@ -113,11 +113,24 @@ class CiTriggerPolicyTests(unittest.TestCase):
         self.assertIn("scripts/dev/install_actionlint.sh \"$RUNNER_TEMP/actionlint-bin\"", text)
         self.assertNotIn("tool: actionlint@1.7.12", text)
         self.assertIn("python3 scripts/dev/test_rust_coverage.py", text)
-        self.assertIn("python3 scripts/dev/test_rustsec_audit.py", text)
         self.assertIn(
             "actionlint -config-file .github/actionlint.yaml .github/workflows/*.yml",
             text,
         )
+
+    def test_policy_jobs_and_safety_run_dependency_fixtures(self) -> None:
+        checks = {"verify:safety": self.safety_task()}
+        for workflow, next_job in (
+            ("rust-ci.yml", "terminal_behavior_hosts"),
+            ("merge-gate.yml", "verification_gate"),
+        ):
+            policy = self.workflow_text(workflow).split("  workflow_policy:\n", 1)[1]
+            checks[workflow] = policy.split(f"\n  {next_job}:\n", 1)[0]
+        for name, commands in checks.items():
+            with self.subTest(check=name):
+                lines = [line.strip() for line in commands.splitlines()]
+                self.assertIn("python3 scripts/dev/test_rustsec_audit.py", lines)
+                self.assertIn("python3 scripts/dev/test_dependency_scan.py", lines)
 
     def test_merge_gate_reports_for_every_pr_and_waits_for_applicable_checks(self) -> None:
         text = self.workflow_text("merge-gate.yml")
@@ -183,7 +196,8 @@ class CiTriggerPolicyTests(unittest.TestCase):
                 )
         self.assertIn(
             "QT_QPA_PLATFORM=offscreen target/desktop-build/desktop-actions "
-            "secondaryClicksPreserveCurrentModeAndInput passphraseEditsReuseAcceptedShares\n",
+            "secondaryClicksPreserveCurrentModeAndInput passphraseEditsReuseAcceptedShares "
+            "recoveryEditsRespectRetainedLimit recoveryFilesRespectRetainedLimit\n",
             safety,
         )
 

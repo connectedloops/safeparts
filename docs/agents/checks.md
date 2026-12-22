@@ -14,7 +14,7 @@ The Rust workspace includes the desktop CXX bridge. The `v*` release workflow pu
 - Environment doctor: `mise run doctor`
 - DX structure checks: `mise run dx:verify`
 - Rust gate: `mise run verify:rust`
-- Developer safety checks: `mise run verify:safety` runs CLI, core mnemonic input, isolated bridge and deployment tests, rebuilds WASM and runs focused Split and passphrase specs in Playwright. On macOS it also runs the [focused Qt checks](#qt-mac-app). This is separate from `verify`. Follow the [local browser policy](../../AGENTS.md#checks-mirrors-ci) before running it as an agent.
+- Developer safety checks: `mise run verify:safety` runs CLI, core mnemonic input, isolated bridge, RustSec classifier, dependency scan fixture and deployment tests, rebuilds WASM and runs focused Split and passphrase specs in Playwright. On macOS it also runs the [focused Qt checks](#qt-mac-app). This is separate from `verify`. Follow the [local browser policy](../../AGENTS.md#checks-mirrors-ci) before running it as an agent.
 - Local aggregate gate: `mise run verify`; see [exact scope and additional checks](../dev/verification.md#one-command-checks)
 - Production-only Rust coverage: `mise run coverage`
 - Reviewed RustSec policy: `mise run audit`
@@ -22,7 +22,7 @@ The Rust workspace includes the desktop CXX bridge. The `v*` release workflow pu
 
 ## Workflow policy
 
-- Policy, coverage-filter, and RustSec-classifier tests plus repository checks: `mise run workflow:policy`
+- Policy, coverage-filter, RustSec classifier and dependency scan fixture tests plus repository checks: `mise run workflow:policy`. Both `workflow_policy` jobs (Rust CI and merge gate) run the dependency fixtures without live scans.
 - Focused actionlint check for every active workflow: `mise run workflow:lint`
 - Combined gate: `mise run workflow:check`
 
@@ -87,7 +87,7 @@ The release-workflow policy gate rejects mutable action references, moving build
 ## Qt Mac app
 
 - Changes under `apps/desktop/` and `crates/safeparts_desktop_bridge/` trigger Rust CI. Linux runs `crates/safeparts_desktop_bridge/scripts/policy_guard.sh` in addition to workspace checks. Both host jobs test CLI/TUI behavior. Only `macos-native` installs Qt 6.9.1 and runs `desktop-file-io` and `desktop-paste-admission` (offscreen).
-- On macOS, `verify:safety` runs both targets and `QT_QPA_PLATFORM=offscreen target/desktop-build/desktop-actions secondaryClicksPreserveCurrentModeAndInput passphraseEditsReuseAcceptedShares`. Run these two actions directly: the full CTest `desktop-actions` suite uses Cocoa and the system clipboard.
+- On macOS, `verify:safety` runs both targets and `QT_QPA_PLATFORM=offscreen target/desktop-build/desktop-actions secondaryClicksPreserveCurrentModeAndInput passphraseEditsReuseAcceptedShares recoveryEditsRespectRetainedLimit recoveryFilesRespectRetainedLimit`. Run these four actions directly: the full CTest `desktop-actions` suite uses Cocoa and the system clipboard.
 - Run `mise run desktop:test` on the [development Mac](../dev/verification.md#mac-desktop-beta) for the guard, generated CXX contract and Qt actions. Neither `mise run verify` nor CI builds the app. [Local package checks](../dev/desktop-text-round-trip.md#local-apple-silicon-bundle-material) do not publish a release.
 
 ## Dormant application reference
