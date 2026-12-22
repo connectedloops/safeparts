@@ -533,6 +533,32 @@ private slots:
         required<QAction>(&window, "startOverAction")->trigger();
         QCOMPARE(recovery->text(), QStringLiteral("Auto"));
     }
+    void secondaryClicksPreserveCurrentModeAndInput() {
+        DesktopWindow window;
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto *tabs = required<QTabBar>(&window, "modeSelector");
+        auto *secret = required<ExactTextEdit>(&window, "secretInput");
+        QTest::keyClicks(secret, "synthetic");
+        const auto combine = tabs->tabRect(1).center();
+        for (auto button : {Qt::RightButton, Qt::MiddleButton}) {
+            QTest::mousePress(tabs, button, Qt::NoModifier, combine);
+            QCOMPARE(tabs->currentIndex(), 0);
+            QTest::mouseRelease(tabs, button, Qt::NoModifier, combine);
+            QCOMPARE(tabs->currentIndex(), 0);
+            QVERIFY(secret->exactUtf8() == "synthetic");
+        }
+#ifdef Q_OS_MACOS
+        QTest::mouseClick(tabs, Qt::LeftButton, Qt::MetaModifier, combine);
+        QCOMPARE(tabs->currentIndex(), 0);
+        QVERIFY(secret->exactUtf8() == "synthetic");
+#endif
+        QTest::mouseClick(tabs, Qt::LeftButton, Qt::NoModifier, combine);
+        QCOMPARE(tabs->currentIndex(), 1);
+        QVERIFY(secret->exactUtf8().isEmpty());
+        QTest::keyClick(tabs, Qt::Key_Left);
+        QCOMPARE(tabs->currentIndex(), 0);
+    }
     void fileCommandsUseOnlyTheCurrentOperation() {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
