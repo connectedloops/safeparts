@@ -12,6 +12,7 @@ Owns the `safeparts` command-line interface.
 ## Local Contracts
 
 - The CLI is non-interactive by default and script-friendly.
+- `split` and `combine` must report stdout write or flush failures with a nonzero exit. Keep file output on the atomic `private_file::write` path.
 - Keep secret-sharing behavior in `safeparts_core`.
 - Do not echo share text, passphrases, or recovered secrets in errors or logs.
 - Preserve established flags unless a task explicitly changes the CLI contract.
