@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tomllib
@@ -118,17 +119,98 @@ def evaluate(
     return errors, allowed
 
 
+def validate_finding(item: dict[str, Any], category: str | None) -> None:
+    package = item["package"]
+    if not re.fullmatch(r"[\w-]+", package["name"]) or not re.fullmatch(
+        r"[0-9]+\.[0-9]+\.[0-9]+(?:[-+][\w.+-]+)?", package["version"]
+    ):
+        raise ValueError
+    if category is not None and item["kind"] != category:
+        raise ValueError
+    advisory = item.get("advisory")
+    if category is not None and advisory is None:
+        return  # Policy reports warnings without advisory IDs, including yanks.
+    if (
+        not re.fullmatch(r"RUSTSEC-[0-9]{4}-[0-9]{4}", advisory["id"])
+        or advisory.get("informational", category) != category
+        or advisory.get("package", package["name"]) != package["name"]
+    ):
+        raise ValueError
+
+
+def validate_report(report: dict[str, Any], status: int) -> None:
+    for count in (
+        report["database"]["advisory-count"], report["lockfile"]["dependency-count"]
+    ):
+        if not isinstance(count, int) or isinstance(count, bool) or count <= 0:
+            raise ValueError
+
+    settings = report["settings"]
+    informational = settings["informational_warnings"]
+    if (
+        settings["target_arch"] != []
+        or settings["target_os"] != []
+        or settings["ignore"] != []
+        or settings["severity"] is not None
+        or not isinstance(informational, list)
+        or sorted(informational) != ["notice", "unmaintained", "unsound"]
+    ):
+        raise ValueError
+
+    # cargo-audit 0.22.2 exits 1 for vulnerabilities, not informational warnings.
+    vulnerabilities = report["vulnerabilities"]
+    items = vulnerabilities["list"]
+    count = vulnerabilities["count"]
+    if (
+        not isinstance(items, list)
+        or not isinstance(count, int)
+        or isinstance(count, bool)
+        or count != len(items)
+        or vulnerabilities["found"] is not bool(items)
+        or bool(status) != bool(items)
+    ):
+        raise ValueError
+    for item in items:
+        validate_finding(item, None)
+
+    warnings = report["warnings"]
+    if not isinstance(warnings, dict):
+        raise ValueError
+    for category, entries in warnings.items():
+        if not isinstance(entries, list) or category not in [*informational, "yanked"]:
+            raise ValueError
+        for item in entries:
+            validate_finding(item, category)
+
+
+def unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError  # A later field could hide earlier findings.
+    return fields
+
+
+def reject_nonfinite_number(_: str) -> None:
+    raise ValueError
+
+
 def audit_report(repo: Path) -> dict[str, Any]:
     command = ["cargo", "audit", "--json"]
     print("+", " ".join(command), flush=True)
-    result = subprocess.run(command, cwd=repo, text=True, capture_output=True)
-    if result.stderr:
-        print(result.stderr, file=sys.stderr, end="")
+    result = subprocess.run(command, cwd=repo, capture_output=True)
+    if result.returncode not in (0, 1):
+        raise RuntimeError(f"cargo audit failed (exit {result.returncode})")
     try:
-        return json.loads(result.stdout)
-    except json.JSONDecodeError as error:
+        report = json.loads(
+            result.stdout.decode("utf-8"),
+            object_pairs_hook=unique_fields,
+            parse_constant=reject_nonfinite_number,
+        )
+        validate_report(report, result.returncode)
+        return report
+    except (ValueError, KeyError, TypeError, RecursionError) as error:
         raise RuntimeError(
-            f"cargo audit did not return JSON (exit {result.returncode})"
+            f"cargo audit returned an invalid or incomplete JSON report (exit {result.returncode})"
         ) from error
 
 
