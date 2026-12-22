@@ -52,6 +52,7 @@ signals:
                        quint8 shareCount, int encoding, SecureByteBuffer passphrase);
     void requestEncodeShare(quint64 generation, quint16 index, int purpose);
     void requestReplaceRecovery(quint64 generation, QList<SecureByteBuffer> inputs, int encoding);
+    void requestRefreshProtectedInspection(quint64 generation);
     void requestRecover(quint64 generation, SecureByteBuffer passphrase);
     void requestRecoveredBytes(quint64 generation, int purpose);
     void clipboardWriteObserved(qint64 elapsedMilliseconds);
@@ -108,7 +109,8 @@ private:
     void removeRecoveryField(ExactTextEdit *editor);
     void renumberRecoveryFields();
     void clearRecoveryFields();
-    void recoveryInputChanged(ExactTextEdit::Change change = ExactTextEdit::Change::Replacement);
+    void recoverySharesChanged(ExactTextEdit::Change change = ExactTextEdit::Change::Replacement);
+    void recoveryInputChanged(ExactTextEdit::Change change);
     void synchronizeRecoveryFields();
     void setBusy(bool busy);
     void clearPendingExport();

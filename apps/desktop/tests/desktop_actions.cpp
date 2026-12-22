@@ -1093,6 +1093,91 @@ private slots:
     void masked_passphrase_admission_and_disclosure_are_bounded();
     void protected_create_and_recovery_require_exact_confirmed_passphrase();
     void passphrase_edits_invalidate_outputs_and_lifecycle_clears_controls();
+    void passphraseEditsReuseAcceptedShares() {
+        DesktopWindow window;
+        window.show();
+        chooseRecover(window);
+        QTRY_VERIFY(required<QPushButton>(&window, "addRecoveryShareButton")->isEnabled());
+        const QStringList shares = fixtureText(QStringLiteral(
+            "crates/safeparts_core/tests/fixtures/protected_surface_interoperability/desktop/base64url.txt"))
+                                       .split(u'\n', Qt::SkipEmptyParts);
+        QVERIFY(shares.size() >= 2);
+        auto *second = required<ExactTextEdit>(&window, "recoveryShare2");
+        auto *passphrase = required<ExactTextEdit>(&window, "recoveryPassphrase");
+        auto *combine = required<QPushButton>(&window, "recoverButton");
+        auto *status = required<QLabel>(&window, "recoveryStatus");
+        auto *display = required<QPlainTextEdit>(&window, "recoveredText");
+        auto *copy = required<QPushButton>(&window, "copyRecoveredButton");
+        auto *save = required<QPushButton>(&window, "saveRecoveredButton");
+        const QByteArray correct = "issue-142 synthetic interoperability passphrase";
+        int inspections = 0;
+        connect(&window, &DesktopWindow::requestReplaceRecovery, &window, [&] { ++inspections; });
+        QSignalSpy refreshes(&window, &DesktopWindow::requestRefreshProtectedInspection);
+        QVERIFY(required<ExactTextEdit>(&window, "recoveryShare1")->setExactUtf8(shares.at(0).toUtf8()));
+        QVERIFY(second->setExactUtf8(shares.at(1).toUtf8()));
+        QTRY_VERIFY(passphrase->isVisible());
+        QVERIFY(!combine->isEnabled());
+        QCOMPARE(inspections, 1);
+
+        QVERIFY(passphrase->setExactUtf8("wrong"));
+        QVERIFY(!combine->isEnabled());
+        QTRY_VERIFY(combine->isEnabled());
+        QCOMPARE(refreshes.size(), 1);
+        QCOMPARE(inspections, 1);
+        combine->click();
+        QTRY_VERIFY(status->text().contains(QStringLiteral("may be incorrect")));
+        QVERIFY(!display->isVisible());
+        passphrase->clearExact();
+        QVERIFY(!combine->isEnabled());
+        QVERIFY(passphrase->setExactUtf8(correct));
+        QTRY_VERIFY(combine->isEnabled());
+        QCOMPARE(refreshes.size(), 2);
+        QCOMPARE(inspections, 1);
+        combine->click();
+        QTRY_VERIFY(display->isVisible());
+        QCOMPARE(display->toPlainText(), QStringLiteral("synthetic protected desktop interoperability"));
+        QCOMPARE(inspections, 1);
+
+        QVERIFY(copy->isVisible() && save->isVisible());
+        passphrase->clearExact();
+        QVERIFY(!display->isVisible() && display->document()->isEmpty());
+        QVERIFY(!copy->isVisible() && !save->isVisible() && !combine->isEnabled());
+        QVERIFY(!required<QAction>(&window, "saveAction")->isEnabled());
+        QTRY_VERIFY(status->text().startsWith(QStringLiteral("Enter the passphrase")));
+        QCOMPARE(inspections, 1);
+
+        // Invalidate a successful recovery before the event loop can deliver its result.
+        QVERIFY(passphrase->setExactUtf8(correct));
+        QVERIFY(!combine->isEnabled());
+        QTRY_VERIFY(combine->isEnabled());
+        combine->click();
+        QSignalSpy changes(display, &QPlainTextEdit::textChanged);
+        passphrase->clearExact();
+        QTRY_VERIFY(status->text().startsWith(QStringLiteral("Enter the passphrase")));
+        QVERIFY(changes.isEmpty());
+        QVERIFY(!copy->isVisible() && !save->isVisible() && !combine->isEnabled());
+        QCOMPARE(refreshes.size(), 5);
+        QCOMPARE(inspections, 1);
+
+        selectEncoding(window, "recoveryEncoding", 1);
+        QVERIFY(passphrase->setExactUtf8("retry"));
+        QVERIFY(!combine->isEnabled());
+        QTRY_VERIFY(combine->isEnabled());
+        QCOMPARE(inspections, 2);
+        QVERIFY(second->setExactUtf8(shares.at(0).toUtf8()));
+        QVERIFY(passphrase->setExactUtf8("changed"));
+        QVERIFY(!combine->isEnabled());
+        QTRY_VERIFY(status->text().contains(QStringLiteral("duplicate")));
+        QCOMPARE(inspections, 3);
+        QVERIFY(second->setExactUtf8("!"));
+        QTRY_VERIFY(status->text().contains(QStringLiteral("could not be decoded")));
+        QVERIFY(passphrase->setExactUtf8(correct));
+        QTRY_VERIFY(status->text().contains(QStringLiteral("could not be decoded")));
+        QCOMPARE(inspections, 5);
+        QCOMPARE(refreshes.size(), 5);
+        QVERIFY(!combine->isEnabled());
+    }
+
     void protectedCombineResetDoesNotRestartInspection_data() {
         QTest::addColumn<QString>("action");
         QTest::newRow("split") << QStringLiteral("splitModeAction");

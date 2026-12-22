@@ -446,6 +446,8 @@ DesktopWindow::DesktopWindow(std::shared_ptr<DesktopAllocationPolicy> allocation
     connect(this, &DesktopWindow::requestEncodeShare, worker_, &RustWorker::encodeShare, Qt::QueuedConnection);
     connect(this, &DesktopWindow::requestReplaceRecovery, worker_, &RustWorker::replaceRecovery,
             Qt::QueuedConnection);
+    connect(this, &DesktopWindow::requestRefreshProtectedInspection, worker_,
+            &RustWorker::refreshProtectedInspection, Qt::QueuedConnection);
     connect(this, &DesktopWindow::requestRecover, worker_, &RustWorker::recover, Qt::QueuedConnection);
     connect(this, &DesktopWindow::requestRecoveredBytes, worker_, &RustWorker::recoveredBytes, Qt::QueuedConnection);
     connect(worker_, &RustWorker::recoveryExecutionStarted, this,
@@ -819,7 +821,7 @@ QWidget *DesktopWindow::buildRecoverPage() {
     fieldActions->addWidget(addRecoveryButton_);
     fieldActions->addStretch();
     auto *formatLabel = label(QStringLiteral("Share format"));
-    recoveryEncoding_ = new EncodingButton(formatLabel, true, [this] { recoveryInputChanged(); });
+    recoveryEncoding_ = new EncodingButton(formatLabel, true, [this] { recoverySharesChanged(); });
     recoveryEncoding_->setObjectName(QStringLiteral("recoveryEncoding"));
     recoveryDetectedFormat_ = label({}, true);
     recoveryDetectedFormat_->setObjectName(QStringLiteral("detectedRecoveryEncoding"));
@@ -1128,7 +1130,7 @@ void DesktopWindow::addRecoveryField() {
     recoveryFields_.append(editor);
     recoveryFieldsLayout_->addWidget(field);
 
-    connect(editor, &ExactTextEdit::exactTextChanged, this, &DesktopWindow::recoveryInputChanged);
+    connect(editor, &ExactTextEdit::exactTextChanged, this, &DesktopWindow::recoverySharesChanged);
     connect(editor, &ExactTextEdit::inputRejected, this, [this](int reason) {
         recoveryStatus_->setText(reason == static_cast<int>(ClipboardRead::Status::TooLarge)
                                      ? QStringLiteral("A Recovery share batch cannot exceed the 16 MiB UTF-8 limit.")
@@ -1139,7 +1141,7 @@ void DesktopWindow::addRecoveryField() {
         return;
     renumberRecoveryFields();
     if (recoveryFields_.size() > 2)
-        recoveryInputChanged();
+        recoverySharesChanged();
 }
 
 void DesktopWindow::removeRecoveryField(ExactTextEdit *editor) {
@@ -1149,7 +1151,7 @@ void DesktopWindow::removeRecoveryField(ExactTextEdit *editor) {
     recoveryFields_.removeOne(editor);
     delete container;
     renumberRecoveryFields();
-    recoveryInputChanged();
+    recoverySharesChanged();
 }
 
 void DesktopWindow::renumberRecoveryFields() {
@@ -1192,6 +1194,11 @@ void DesktopWindow::clearRecoveryFields() {
     renumberRecoveryFields();
 }
 
+void DesktopWindow::recoverySharesChanged(ExactTextEdit::Change change) {
+    recoveryProtected_ = false;
+    recoveryInputChanged(change);
+}
+
 void DesktopWindow::recoveryInputChanged(ExactTextEdit::Change change) {
     if (clearingRecoveryFields_)
         return;
@@ -1214,6 +1221,12 @@ void DesktopWindow::synchronizeRecoveryFields() {
     // Leave newer edits in the editors until the worker releases the previous batch.
     if (inFlightInspectionGeneration_ != 0)
         return;
+    if (recoveryProtected_) {
+        inFlightInspectionGeneration_ = generation_;
+        setBusy(true);
+        emit requestRefreshProtectedInspection(generation_);
+        return;
+    }
     qsizetype aggregateBytes = 0;
     int nonempty = 0;
     for (const ExactTextEdit *editor : std::as_const(recoveryFields_)) {
@@ -1314,8 +1327,8 @@ void DesktopWindow::operationFinished(quint64 generation, int status, quint8 thr
         const bool validInspection = status == statusCode(Status::Ok)
                                      || status == statusCode(Status::NotEnoughShares)
                                      || status == statusCode(Status::PassphraseRequired);
+        recoveryProtected_ = status == statusCode(Status::PassphraseRequired) && protectedInput;
         if (validInspection) {
-            recoveryProtected_ = protectedInput;
             recoveryPassphrasePanel_->setVisible(protectedInput);
             if (!protectedInput && recoveryPassphrase_->exactUtf8Size() != 0) {
                 const QSignalBlocker blocker(recoveryPassphrase_);
@@ -1332,9 +1345,8 @@ void DesktopWindow::operationFinished(quint64 generation, int status, quint8 thr
             clearingRecoveryFields_ = false;
             renumberRecoveryFields();
         }
-        const bool protectedReady = validInspection && recoveryProtected_
-                                    && recoveryPassphrase_->exactUtf8Size() != 0
-                                    && suppliedCount >= threshold;
+        const bool protectedReady = recoveryProtected_ && suppliedCount >= threshold
+                                    && recoveryPassphrase_->exactUtf8Size() != 0;
         setRecoveryStatus(status, threshold, suppliedCount, ready || protectedReady);
     }
     pending_ = Pending::None;
