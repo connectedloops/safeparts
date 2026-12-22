@@ -13,6 +13,7 @@ Owns the `safeparts` command-line interface.
 
 - The CLI is non-interactive by default and script-friendly.
 - `split` and `combine` must report stdout write or flush failures with a nonzero exit. Keep file output on the atomic `private_file::write` path.
+- `split` rejects an explicit empty passphrase before writing shares. Omission means no encryption. `combine` accepts explicit empty passphrases for legacy recovery. Strip only trailing CR/LF bytes from passphrase files; preserve all other whitespace.
 - Keep secret-sharing behavior in `safeparts_core`.
 - Do not echo share text, passphrases, or recovered secrets in errors or logs.
 - Preserve established flags unless a task explicitly changes the CLI contract.

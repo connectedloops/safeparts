@@ -118,9 +118,12 @@ fn main() -> Result<()> {
             r#in,
             out,
         } => {
-            let input = Zeroizing::new(read_input(r#in)?);
             let passphrase = read_passphrase(passphrase, passphrase_file)?;
             let passphrase_bytes = passphrase.as_ref().map(|p| p.as_slice());
+            if passphrase_bytes == Some(&[]) {
+                bail!("split passphrase must not be empty");
+            }
+            let input = Zeroizing::new(read_input(r#in)?);
 
             let packets = safeparts_core::split_secret(input.as_slice(), k, n, passphrase_bytes)
                 .map_err(|error| anyhow!(error.user_message()))
