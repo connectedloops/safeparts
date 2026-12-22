@@ -39,7 +39,8 @@ public:
 
     explicit DesktopWindow(QWidget *parent = nullptr);
     explicit DesktopWindow(std::shared_ptr<DesktopAllocationPolicy> allocationPolicy,
-                           QWidget *parent = nullptr);
+                           QWidget *parent = nullptr,
+                           qsizetype retainedRecoveryLimit = kMaximumRetainedRecoveryBytes);
     ~DesktopWindow() override;
     void setFileServicesForTests(std::shared_ptr<FileIo> fileIo, OpenFileDialog openFile,
                                  OpenFilesDialog openFiles, SaveFileDialog saveFile);
@@ -160,6 +161,8 @@ private:
     int revealedGeneratedShareIndex_ = -1;
     SegmentedShareView *revealedGeneratedShare_ = nullptr;
 
+    static constexpr qsizetype kMaximumRetainedRecoveryBytes = 160 * 1'048'576;
+    const qsizetype retainedRecoveryLimit_;
     QVBoxLayout *recoveryFieldsLayout_ = nullptr;
     QList<ExactTextEdit *> recoveryFields_;
     QTimer *recoverySyncTimer_ = nullptr;

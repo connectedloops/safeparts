@@ -46,6 +46,7 @@
 #include <QTimer>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <limits>
 #include <utility>
 
@@ -53,7 +54,6 @@ namespace {
 constexpr qsizetype kMaximumPassphraseBytes = 1'048'576;
 constexpr qsizetype kMaximumWrappedShareBytes = 8 * 1024;
 constexpr qsizetype kMaximumRecoveryFieldBytes = 16 * 1'048'576;
-constexpr qsizetype kMaximumRetainedRecoveryBytes = 160 * 1'048'576;
 constexpr qsizetype kMaximumGeneratedPresentationBytes = 160 * 1'048'576;
 constexpr qsizetype kGeneratedPresentationExpansion = 4;
 constexpr qsizetype kGeneratedWorstCasePerPacketByte = 16;
@@ -426,8 +426,10 @@ DesktopWindow::DesktopWindow(QWidget *parent)
     : DesktopWindow(defaultDesktopAllocationPolicy(), parent) {}
 
 DesktopWindow::DesktopWindow(std::shared_ptr<DesktopAllocationPolicy> allocationPolicy,
-                             QWidget *parent)
-    : QMainWindow(parent), allocationPolicy_(std::move(allocationPolicy)),
+                             QWidget *parent, qsizetype retainedRecoveryLimit)
+    : QMainWindow(parent),
+      retainedRecoveryLimit_(std::clamp(retainedRecoveryLimit, qsizetype(0), kMaximumRetainedRecoveryBytes)),
+      allocationPolicy_(std::move(allocationPolicy)),
       fileIo_(std::make_shared<FileIo>()) {
     if (allocationPolicy_ == nullptr)
         allocationPolicy_ = defaultDesktopAllocationPolicy();
@@ -1034,7 +1036,7 @@ void DesktopWindow::loadShareFiles() {
             recoveryStatus_->setText(QStringLiteral("Recovery share files must be valid UTF-8."));
             return;
         }
-        if (retainedBytes > kMaximumRetainedRecoveryBytes - result.bytes.size()) {
+        if (retainedBytes > retainedRecoveryLimit_ - result.bytes.size()) {
             recoveryStatus_->setText(QStringLiteral("Retained Recovery share input exceeds 160 MiB."));
             return;
         }
@@ -1123,6 +1125,17 @@ void DesktopWindow::addRecoveryField() {
     fieldLayout->addLayout(header);
 
     auto *editor = new ExactTextEdit(nullptr, kMaximumRecoveryFieldBytes);
+    editor->setSizeAdmission([this, editor](qsizetype resultingBytes) {
+        qsizetype remaining = retainedRecoveryLimit_;
+        for (const auto *other : std::as_const(recoveryFields_)) {
+            if (other != editor)
+                remaining -= other->exactUtf8Size();
+        }
+        if (resultingBytes <= remaining)
+            return true;
+        recoveryStatus_->setText(statusText(statusCode(Status::RetainedInputTooLarge)));
+        return false;
+    });
     editor->setPlaceholderText(QStringLiteral("Paste a share here…"));
     configureEditor(editor, 80);
     editor->setSoftWrapLimit(kMaximumWrappedShareBytes);
@@ -1233,7 +1246,7 @@ void DesktopWindow::synchronizeRecoveryFields() {
         const qsizetype fieldBytes = editor->exactUtf8Size();
         if (fieldBytes == 0)
             continue;
-        if (aggregateBytes > kMaximumRetainedRecoveryBytes - fieldBytes) {
+        if (aggregateBytes > retainedRecoveryLimit_ - fieldBytes) {
             pending_ = Pending::InspectReset;
             setBusy(true);
             recoveryStatus_->setText(QStringLiteral("Retained Recovery share input would exceed 160 MiB."));
