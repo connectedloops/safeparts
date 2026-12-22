@@ -128,11 +128,10 @@ pub fn decode_packet(s: &str, encoding: Encoding) -> CoreResult<SharePacket> {
 
 /// Parse one or more share packets from pasted text.
 ///
-/// Compact encodings may be separated by any whitespace. Mnemonic shares are
-/// normally separated by lines or blank lines. The returned value includes the
-/// packets and the concrete encoding that was used.
+/// Uses the same strict framing as [`parse_share_packets_wrapped_mnemonics`].
+/// The returned value includes the packets and the concrete encoding used.
 pub fn parse_share_packets(input: &str, encoding: Encoding) -> CoreResult<ParsedSharePackets> {
-    parse_share_packets_with_mnemonic_lines(input, encoding, MnemonicLineMode::Shares)
+    parse_share_packets_wrapped_mnemonics(input, encoding)
 }
 
 /// Parse share text that may contain wrapped mnemonic Recovery shares.
@@ -163,7 +162,24 @@ pub fn parse_share_packets_wrapped_mnemonics_with_versions(
     input: &str,
     encoding: Encoding,
 ) -> CoreResult<ParsedDecodedSharePackets> {
-    parse_decoded_share_packets_with_mnemonic_lines(input, encoding, MnemonicLineMode::WrappedShare)
+    let lines = nonempty_lines(input);
+    if lines.is_empty() {
+        return Err(CoreError::EmptyShareInput);
+    }
+    let automatic = encoding.is_auto();
+    let encoding = if automatic {
+        detect_encoding_from_lines(&lines, input)?.ok_or(CoreError::CouldNotDetectEncoding)?
+    } else {
+        encoding
+    };
+    let packets = match decode_share_packets_known(input, encoding) {
+        Ok(packets) => packets,
+        Err(_) if automatic && has_mixed_share_encodings(input) => {
+            return Err(CoreError::MixedEncoding);
+        }
+        Err(error) => return Err(error),
+    };
+    Ok(ParsedDecodedSharePackets { packets, encoding })
 }
 
 /// Parse one or more wrapped Words shares while retaining each packet version.
@@ -172,52 +188,7 @@ pub fn parse_share_packets_wrapped_mnemonics_with_versions(
 /// than the core compatibility policy. Framing remains core-owned and consumes
 /// every nonempty line or paragraph.
 pub fn parse_mnemo_words_packets_with_versions(input: &str) -> CoreResult<Vec<DecodedSharePacket>> {
-    let lines = nonempty_lines(input);
-    if lines.is_empty() {
-        return Err(CoreError::EmptyShareInput);
-    }
-
-    let line_packets = lines
-        .iter()
-        .map(|line| mnemo_words::decode_packet_with_version(line))
-        .collect::<CoreResult<Vec<_>>>();
-    if let Ok(packets) = line_packets {
-        return Ok(packets);
-    }
-
-    split_mnemonic_input(input, MnemonicLineMode::WrappedShare)
-        .iter()
-        .map(|block| mnemo_words::decode_packet_with_version(block))
-        .collect()
-}
-
-fn parse_share_packets_with_mnemonic_lines(
-    input: &str,
-    encoding: Encoding,
-    mnemonic_line_mode: MnemonicLineMode,
-) -> CoreResult<ParsedSharePackets> {
-    let nonempty_lines = nonempty_lines(input);
-
-    if nonempty_lines.is_empty() {
-        return Err(CoreError::EmptyShareInput);
-    }
-
-    let automatic = encoding.is_auto();
-    let encoding = if automatic {
-        detect_encoding_from_lines(&nonempty_lines, input)?
-            .ok_or(CoreError::CouldNotDetectEncoding)?
-    } else {
-        encoding
-    };
-
-    let packets = match decode_share_packets_known(input, encoding, mnemonic_line_mode) {
-        Ok(packets) => packets,
-        Err(_) if automatic && has_mixed_share_encodings(input) => {
-            return Err(CoreError::MixedEncoding);
-        }
-        Err(error) => return Err(error),
-    };
-    Ok(ParsedSharePackets { packets, encoding })
+    Ok(parse_share_packets_wrapped_mnemonics_with_versions(input, Encoding::MnemoWords)?.packets)
 }
 
 /// Try to detect the share encoding without decoding the caller's intent.
@@ -246,29 +217,35 @@ fn detect_encoding_from_lines(
     nonempty_lines: &[&str],
     full_input: &str,
 ) -> CoreResult<Option<Encoding>> {
-    match decode_share_packets_known(full_input, Encoding::Base64url, MnemonicLineMode::Shares) {
+    match decode_share_packets_known(full_input, Encoding::Base64url) {
         Ok(_) => return Ok(Some(Encoding::Base64url)),
         Err(error) if is_known_unsupported_packet(&error) => return Err(error),
         Err(_) => {}
     }
 
-    match decode_share_packets_known(full_input, Encoding::Base58check, MnemonicLineMode::Shares) {
+    match decode_share_packets_known(full_input, Encoding::Base58check) {
         Ok(_) => return Ok(Some(Encoding::Base58check)),
         Err(error) if is_known_unsupported_packet(&error) => return Err(error),
         Err(_) => {}
     }
 
-    let looks_mnemonic = nonempty_lines
+    if full_input.contains('/') {
+        return Ok(Some(Encoding::MnemoBip39));
+    }
+    if nonempty_lines
         .iter()
-        .any(|line| line.contains('/') || line.split_whitespace().count() > 1);
+        .any(|line| line.split_whitespace().nth(1).is_some())
+    {
+        return Ok(Some(Encoding::MnemoWords));
+    }
 
-    if looks_mnemonic {
-        let looks_bip39 = nonempty_lines.iter().any(|line| line.contains('/'));
-        return Ok(Some(if looks_bip39 {
-            Encoding::MnemoBip39
-        } else {
-            Encoding::MnemoWords
-        }));
+    // One word per line has no marker distinguishing it from invalid compact input.
+    if nonempty_lines.len() > 1 {
+        match decode_share_packets_known(full_input, Encoding::MnemoWords) {
+            Ok(_) => return Ok(Some(Encoding::MnemoWords)),
+            Err(error) if is_known_unsupported_packet(&error) => return Err(error),
+            Err(_) => {}
+        }
     }
 
     Ok(None)
@@ -286,45 +263,8 @@ fn is_known_unsupported_packet(error: &CoreError) -> bool {
 fn decode_share_packets_known(
     input: &str,
     encoding: Encoding,
-    mnemonic_line_mode: MnemonicLineMode,
-) -> CoreResult<Vec<SharePacket>> {
-    decode_decoded_share_packets_known(input, encoding, mnemonic_line_mode)
-        .map(|packets| packets.into_iter().map(|item| item.packet).collect())
-}
-
-fn parse_decoded_share_packets_with_mnemonic_lines(
-    input: &str,
-    encoding: Encoding,
-    mnemonic_line_mode: MnemonicLineMode,
-) -> CoreResult<ParsedDecodedSharePackets> {
-    let lines = nonempty_lines(input);
-    if lines.is_empty() {
-        return Err(CoreError::EmptyShareInput);
-    }
-    let automatic = encoding.is_auto();
-    let encoding = if automatic {
-        detect_encoding_from_lines(&lines, input)?.ok_or(CoreError::CouldNotDetectEncoding)?
-    } else {
-        encoding
-    };
-    let packets = match decode_decoded_share_packets_known(input, encoding, mnemonic_line_mode) {
-        Ok(packets) => packets,
-        Err(_) if automatic && has_mixed_share_encodings(input) => {
-            return Err(CoreError::MixedEncoding);
-        }
-        Err(error) => return Err(error),
-    };
-    Ok(ParsedDecodedSharePackets { packets, encoding })
-}
-
-fn decode_decoded_share_packets_known(
-    input: &str,
-    encoding: Encoding,
-    mnemonic_line_mode: MnemonicLineMode,
 ) -> CoreResult<Vec<DecodedSharePacket>> {
-    if matches!(mnemonic_line_mode, MnemonicLineMode::WrappedShare)
-        && matches!(encoding, Encoding::MnemoWords | Encoding::MnemoBip39)
-    {
+    if matches!(encoding, Encoding::MnemoWords | Encoding::MnemoBip39) {
         let line_packets = nonempty_lines(input)
             .iter()
             .map(|line| decode_packet_with_version(line, encoding))
@@ -332,27 +272,16 @@ fn decode_decoded_share_packets_known(
         if let Ok(packets) = line_packets {
             return Ok(packets);
         }
+        return split_mnemonic_blocks(input)
+            .iter()
+            .map(|block| decode_packet_with_version(block, encoding))
+            .collect();
     }
 
-    match encoding {
-        Encoding::Auto => Err(CoreError::CouldNotDetectEncoding),
-        Encoding::MnemoWords => split_mnemonic_input(input, mnemonic_line_mode)
-            .iter()
-            .map(|block| mnemo_words::decode_packet_with_version(block))
-            .collect(),
-        Encoding::MnemoBip39 => split_mnemonic_input(input, mnemonic_line_mode)
-            .iter()
-            .map(|block| mnemo_bip39::decode_packet_with_version(block))
-            .collect(),
-        Encoding::Base64url => input
-            .split_whitespace()
-            .map(|token| ascii::decode_packet_with_version(token, ascii::Encoding::Base64url))
-            .collect(),
-        Encoding::Base58check => input
-            .split_whitespace()
-            .map(|token| ascii::decode_packet_with_version(token, ascii::Encoding::Base58check))
-            .collect(),
-    }
+    input
+        .split_whitespace()
+        .map(|token| decode_packet_with_version(token, encoding))
+        .collect()
 }
 
 fn decode_packet_with_version(input: &str, encoding: Encoding) -> CoreResult<DecodedSharePacket> {
@@ -373,8 +302,7 @@ fn has_mixed_share_encodings(input: &str) -> bool {
         return true;
     }
 
-    let normalized = input.replace("\r\n", "\n");
-    let blocks = split_mnemonic_blocks(&normalized);
+    let blocks = split_mnemonic_blocks(input);
     let block_refs = blocks.iter().map(String::as_str).collect::<Vec<_>>();
     if units_have_mixed_encodings(&block_refs) {
         return true;
@@ -409,8 +337,7 @@ fn mixed_concrete_encodings(units: &[&str], encodings: &[Encoding]) -> bool {
     let mut mixed = false;
     for unit in units {
         let Some(encoding) = encodings.iter().copied().find(|encoding| {
-            decode_decoded_share_packets_known(unit, *encoding, MnemonicLineMode::WrappedShare)
-                .is_ok_and(|packets| packets.len() == 1)
+            decode_share_packets_known(unit, *encoding).is_ok_and(|packets| packets.len() == 1)
         }) else {
             return false;
         };
@@ -420,35 +347,9 @@ fn mixed_concrete_encodings(units: &[&str], encodings: &[Encoding]) -> bool {
     mixed
 }
 
-#[derive(Clone, Copy)]
-enum MnemonicLineMode {
-    Shares,
-    WrappedShare,
-}
-
-fn split_mnemonic_input(input: &str, line_mode: MnemonicLineMode) -> Vec<String> {
-    let normalized = input.replace("\r\n", "\n");
-
-    if normalized.contains("\n\n") {
-        return split_mnemonic_blocks(&normalized);
-    }
-
-    let lines: Vec<String> = normalized
-        .lines()
-        .map(str::trim)
-        .filter(|line| !line.is_empty())
-        .map(ToOwned::to_owned)
-        .collect();
-
-    if lines.len() > 1 && matches!(line_mode, MnemonicLineMode::Shares) {
-        return lines;
-    }
-
-    split_mnemonic_blocks(&normalized)
-}
-
 fn split_mnemonic_blocks(input: &str) -> Vec<String> {
     input
+        .replace("\r\n", "\n")
         .split("\n\n")
         .map(|block| {
             block
@@ -536,22 +437,6 @@ mod tests {
     fn empty_input_is_typed_error() {
         let err = parse_share_packets("  \n\t", Encoding::Auto).unwrap_err();
         assert!(matches!(err, CoreError::EmptyShareInput));
-    }
-
-    #[test]
-    fn split_mnemonic_input_treats_multiple_lines_as_multiple_shares() {
-        let blocks = split_mnemonic_input("alpha beta\ngamma delta\n", MnemonicLineMode::Shares);
-        assert_eq!(
-            blocks,
-            vec!["alpha beta".to_string(), "gamma delta".to_string()]
-        );
-    }
-
-    #[test]
-    fn split_mnemonic_input_can_treat_multiple_lines_as_wrapped_share() {
-        let blocks =
-            split_mnemonic_input("alpha beta\ngamma delta\n", MnemonicLineMode::WrappedShare);
-        assert_eq!(blocks, vec!["alpha beta gamma delta".to_string()]);
     }
 
     #[test]
