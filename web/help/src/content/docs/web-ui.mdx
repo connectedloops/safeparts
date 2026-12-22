@@ -28,7 +28,7 @@ For binary files, arbitrary-byte recovery, or all share encodings, use the [CLI]
 2. Enter a secret.
 3. Keep the defaults (Words, 2 minimum shares to recover, and 3 total shares to create), or change the share counts below Secret. Set the minimum to 2 or more and keep the total at or above it, since lowering the total doesn't lower the minimum.
 4. Choose <span class="token">Words</span> or <span class="token">Letters</span> inside Advanced.
-5. If your plan uses passphrase protection, enter the passphrase twice inside Advanced exactly as you intend to keep it.
+5. For passphrase protection, enter the same single-line passphrase twice in Advanced. Split rejects a paste containing a line break (CR or LF), even at the end. Re-enter the passphrase without line breaks or clear the field.
 6. Click <span class="token">Split</span>.
 7. Store each share in a separate place.
 8. Complete the [saved-backup checkpoint](../it-devops-guide/break-glass/#verify-saved-backup) using actual saved custody copies before relying on the backup or retiring the working copy. If policy does not allow verification, retain the working copy and leave setup incomplete.
@@ -42,9 +42,9 @@ Passphrases are masked by default. Use the reveal button to check either entry. 
 
 <Steps>
 1. Open the <span class="token">Combine</span> tab.
-2. Paste one share per box. The app can add boxes after reading share metadata.
+2. Paste one share per box. A Words share can span several lines, even one word per line. If you paste several wrapped shares together, leave a blank line between them. The app can add boxes after reading share metadata.
 3. Confirm the detected or selected format.
-4. Enter the passphrase if the split used one.
+4. If the shares require a passphrase, enter it exactly. For an older passphrase with line breaks, paste the whole value into the empty field. Combine confirms it kept the line breaks and makes the field read-only. Show passphrase displays line breaks as `\r` or `\n` and backslashes as `\\`. To correct the passphrase, clear the field and paste again.
 5. Click <span class="token">Combine</span>.
 6. Copy the recovered secret only into the system that needs it.
 </Steps>

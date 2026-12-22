@@ -48,6 +48,8 @@ Combine from a file and write recovered bytes to a file:
 safeparts combine --in selected-shares.txt --out recovered-secret.bin
 ```
 
+For mnemonic shares, keep one share per line or wrap the words, even one word per line. Leave a blank line between wrapped shares. Extra blank lines at the end are fine, but `combine` rejects malformed input rather than skipping it.
+
 If auto-detection cannot identify the format, pass it explicitly:
 
 ```bash
@@ -76,7 +78,9 @@ safeparts combine -P passphrase.txt -i selected-shares.txt -o recovered-secret.b
 
 <a id="passphrase-file-bytes"></a>
 
-`--passphrase-file` removes all trailing carriage-return (CR) and newline (LF) bytes. Other file bytes remain unchanged. Use the same input convention for split and recovery. If an existing passphrase intentionally ends with CR or LF, use a trusted byte-preserving recovery route, such as the Rust API with the original passphrase bytes. Do not alter saved shares to work around this difference.
+`--passphrase-file` removes all trailing carriage-return (CR) and newline (LF) bytes. All other bytes count, including spaces and tabs. `split` rejects an empty passphrase, including a file that contains only line endings. Omit both passphrase options to split without protection. `combine` still accepts an empty passphrase for older shares.
+
+Use the same input convention for split and recovery. If an existing passphrase intentionally ends with CR or LF, use a trusted byte-preserving recovery route, such as the Rust API with the original passphrase bytes. Do not alter saved shares to work around this difference.
 
 ## Safe runbook shape
 
