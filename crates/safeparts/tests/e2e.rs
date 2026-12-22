@@ -264,6 +264,64 @@ fn e2e_round_trip_encrypted_base64() {
 }
 
 #[test]
+fn split_rejects_empty_passphrase_without_writing_shares() {
+    let dir = tempfile::tempdir().unwrap();
+    let pass = dir.path().join("pass");
+    let out = dir.path().join("shares");
+    let reject = |contents: Option<&str>| {
+        let mut cmd = Command::new(assert_cmd::cargo::cargo_bin!("safeparts"));
+        cmd.args(["split", "-k", "2", "-n", "2"]);
+        if let Some(bytes) = contents {
+            std::fs::write(&pass, bytes).unwrap();
+            cmd.arg("-P").arg(&pass).arg("-o").arg(&out);
+        } else {
+            cmd.args(["-p", ""]);
+        }
+        let result = cmd.write_stdin("synthetic input").output().unwrap();
+        assert!(!result.status.success());
+        assert!(result.stdout.is_empty());
+        assert!(result.stderr == b"Error: split passphrase must not be empty\n");
+    };
+
+    reject(None);
+    reject(Some(""));
+    assert!(!out.exists());
+    std::fs::write(&out, "original").unwrap();
+    reject(Some("\r\n\n\r"));
+    assert!(std::fs::read(out).unwrap() == b"original");
+}
+
+#[test]
+fn combine_recovers_legacy_empty_passphrase_shares() {
+    use safeparts_core::encoding::{Encoding, encode_packet};
+
+    let input = b"synthetic legacy input";
+    let packets = safeparts_core::split_secret(input, 2, 2, Some(b"")).unwrap();
+    let shares: Vec<_> = packets
+        .iter()
+        .map(|packet| encode_packet(packet, Encoding::Base64url).unwrap())
+        .collect();
+    assert!(run_combine(None, &shares, Some("")) == input);
+}
+
+#[test]
+fn split_preserves_passphrase_whitespace_before_file_line_endings() {
+    let dir = tempfile::tempdir().unwrap();
+    let pass = dir.path().join("pass");
+    std::fs::write(&pass, b" \t \r\n\n").unwrap();
+    let result = Command::new(assert_cmd::cargo::cargo_bin!("safeparts"))
+        .args(["split", "-k", "2", "-n", "2", "-P"])
+        .arg(pass)
+        .write_stdin("synthetic input")
+        .output()
+        .unwrap();
+    assert!(result.status.success());
+    let text = String::from_utf8(result.stdout).unwrap();
+    let shares: Vec<_> = text.lines().map(str::to_owned).collect();
+    assert!(run_combine(None, &shares, Some(" \t ")) == b"synthetic input");
+}
+
+#[test]
 fn encrypted_without_passphrase_fails() {
     let input = b"hello";
     let shares = run_split("base64", 2, 3, input, Some("pw"));
