@@ -154,6 +154,30 @@ fn cli_recovers_binary_desktop_fixtures_in_auto_and_manual_modes() {
 }
 
 #[test]
+fn combine_writes_exact_binary_or_fails_on_closed_stdout() {
+    use std::io::{Write, pipe};
+    use std::process::Stdio;
+
+    let input = b"\x00\xff\x01";
+    let shares = run_split("base64", 2, 2, input, None);
+    assert!(run_combine(None, &shares, None) == input);
+
+    let (reader, writer) = pipe().unwrap();
+    drop(reader);
+    let mut child = std::process::Command::new(assert_cmd::cargo::cargo_bin!("safeparts"))
+        .arg("combine")
+        .stdin(Stdio::piped())
+        .stdout(writer)
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    writeln!(child.stdin.as_mut().unwrap(), "{}", shares.join("\n")).unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(!output.status.success(), "closed stdout: {}", output.status);
+    assert!(String::from_utf8_lossy(&output.stderr).contains("stdout"));
+}
+
+#[test]
 fn explicit_dash_paths_use_stdin_and_stdout() {
     let input = b"explicit stdio paths";
     let mut split = Command::new(assert_cmd::cargo::cargo_bin!("safeparts"));

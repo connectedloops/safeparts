@@ -132,7 +132,7 @@ fn main() -> Result<()> {
                 .collect::<Result<Vec<_>>>()?;
 
             let output = encoded.join("\n") + "\n";
-            write_output_text(out, &output)?;
+            write_output_bytes(out, output.as_bytes())?;
         }
 
         Commands::Combine {
@@ -216,26 +216,34 @@ fn read_input(path: Option<PathBuf>) -> Result<Vec<u8>> {
     }
 }
 
-fn write_output_text(path: Option<PathBuf>, text: &str) -> Result<()> {
-    match path.as_deref() {
-        Some(path) if !is_dash_path(path) => private_file::write(path, text.as_bytes()),
-        _ => {
-            io::stdout()
-                .write_all(text.as_bytes())
-                .context("write stdout")?;
-            Ok(())
-        }
-    }
+fn write_stdout(mut writer: impl Write, bytes: &[u8]) -> Result<()> {
+    writer.write_all(bytes).context("write stdout")?;
+    writer.flush().context("flush stdout")
 }
 
 fn write_output_bytes(path: Option<PathBuf>, bytes: &[u8]) -> Result<()> {
     match path.as_deref() {
         Some(path) if !is_dash_path(path) => private_file::write(path, bytes),
-        _ => {
-            io::stdout().write_all(bytes).context("write stdout")?;
-            Ok(())
+        _ => write_stdout(io::stdout().lock(), bytes),
+    }
+}
+
+#[test]
+fn stdout_propagates_flush_failure_after_successful_write() {
+    struct FlushFails;
+
+    impl Write for FlushFails {
+        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Err(io::ErrorKind::BrokenPipe.into())
         }
     }
+
+    let error = write_stdout(FlushFails, b"test").unwrap_err();
+    assert_eq!(error.to_string(), "flush stdout");
 }
 
 fn read_passphrase(
