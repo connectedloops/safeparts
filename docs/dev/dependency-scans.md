@@ -18,7 +18,9 @@ You need Python 3.11 or newer, Trivy 0.74.0, Bun 1.3.11 and the repository's Rus
 
 The script validates the supported Cargo workspace and its locked resolution. It checks each Bun lockfile's root dependency declarations against its `package.json`, including development dependencies. Manifest drift, missing files, symlinked inputs, unexpected workspaces and incomplete scanner inventories fail the command. Changes to workspace or override policy require an explicit scan-contract review.
 
-Trivy's filesystem scan receives only the named Cargo lockfile. For each Bun lockfile, the script parses every package record with pinned Bun and an independent strict JSONC check, then writes a CycloneDX 1.5 inventory of canonical npm name/version identities. It scans that inventory through pinned Trivy's SBOM command using the same current database. Nested and scoped packages, npm aliases, optional platform packages and development dependencies all enter the inventory. Repeated identities are scanned once per lockfile; every original resolution key remains attached to the identity and its findings. Missing or unexpected scanned identities, duplicate JSON keys, malformed versions and unsupported non-registry identities exit 2. The report compares expected and scanned identities before declaring completion.
+Trivy's filesystem scan receives only the named Cargo lockfile. The scanner must return each locked crate name and version exactly once, including local workspace crates. A missing, unexpected or duplicate pair fails the scan, as does a finding for a crate version outside that inventory. The check covers crates.io and local packages. Other sources require review because a name and version alone cannot distinguish package origins.
+
+For each Bun lockfile, the script parses every package record with pinned Bun and an independent strict JSONC check, then writes a CycloneDX 1.5 inventory of canonical npm name/version identities. It scans that inventory through pinned Trivy's SBOM command using the same current database. Nested and scoped packages, npm aliases, optional platform packages and development dependencies all enter the inventory. Repeated identities are scanned once per lockfile; every original resolution key remains attached to the identity and its findings. Missing or unexpected scanned identities, duplicate JSON keys, malformed versions and unsupported non-registry identities exit 2. The report compares expected and scanned identities before declaring completion.
 
 Trivy 0.74.0's native Bun parser treats hierarchical resolution keys as package names, so it can report patched root versions while failing to query advisories for vulnerable nested versions. A nonempty native inventory is not proof of coverage. Keep the normalized path and reconciliation until a replacement passes the live nested-version regression.
 
@@ -28,7 +30,7 @@ All severities, including unknown severity and findings without fixes, count. De
 
 The script clears `TRIVY_*` environment settings and supplies an empty configuration and ignore file from its temporary working directory. Repository or personal Trivy filters, VEX settings and advisory ignore files do not change this gate. It has no advisory suppression list or severity threshold.
 
-The [web dependency review](surfaces/web-dependencies.md#result-and-reproduction) records the corrected scan evidence and two remaining main-web high-severity findings. Canonical identity reconciliation fixes the native parser's coverage gap; it does not clear those findings or establish whole-repository security.
+The [web dependency review](surfaces/web-dependencies.md#result-and-reproduction) records an earlier scan and the high-severity findings open at the time. Check your current report for today’s findings. Canonical identity reconciliation fixes the native parser's coverage gap; it does not clear those findings or establish whole-repository security.
 
 ## Database and artifacts
 
@@ -36,7 +38,7 @@ Each invocation runs Trivy's database update check using a scope-specific cache.
 
 Reports live under `target/security/supported/`:
 
-- `report.json`: schema 2 report with exact input and manifest SHA-256 hashes, tool version, database timestamps and SHA-256, start/end times, command outcomes, package inventories, findings and totals. `bun_inventory_comparison` records all lock keys, expected identities, scanned counts, missing/unexpected identities and SBOM hashes. `BunLockKeys` maps normalized packages and findings back to the source lockfile named by `Target`.
+- `report.json`: schema 2 report with exact input and manifest SHA-256 hashes, tool version, database timestamps and SHA-256, start/end times, command outcomes, package inventories, findings and totals. `cargo_inventory_comparison` and `bun_inventory_comparison` list expected identities, scanned counts, missing entries and unexpected entries. The Bun comparison also records the original lock keys and SBOM hashes. `BunLockKeys` maps normalized packages and findings back to the source lockfile named by `Target`.
 - `scanner.json`: Trivy's unmodified Cargo filesystem response.
 - `*-bun.lock.cdx.json` and `scanner-*-bun.lock.json`: normalized Bun input inventories and unmodified Trivy SBOM responses. Consult `report.json` for validated completion; a raw response alone does not prove coverage.
 - `summary.txt`: the same human summary printed to the terminal.
@@ -76,7 +78,7 @@ Run the controlled CLI fixtures with:
 python3 scripts/dev/test_dependency_scan.py
 ```
 
-These tests exercise the real orchestration with temporary source trees and external-tool fixtures. They retain supported development findings, inject retired/example/generated poison inputs, and check scoped/nested duplicate identities, invalid inputs, manifest/workspace drift, scanner failures, database freshness, report completeness and ambient suppression resistance. `mise run workflow:policy` includes these offline fixtures.
+These tests exercise the real orchestration with temporary source trees and external-tool fixtures. They retain supported development findings, inject retired/example/generated poison inputs, and check scoped/nested duplicate identities, invalid inputs, manifest/workspace drift, scanner failures, database freshness, report completeness and ambient suppression resistance. `mise run workflow:policy`, `mise run verify:safety` and the Rust CI and merge gate policy jobs run these offline fixtures.
 
 After a live supported scan has populated the cache, run the real Bun/Trivy public-CLI regression explicitly:
 

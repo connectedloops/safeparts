@@ -28,7 +28,7 @@ Owns contributor onboarding, local workflow docs, feature coverage maps, and sur
 - Update `feature-matrix.md` whenever a change adds, removes, or changes a feature surface.
 - Keep every surface guide aligned with the nearest source `AGENTS.md` contract.
 - For Mac beta changes, distinguish Linux Rust bridge checks from local Qt tests and the public Apple silicon ZIP from `v*` CLI/TUI releases. Retired application and UniFFI guides are concise dormant-reference notices; omit obsolete commands and parity obligations.
-- Local dependency-report guidance must keep live scans separate from offline fixtures and the independent RustSec audit. Bun completeness means exact canonical identity reconciliation, not a nonempty scanner response; preserve source-key mappings and distinguish lock records from identity/advisory counts. Retired inventory gaps are disclosed limitations, not a reinstated verification gate.
+- Local dependency-report guidance must keep live scans separate from offline fixtures and the independent RustSec audit. Require exact name/version matches for every locked Cargo crate, including local crates, and every canonical Bun identity. Preserve Bun source-key mappings and distinguish lock records from identity/advisory counts. Retired inventory gaps are disclosed limitations, not a reinstated verification gate.
 - Apply the `humanizer` skill before finalizing prose edits.
 
 ## Work Guidance
