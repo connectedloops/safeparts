@@ -1,6 +1,7 @@
 #include "file_io.h"
 
 #include <QFile>
+#include <QProcess>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -8,6 +9,18 @@
 #include <atomic>
 #include <memory>
 #include <utility>
+
+#include <sys/stat.h>
+#include <unistd.h>
+
+static void exportInChild(const QString &path, mode_t mask, FileIo::Status expected) {
+    QProcess child;
+    child.setChildProcessModifier([mask] { ::umask(mask); });
+    child.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--export"), path});
+    QVERIFY(child.waitForFinished(5000));
+    QCOMPARE(child.exitStatus(), QProcess::NormalExit);
+    QCOMPARE(child.exitCode(), static_cast<int>(expected));
+}
 
 struct ReadTrace final {
     char *allocation = nullptr;
@@ -200,6 +213,80 @@ private slots:
                  FileIo::Status::CloseFailed);
     }
 
+    void exports_are_private_regardless_of_umask_data() {
+        QTest::addColumn<int>("mask");
+        QTest::newRow("000") << 0000;
+        QTest::newRow("022") << 0022;
+        QTest::newRow("077") << 0077;
+    }
+
+    void exports_are_private_regardless_of_umask() {
+        QFETCH(int, mask);
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString path = directory.filePath(QStringLiteral("export.bin"));
+        exportInChild(path, mask, FileIo::Status::Ok);
+        struct stat info {};
+        QCOMPARE(::stat(QFile::encodeName(path).constData(), &info), 0);
+        QCOMPARE(info.st_mode & 07777, 0600);
+        QFile output(path);
+        QVERIFY(output.open(QIODevice::ReadOnly));
+        QCOMPARE(output.readAll(), QByteArray("test"));
+    }
+
+    void existing_exports_require_private_permissions_data() {
+        exports_are_private_regardless_of_umask_data();
+    }
+
+    void existing_exports_require_private_permissions() {
+        QFETCH(int, mask);
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString path = directory.filePath(QStringLiteral("existing.bin"));
+        QFile output(path);
+        QVERIFY(output.open(QIODevice::ReadWrite));
+        QCOMPARE(output.write("original"), 8);
+        QVERIFY(output.flush());
+        for (int mode : {0666, 0644, 0600}) {
+            QCOMPARE(::fchmod(output.handle(), mode), 0);
+            const bool allowed = mode == 0600;
+            exportInChild(path, mask, allowed ? FileIo::Status::Ok : FileIo::Status::OpenFailed);
+            struct stat info {};
+            QCOMPARE(::fstat(output.handle(), &info), 0);
+            QCOMPARE(info.st_mode & 07777, mode);
+            QVERIFY(output.seek(0));
+            QCOMPARE(output.readAll(), allowed ? QByteArray("test") : QByteArray("original"));
+        }
+    }
+
+    void exports_reject_linked_destinations() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QFile target(directory.filePath(QStringLiteral("target")));
+        QVERIFY(target.open(QIODevice::ReadWrite));
+        QCOMPARE(::fchmod(target.handle(), 0600), 0);
+        QCOMPARE(target.write("original"), 8);
+        QVERIFY(target.flush());
+        const QByteArray name = QFile::encodeName(target.fileName());
+        const QString link = directory.filePath(QStringLiteral("link"));
+        const QByteArray alias = QFile::encodeName(link);
+        QCOMPARE(::symlink(name.constData(), alias.constData()), 0);
+        exportInChild(link, 0, FileIo::Status::OpenFailed);
+        QVERIFY(QFile::remove(link));
+        QCOMPARE(::link(name.constData(), alias.constData()), 0);
+        exportInChild(link, 0, FileIo::Status::OpenFailed);
+        QVERIFY(target.seek(0));
+        QCOMPARE(target.readAll(), QByteArray("original"));
+    }
+
+    void exports_reject_fifo_without_waiting_for_a_reader() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString path = directory.filePath(QStringLiteral("fifo"));
+        QCOMPARE(::mkfifo(QFile::encodeName(path).constData(), 0600), 0);
+        exportInChild(path, 0, FileIo::Status::OpenFailed);
+    }
+
     void production_adapter_reads_and_writes_exact_selected_path() {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
@@ -215,5 +302,15 @@ private slots:
     }
 };
 
-QTEST_APPLESS_MAIN(FileIoTest)
+int main(int argc, char **argv) {
+    QCoreApplication app(argc, argv);
+    if (argc == 3 && QByteArrayView(argv[1]) == "--export") {
+        const auto status = FileIo().writeDirect(app.arguments().at(2),
+                                                 SecureByteBuffer::take(QByteArray("test")));
+        return static_cast<int>(status);
+    }
+    FileIoTest test;
+    return QTest::qExec(&test, argc, argv);
+}
+
 #include "file_io.moc"

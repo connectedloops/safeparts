@@ -5,12 +5,33 @@
 #include <algorithm>
 #include <utility>
 
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
 namespace {
 class DirectQFileDevice final : public FileDevice {
 public:
     explicit DirectQFileDevice(QString path) : file_(std::move(path)) {}
     bool openReadOnly() override { return file_.open(QIODevice::ReadOnly); }
-    bool openWriteTruncate() override { return file_.open(QIODevice::WriteOnly | QIODevice::Truncate); }
+    bool openWriteTruncate() override {
+        const QByteArray path = QFile::encodeName(file_.fileName());
+        if (path.contains('\0'))
+            return false;
+        // Creation mode does not protect an existing file. Check the same descriptor we truncate.
+        constexpr int flags = O_WRONLY | O_CREAT | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK | O_NOCTTY;
+        const int fd = ::open(path.constData(), flags, 0600);
+        if (fd < 0)
+            return false;
+        struct stat info {};
+        if (::fstat(fd, &info) != 0 || !S_ISREG(info.st_mode) || info.st_nlink != 1
+            || info.st_uid != ::geteuid() || (info.st_mode & 07777) != 0600
+            || !file_.open(fd, QIODevice::WriteOnly, QFileDevice::AutoCloseHandle)) {
+            ::close(fd);
+            return false;
+        }
+        return ::ftruncate(fd, 0) == 0;
+    }
     qint64 read(char *data, qint64 maximum) override { return file_.read(data, maximum); }
     qint64 write(const char *data, qint64 size) override { return file_.write(data, size); }
     bool flush() override { return file_.flush(); }
