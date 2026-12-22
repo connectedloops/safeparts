@@ -23,6 +23,7 @@ Owns web-specific helper scripts.
 - Keep local and CI WASM build behavior aligned.
 - Keep app and help writes sequential: Vite clears the parent output directory. Verify required routes only after both builds finish; propagate every build failure.
 - Keep artifact verification provider-neutral; deployment credentials and publishing remain in CI.
+- Before `prepare` writes anything, reject overlapping site/evidence trees and symlinked path components. Require the exact `safeparts-build` spelling used by the manifest exclusions. Use empty or missing output directories, or refresh only complete, verified prior metadata and evidence. Reject unrelated entries and hard-linked files; never remove a tree.
 
 ## Verification
 
