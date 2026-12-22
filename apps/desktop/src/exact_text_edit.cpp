@@ -19,6 +19,15 @@
 namespace {
 constexpr qsizetype kMaximumPasteBytes = 16 * 1'048'576;
 
+std::optional<QString> decodeUtf8(QByteArrayView bytes) {
+    QStringDecoder decoder(QStringDecoder::Utf8,
+                           QStringDecoder::Flag::Stateless | QStringDecoder::Flag::ConvertInitialBom);
+    QString text = decoder.decode(bytes);
+    if (decoder.hasError())
+        return std::nullopt;
+    return text;
+}
+
 QString withLfLineEndings(QString text) {
     text.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
     text.replace(u'\r', u'\n');
@@ -82,15 +91,16 @@ void ExactTextEdit::setSoftWrapLimit(qsizetype maximumUtf8Bytes) {
 bool ExactTextEdit::setExactUtf8(QByteArrayView bytes, bool preserveLineEndings) {
     if (bytes.size() > maximumUtf8Bytes_)
         return false;
-    QStringDecoder decoder(QStringDecoder::Utf8);
-    QString text = decoder.decode(bytes);
-    if (decoder.hasError())
+    auto text = decodeUtf8(bytes);
+    if (!text)
         return false;
+    const auto originalSize = text->size();
     if (normalizeLineEndings_ && !preserveLineEndings)
-        text = withLfLineEndings(std::move(text));
+        *text = withLfLineEndings(std::move(*text));
     exact_.fill(u'\0');
-    exact_ = std::move(text);
-    exactUtf8Size_ = bytes.size();
+    exact_ = std::move(*text);
+    // Each collapsed CRLF removes one UTF-16 unit and one UTF-8 byte.
+    exactUtf8Size_ = bytes.size() - (originalSize - exact_.size());
     renderAt(exact_.size());
     emit exactTextChanged(Change::Replacement);
     return true;
@@ -150,7 +160,7 @@ void ExactTextEdit::keyPressEvent(QKeyEvent *event) {
     if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
         // An unavailable primary command must not edit or invalidate the current operation.
         if (event->modifiers() != Qt::ControlModifier)
-            insertExact(QStringLiteral("\n"), Change::Typing);
+            applyEdit(textCursor(), QStringLiteral("\n"), Change::Typing);
         event->accept();
         return;
     }
@@ -163,7 +173,7 @@ void ExactTextEdit::keyPressEvent(QKeyEvent *event) {
         const Qt::KeyboardModifiers commandModifiers =
             Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier;
         if (containsPrintable || !(event->modifiers() & commandModifiers))
-            insertExact(eventText, Change::Typing);
+            applyEdit(textCursor(), eventText, Change::Typing);
         event->accept();
         return;
     }
@@ -174,18 +184,17 @@ void ExactTextEdit::inputMethodEvent(QInputMethodEvent *event) {
     if (!event->commitString().isEmpty() || event->replacementLength() != 0) {
         QTextCursor cursor = textCursor();
         if (event->replacementStart() != 0 || event->replacementLength() != 0) {
-            const int start = cursor.position() + event->replacementStart();
-            const int end = start + event->replacementLength();
-            if (start < 0 || end < start || end > exact_.size()) {
+            const qint64 start = qint64(cursor.position()) + event->replacementStart();
+            const qint64 end = start + event->replacementLength();
+            if (start < 0 || end < start || end >= document()->characterCount()) {
                 emit inputRejected(static_cast<int>(ClipboardRead::Status::InvalidUtf8));
                 event->accept();
                 return;
             }
             cursor.setPosition(start);
             cursor.setPosition(end, QTextCursor::KeepAnchor);
-            setTextCursor(cursor);
         }
-        insertExact(event->commitString(), Change::Typing);
+        applyEdit(cursor, event->commitString(), Change::Typing);
     }
     event->accept();
 }
@@ -232,57 +241,65 @@ void ExactTextEdit::pasteFromClipboard() {
         emit inputRejected(static_cast<int>(paste.status));
         return;
     }
-    insertExact(QString::fromUtf8(paste.bytes.constData(), paste.bytes.size()), Change::Replacement);
-}
-
-bool ExactTextEdit::insertExact(const QString &text, Change change) {
-    const QString admitted = normalizeLineEndings_ ? withLfLineEndings(text) : text;
-    const QTextCursor cursor = textCursor();
-    const int start = cursor.selectionStart();
-    const int end = cursor.selectionEnd();
-    const auto insertedBytes = utf8Length(QStringView(admitted), maximumUtf8Bytes_);
-    const auto removedBytes = utf8Length(QStringView(exact_).mid(start, end - start), maximumUtf8Bytes_);
-    if (!insertedBytes || !removedBytes) {
+    const auto text = decodeUtf8(paste.bytes);
+    if (!text) {
         emit inputRejected(static_cast<int>(ClipboardRead::Status::InvalidUtf8));
-        return false;
+        return;
     }
-    if (*removedBytes > exactUtf8Size_) {
-        emit inputRejected(static_cast<int>(ClipboardRead::Status::InvalidUtf8));
-        return false;
-    }
-    const qsizetype retainedBytes = exactUtf8Size_ - *removedBytes;
-    if (*insertedBytes > maximumUtf8Bytes_
-        || retainedBytes > maximumUtf8Bytes_ - *insertedBytes) {
-        emit inputRejected(static_cast<int>(ClipboardRead::Status::TooLarge));
-        return false;
-    }
-
-    exactUtf8Size_ = retainedBytes + *insertedBytes;
-    applyEdit(cursor, admitted, change);
-    return true;
+    applyEdit(textCursor(), *text, Change::Replacement);
 }
 
 void ExactTextEdit::removeSelectionOrCharacter(bool backwards) {
     QTextCursor cursor = textCursor();
     const auto direction = backwards ? QTextCursor::PreviousCharacter : QTextCursor::NextCharacter;
-    if (!cursor.hasSelection() && !cursor.movePosition(direction, QTextCursor::KeepAnchor))
-        return;
-    const int start = cursor.selectionStart();
-    const int length = cursor.selectionEnd() - start;
-    const auto removedBytes = utf8Length(QStringView(exact_).mid(start, length), maximumUtf8Bytes_);
-    if (!removedBytes)
-        return;
-    exactUtf8Size_ -= *removedBytes;
+    if (!cursor.hasSelection()) {
+        if (!cursor.movePosition(direction, QTextCursor::KeepAnchor))
+            return;
+        // Each mask glyph hides one UTF-16 unit. Delete both halves of a surrogate pair.
+        int start = cursor.selectionStart();
+        if (masked_ && exact_.at(start).isSurrogate()) {
+            if (exact_.at(start).isLowSurrogate())
+                --start;
+            cursor.setPosition(start);
+            cursor.setPosition(start + 2, QTextCursor::KeepAnchor);
+        }
+    }
     applyEdit(cursor, {}, Change::Typing);
 }
 
-void ExactTextEdit::applyEdit(QTextCursor cursor, const QString &admitted, Change change) {
-    const int start = cursor.selectionStart();
-    // Qt collapses CRLF in imported files, so their display offsets can differ from exact_.
+int ExactTextEdit::exactPosition(int position) const {
+    // Each CRLF occupies one document position but two units in the imported text.
+    if (!masked_ && document()->characterCount() != exact_.size() + 1) {
+        for (auto crlf = exact_.indexOf(u"\r\n"); crlf >= 0 && crlf < position;
+             crlf = exact_.indexOf(u"\r\n", crlf + 2))
+            ++position;
+    }
+    return position;
+}
+
+void ExactTextEdit::applyEdit(QTextCursor cursor, const QString &text, Change change) {
+    const QString admitted = normalizeLineEndings_ ? withLfLineEndings(text) : text;
+    const int start = exactPosition(cursor.selectionStart());
+    const int end = exactPosition(cursor.selectionEnd());
+    const auto insertedBytes = utf8Length(QStringView(admitted), maximumUtf8Bytes_);
+    const auto removedBytes = utf8Length(QStringView(exact_).mid(start, end - start), maximumUtf8Bytes_);
+    const bool splitsPair = start < exact_.size() && exact_.at(start).isLowSurrogate();
+    if (splitsPair || !insertedBytes || !removedBytes || *removedBytes > exactUtf8Size_) {
+        emit inputRejected(static_cast<int>(ClipboardRead::Status::InvalidUtf8));
+        return;
+    }
+    const qsizetype retainedBytes = exactUtf8Size_ - *removedBytes;
+    if (*insertedBytes > maximumUtf8Bytes_
+        || retainedBytes > maximumUtf8Bytes_ - *insertedBytes) {
+        emit inputRejected(static_cast<int>(ClipboardRead::Status::TooLarge));
+        return;
+    }
+
+    exactUtf8Size_ = retainedBytes + *insertedBytes;
     const bool editInPlace = change == Change::Typing && !masked_ && normalizeLineEndings_
                              && document()->characterCount() == exact_.size() + 1
                              && (start == 0 || exact_.at(start - 1) != u'\r');
-    exact_.replace(start, cursor.selectionEnd() - start, admitted);
+    exact_.replace(start, end - start, admitted);
     renderAt(start + admitted.size(), editInPlace ? cursor : QTextCursor(), admitted);
     emit exactTextChanged(change);
 }
@@ -297,7 +314,9 @@ void ExactTextEdit::renderAt(int position, QTextCursor cursor, const QString &ad
     if (cursor.isNull()) {
         QPlainTextEdit::setPlainText(masked_ ? QString(exact_.size(), QChar(0x2022)) : exact_);
         cursor = textCursor();
-        cursor.setPosition(qBound(0, position, document()->characterCount() - 1));
+        if (!masked_ && document()->characterCount() != exact_.size() + 1)
+            position -= QStringView(exact_).left(position).count(u"\r\n");
+        cursor.setPosition(position);
     } else {
         cursor.insertText(admitted);
     }
@@ -312,5 +331,9 @@ void ExactTextEdit::copySelection() const {
     const QTextCursor cursor = textCursor();
     if (!cursor.hasSelection())
         return;
-    writeClipboardUtf8(exact_.mid(cursor.selectionStart(), cursor.selectionEnd() - cursor.selectionStart()).toUtf8());
+    const int start = exactPosition(cursor.selectionStart());
+    const int end = exactPosition(cursor.selectionEnd());
+    const auto selection = QStringView(exact_).mid(start, end - start);
+    if (selection.isValidUtf16())
+        writeClipboardUtf8(selection.toUtf8());
 }

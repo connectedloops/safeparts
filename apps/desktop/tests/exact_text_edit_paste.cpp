@@ -14,6 +14,7 @@
 
 namespace {
 QByteArray clipboardBytes;
+QByteArray copiedBytes;
 ClipboardRead::Status clipboardStatus = ClipboardRead::Status::Ok;
 int clipboardReads = 0;
 qsizetype requestedMaximum = 0;
@@ -102,6 +103,132 @@ private slots:
         setClipboard("12");
         editor.paste();
         QCOMPARE(editor.exactUtf8(), QByteArray("a12de"));
+    }
+
+    void pastePreservesLeadingBom_data() {
+        QTest::addColumn<bool>("masked");
+        QTest::newRow("secret") << false;
+        QTest::newRow("passphrase") << true;
+    }
+
+    void pastePreservesLeadingBom() {
+        QFETCH(bool, masked);
+        ExactTextEdit editor(nullptr, 4, masked, !masked);
+        setClipboard(QStringLiteral("\ufeffx").toUtf8());
+        editor.paste();
+        QCOMPARE(editor.exactUtf8(), clipboardBytes);
+        QCOMPARE(editor.exactUtf8Size(), qsizetype(4));
+        QTest::keyClick(&editor, Qt::Key_Y);
+        QCOMPARE(editor.exactUtf8(), clipboardBytes);
+    }
+
+    void importedTextPreservesLeadingBom() {
+        ExactTextEdit editor;
+        const QByteArray bytes = QStringLiteral("\ufeffx\r\n").toUtf8();
+        QVERIFY(editor.setExactUtf8(bytes, true));
+        QCOMPARE(editor.exactUtf8(), bytes);
+        QCOMPARE(editor.exactUtf8Size(), bytes.size());
+    }
+
+    void incompleteUtf8DoesNotReplaceText() {
+        ExactTextEdit editor;
+        QVERIFY(editor.setExactUtf8("old"));
+        QVERIFY(!editor.setExactUtf8("x\xe2\x82"));
+        QCOMPARE(editor.exactUtf8(), QByteArray("old"));
+    }
+
+    void normalizedSizeCountsStoredBytes() {
+        ExactTextEdit editor(nullptr, 4);
+        QVERIFY(editor.setExactUtf8("a\r\nb"));
+        QCOMPARE(editor.exactUtf8Size(), qsizetype(3));
+        QTest::keyClick(&editor, Qt::Key_X);
+        QCOMPARE(editor.exactUtf8(), QByteArray("a\nbx"));
+    }
+
+    void copyPreservesImportedLineEndings() {
+        ExactTextEdit editor;
+        QVERIFY(editor.setExactUtf8("one\r\ntwo", true));
+        editor.moveCursor(QTextCursor::StartOfBlock, QTextCursor::KeepAnchor);
+        QTest::keySequence(&editor, QKeySequence::Copy);
+        QCOMPARE(copiedBytes, QByteArray("two"));
+        editor.selectAll();
+        QTest::keySequence(&editor, QKeySequence::Copy);
+        QCOMPARE(copiedBytes, QByteArray("one\r\ntwo"));
+    }
+
+    void copyCannotSplitSurrogatePair() {
+        ExactTextEdit editor;
+        QVERIFY(editor.setExactUtf8(QStringLiteral("a\r\n😀").toUtf8(), true));
+        QTextCursor cursor = editor.textCursor();
+        cursor.setPosition(3, QTextCursor::KeepAnchor);
+        editor.setTextCursor(cursor);
+        copiedBytes = "sentinel";
+        QTest::keySequence(&editor, QKeySequence::Copy);
+        QCOMPARE(copiedBytes, QByteArray("sentinel"));
+    }
+
+    void replaceAfterImportedCrlf() {
+        ExactTextEdit editor(nullptr, 8);
+        QVERIFY(editor.setExactUtf8("one\r\ntwo", true));
+        editor.moveCursor(QTextCursor::StartOfBlock, QTextCursor::KeepAnchor);
+        QTest::keyClick(&editor, Qt::Key_X);
+        QCOMPARE(editor.exactUtf8(), QByteArray("one\r\nx"));
+        QCOMPARE(editor.exactUtf8Size(), qsizetype(6));
+        QCOMPARE(editor.textCursor().position(), 5);
+        QTest::keyClick(&editor, Qt::Key_Backspace);
+        QTest::keyClick(&editor, Qt::Key_Backspace);
+        QCOMPARE(editor.exactUtf8(), QByteArray("one"));
+        QCOMPARE(editor.exactUtf8Size(), qsizetype(3));
+    }
+
+    void imeUsesDisplayedOffsetsAfterImportedCrlf() {
+        ExactTextEdit editor(nullptr, 9);
+        QVERIFY(editor.setExactUtf8("a\r\nb\r\ncd", true));
+        editor.moveCursor(QTextCursor::PreviousCharacter);
+        QInputMethodEvent ime;
+        ime.setCommitString(QStringLiteral("é"), -1, 1);
+        QApplication::sendEvent(&editor, &ime);
+        QCOMPARE(editor.exactUtf8(), QStringLiteral("a\r\nb\r\néd").toUtf8());
+        QCOMPARE(editor.exactUtf8Size(), qsizetype(9));
+        QCOMPARE(editor.textCursor().position(), 5);
+    }
+
+    void maskedDeletionRemovesWholeCharacter_data() {
+        QTest::addColumn<Qt::Key>("key");
+        QTest::newRow("backspace") << Qt::Key_Backspace;
+        QTest::newRow("delete") << Qt::Key_Delete;
+    }
+
+    void maskedDeletionRemovesWholeCharacter() {
+        QFETCH(Qt::Key, key);
+        ExactTextEdit editor(nullptr, 6, true, false);
+        QVERIFY(editor.setExactUtf8(QStringLiteral("a😀b").toUtf8()));
+        if (key == Qt::Key_Backspace) {
+            editor.moveCursor(QTextCursor::PreviousCharacter);
+        } else {
+            editor.moveCursor(QTextCursor::Start);
+            editor.moveCursor(QTextCursor::NextCharacter);
+        }
+        QTest::keyClick(&editor, key);
+        QCOMPARE(editor.exactUtf8(), QByteArray("ab"));
+        QCOMPARE(editor.exactUtf8Size(), qsizetype(2));
+        QCOMPARE(editor.textCursor().position(), 1);
+        QCOMPARE(editor.toPlainText(), QString(2, QChar(0x2022)));
+        editor.selectAll();
+        copiedBytes = "sentinel";
+        QTest::keySequence(&editor, QKeySequence::Copy);
+        QCOMPARE(copiedBytes, QByteArray("sentinel"));
+    }
+
+    void imeCannotSplitSurrogatePair() {
+        ExactTextEdit editor(nullptr, 8, true, false);
+        const QByteArray bytes = QStringLiteral("a😀b").toUtf8();
+        QVERIFY(editor.setExactUtf8(bytes));
+        QInputMethodEvent ime;
+        ime.setCommitString(QStringLiteral("x"), -2, 0);
+        QApplication::sendEvent(&editor, &ime);
+        QCOMPARE(editor.exactUtf8(), bytes);
+        QCOMPARE(editor.exactUtf8Size(), bytes.size());
     }
 
     void editorPoliciesRemainExact() {
@@ -210,7 +337,8 @@ ClipboardRead readClipboardUtf8(qsizetype maximumBytes) {
     return {ClipboardRead::Status::Ok, clipboardBytes};
 }
 
-bool writeClipboardUtf8(QByteArrayView) {
+bool writeClipboardUtf8(QByteArrayView bytes) {
+    copiedBytes = bytes.toByteArray();
     return true;
 }
 

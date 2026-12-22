@@ -34,10 +34,10 @@ protected:
     void contextMenuEvent(QContextMenuEvent *event) override;
 
 private:
-    bool insertExact(const QString &text, Change change);
     void pasteFromClipboard();
     void removeSelectionOrCharacter(bool backwards);
-    void applyEdit(QTextCursor cursor, const QString &admitted, Change change);
+    int exactPosition(int position) const;
+    void applyEdit(QTextCursor cursor, const QString &text, Change change);
     void renderAt(int position, QTextCursor cursor = {}, const QString &admitted = {});
     void copySelection() const;
 
