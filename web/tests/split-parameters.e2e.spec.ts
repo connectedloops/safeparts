@@ -5,6 +5,8 @@ import { test } from '@playwright/test'
 
 import initWasm, { inspect_share, split_secret } from '../src/wasm_pkg/safeparts_wasm.js'
 
+test.describe.configure({ retries: 0 })
+
 test('WASM split validates JavaScript counts before narrowing to bytes', async () => {
   const bytes = await readFile(new URL('../src/wasm_pkg/safeparts_wasm_bg.wasm', import.meta.url))
   await initWasm({ module_or_path: Uint8Array.from(bytes) })

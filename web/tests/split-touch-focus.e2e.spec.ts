@@ -5,6 +5,8 @@ import { expect, test, type Page } from '@playwright/test'
 import initWasm, { inspect_share } from '../src/wasm_pkg/safeparts_wasm.js'
 import { openSplitOptions, waitForWasmReady } from './a11y-utils'
 
+test.describe.configure({ retries: 0 })
+
 // Wait past the focus handler's deferred work, not just the focus dispatch.
 async function nextFrames(page: Page) {
   await page.evaluate(() => new Promise<void>((resolve) => {
@@ -188,7 +190,11 @@ test.describe('Split touch focus @smoke', () => {
     await expect(threshold).toHaveValue('3')
     await expect(count).toHaveValue('4')
 
-    await replace(count, '255')
+    for (const total of ['5', '20', '255']) {
+      await replace(count, total)
+      await expect(count).toHaveValue(total)
+      await expect(threshold).toHaveValue('3')
+    }
     await expect(increase.last()).toBeDisabled()
     await replace(threshold, '255')
     await expect(increase.first()).toBeDisabled()
