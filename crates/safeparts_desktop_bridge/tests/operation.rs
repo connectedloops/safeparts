@@ -698,6 +698,108 @@ fn public_operation_covers_threshold_endpoints_and_reordered_subsets() {
     );
 }
 
+fn reinspect_protected_batches(batch_bytes: usize) {
+    const SECRET: &[u8] = b"synthetic reinspection";
+    const PASS: &[u8] = b"synthetic passphrase";
+    let packets = split_secret(SECRET, 2, 10, Some(PASS))
+        .unwrap_or_else(|_| panic!("protected split failed"));
+    let mut inputs = packets
+        .iter()
+        .map(|packet| {
+            let mut input = encode_packet(packet, Encoding::Base64url)
+                .unwrap_or_else(|_| panic!("protected encoding failed"))
+                .into_bytes();
+            assert!(input.len() <= batch_bytes);
+            input.resize(batch_bytes, b' ');
+            input
+        })
+        .collect::<Vec<_>>();
+    let mut operation = new_operation();
+    let inspect_and_recover = |operation: &mut Operation, generation, inputs: &[Vec<u8>]| {
+        let inspected = replace_recovery(operation, generation, inputs, ShareEncoding::Auto);
+        assert!(inspected.status == Status::PassphraseRequired);
+        assert_eq!(inspected.generation, generation);
+        assert_eq!(inspected.supplied_count, 10);
+        assert_eq!(inspected.recovery_batch_count, 10);
+        assert!(inspected.encoding == ShareEncoding::Base64url);
+        assert!(operation.recovered_bytes(generation).status == Status::NotEnoughShares);
+        let recovered = operation.recover_bytes_with_passphrase(generation, PASS);
+        assert!(recovered.status == Status::Ok);
+        assert!(recovered.bytes == SECRET);
+    };
+    inspect_and_recover(&mut operation, 1, &inputs);
+
+    if batch_bytes == 16 * 1_048_576 {
+        // A valid whitespace edit is still a different replacement at the limit.
+        inputs[9][batch_bytes - 1] = b'\t';
+        let changed = replace_recovery(&mut operation, 2, &inputs, ShareEncoding::Auto);
+        assert!(changed.status == Status::ResourceLimit);
+        assert!(operation.recovered_bytes(2).bytes == SECRET);
+        inputs[9][batch_bytes - 1] = b' ';
+
+        inputs.swap(0, 1);
+        let reordered = replace_recovery(&mut operation, 2, &inputs, ShareEncoding::Auto);
+        assert!(reordered.status == Status::ResourceLimit);
+        inputs.swap(0, 1);
+        let manual = replace_recovery(&mut operation, 2, &inputs, ShareEncoding::Base64url);
+        assert!(manual.status == Status::ResourceLimit);
+
+        const TOTAL: u64 = 160 * 1_048_576;
+        for (bytes, batches) in [(TOTAL - 1, 10), (TOTAL, 9)] {
+            let begun = operation.begin_recovery_replace(2, bytes, batches, ShareEncoding::Auto);
+            assert!(begun.status == Status::Ok);
+            assert!(operation.stage_recovery_batch(2, &inputs[0]).status == Status::ResourceLimit);
+        }
+        let begin = |operation: &mut Operation| {
+            let begun = operation.begin_recovery_replace(2, TOTAL, 10, ShareEncoding::Auto);
+            assert!(begun.status == Status::Ok);
+            assert!(operation.stage_recovery_batch(2, &inputs[0]).status == Status::Ok);
+        };
+        begin(&mut operation);
+        assert!(operation.finish_recovery_replace(2).status == Status::ResourceLimit);
+        begin(&mut operation);
+        assert!(operation.stage_recovery_batch(3, &inputs[1]).status == Status::ResourceLimit);
+        begin(&mut operation);
+        let cancelled = operation.begin_recovery_replace(3, TOTAL + 1, 10, ShareEncoding::Auto);
+        assert!(cancelled.status == Status::RetainedInputTooLarge);
+        assert!(operation.finish_recovery_replace(2).status == Status::UnsupportedInput);
+        assert!(operation.recovered_bytes(2).bytes == SECRET);
+
+        #[cfg(feature = "capacity-test-hooks")]
+        for failpoint in [
+            CapacityFailpoint::RecoveryRetain,
+            CapacityFailpoint::RecoveryParse,
+        ] {
+            operation.set_capacity_failpoint(failpoint);
+            let failed = replace_recovery(&mut operation, 2, &inputs, ShareEncoding::Auto);
+            assert!(failed.status == Status::ResourceLimit);
+            assert!(operation.recovered_bytes(2).bytes == SECRET);
+        }
+
+        begin(&mut operation);
+        for input in &inputs[1..] {
+            assert!(operation.stage_recovery_batch(2, input).status == Status::Ok);
+        }
+        assert!(operation.recovered_bytes(2).bytes == SECRET);
+        assert!(operation.recover_bytes_with_passphrase(3, PASS).status == Status::Ok);
+        assert!(operation.finish_recovery_replace(2).status == Status::UnsupportedInput);
+        assert!(operation.recovered_bytes(3).bytes == SECRET);
+    }
+
+    inspect_and_recover(&mut operation, 4, &inputs);
+}
+
+#[test]
+fn protected_reinspection_after_passphrase_edit_allows_recovery() {
+    reinspect_protected_batches(1024);
+}
+
+#[test]
+#[ignore = "run in isolation at the 160 MiB retained-input limit"]
+fn protected_reinspection_at_retained_limit_allows_recovery() {
+    reinspect_protected_batches(16 * 1_048_576);
+}
+
 #[test]
 #[ignore = "run through the fresh-process desktop capacity evidence task"]
 fn exact_retained_recovery_limit_is_transactional_and_recovers_maximum_secret() {

@@ -41,6 +41,11 @@ pub enum CapacityFailpoint {
     ProtectedKdf,
 }
 
+struct PendingRepeat {
+    generation: u64,
+    matched: usize,
+}
+
 pub struct Operation {
     created_packets: Vec<SharePacket>,
     created_encoding: CoreEncoding,
@@ -51,6 +56,8 @@ pub struct Operation {
     recovered: Zeroizing<Vec<u8>>,
     has_recovered: bool,
     inspection: OperationOutput,
+    inspection_request: CoreEncoding,
+    pending_repeat: Option<PendingRepeat>,
     pending_recovery: Option<Box<Operation>>,
     pending_recovery_encoding: Option<CoreEncoding>,
     pending_recovery_remaining_bytes: usize,
@@ -71,6 +78,8 @@ pub fn new_operation() -> Box<Operation> {
         recovered: Zeroizing::new(Vec::new()),
         has_recovered: false,
         inspection: output(0, Status::NotEnoughShares),
+        inspection_request: CoreEncoding::Auto,
+        pending_repeat: None,
         pending_recovery: None,
         pending_recovery_encoding: None,
         pending_recovery_remaining_bytes: 0,
@@ -200,6 +209,7 @@ impl Operation {
             Ok(packets) => packets,
             Err(error) => return output(generation, status_from_core(&error)),
         };
+        self.pending_repeat = None;
         clear_packets(&mut self.created_packets);
         self.created_packets = packets;
         self.created_encoding = encoding;
@@ -306,6 +316,24 @@ impl Operation {
             ) else {
                 return self.with_batch_count(output(generation, Status::ResourceLimit));
             };
+            // Auto detection and an explicit request for its result are different inspections.
+            if self.inspection.status == Status::PassphraseRequired
+                && self.inspection.passphrase_protected
+                && self.inspection_request == requested_encoding
+                && self.recovery_batches.len() == usize::from(batch_count)
+                && !self.replacement_stage_fits_memory(total_bytes)
+                && self
+                    .recovery_batches
+                    .iter()
+                    .try_fold(0usize, |sum, batch| sum.checked_add(batch.len()))
+                    == Some(total_bytes)
+            {
+                self.pending_repeat = Some(PendingRepeat {
+                    generation,
+                    matched: 0,
+                });
+                return self.with_batch_count(output(generation, Status::Ok));
+            }
             let transport_and_candidate = total_bytes.checked_mul(2);
             let fits = transport_and_candidate
                 .and_then(|bytes| current_state.checked_add(bytes))
@@ -335,14 +363,26 @@ impl Operation {
 
     pub fn stage_recovery_batch(&mut self, generation: u64, input: &[u8]) -> OperationOutput {
         match catch_unwind(AssertUnwindSafe(|| {
+            if let Some(mut repeat) = self.pending_repeat.take() {
+                #[cfg(feature = "capacity-test-hooks")]
+                if self.take_capacity_failpoint(CapacityFailpoint::RecoveryRetain) {
+                    return self.with_batch_count(output(generation, Status::ResourceLimit));
+                }
+                let retained = self.recovery_batches.get(repeat.matched);
+                if repeat.generation != generation || retained.is_none_or(|b| b.as_slice() != input)
+                {
+                    return self.with_batch_count(output(generation, Status::ResourceLimit));
+                }
+                repeat.matched += 1;
+                self.pending_repeat = Some(repeat);
+                return self.with_batch_count(output(generation, Status::Ok));
+            }
             let Some(requested_encoding) = self.pending_recovery_encoding else {
                 return self.with_batch_count(output(generation, Status::UnsupportedInput));
             };
-            if input.len() > self.pending_recovery_remaining_bytes {
-                self.clear_pending_recovery();
-                return self.with_batch_count(output(generation, Status::ResourceLimit));
-            }
-            if !self.replacement_stage_fits_memory() {
+            if input.len() > self.pending_recovery_remaining_bytes
+                || !self.replacement_stage_fits_memory(self.pending_recovery_remaining_bytes)
+            {
                 self.clear_pending_recovery();
                 return self.with_batch_count(output(generation, Status::ResourceLimit));
             }
@@ -365,6 +405,19 @@ impl Operation {
 
     pub fn finish_recovery_replace(&mut self, generation: u64) -> OperationOutput {
         match catch_unwind(AssertUnwindSafe(|| {
+            if let Some(repeat) = self.pending_repeat.take() {
+                if repeat.generation != generation || repeat.matched != self.recovery_batches.len()
+                {
+                    return self.with_batch_count(output(generation, Status::ResourceLimit));
+                }
+                #[cfg(feature = "capacity-test-hooks")]
+                if self.take_capacity_failpoint(CapacityFailpoint::RecoveryParse) {
+                    return self.with_batch_count(output(generation, Status::ResourceLimit));
+                }
+                self.clear_recovered();
+                self.inspection.generation = generation;
+                return clone_output(&self.inspection);
+            }
             let Some(requested_encoding) = self.pending_recovery_encoding else {
                 return self.with_batch_count(output(generation, Status::UnsupportedInput));
             };
@@ -393,6 +446,7 @@ impl Operation {
             self.recovery_encoding = candidate.recovery_encoding.take();
             self.recovery_version = candidate.recovery_version.take();
             self.clear_recovered();
+            self.inspection_request = requested_encoding;
             self.inspection = clone_output(&result);
             result
         })) {
@@ -461,6 +515,8 @@ impl Operation {
         generation: u64,
         requested_encoding: CoreEncoding,
     ) -> OperationOutput {
+        self.pending_repeat = None;
+        self.inspection_request = requested_encoding;
         self.clear_recovered();
         clear_packets(&mut self.recovery_packets);
         self.recovery_encoding = None;
@@ -619,6 +675,7 @@ impl Operation {
         require_utf8: bool,
     ) -> BytesOutput {
         match catch_unwind(AssertUnwindSafe(|| {
+            self.pending_repeat = None;
             self.clear_recovered();
             self.recover_inner(generation, passphrase, require_utf8)
         })) {
@@ -713,10 +770,7 @@ impl Operation {
         }
     }
 
-    fn replacement_stage_fits_memory(&self) -> bool {
-        if self.pending_recovery.is_none() {
-            return false;
-        }
+    fn replacement_stage_fits_memory(&self, remaining_bytes: usize) -> bool {
         let Some(current_state) = operation_state_bytes(
             &self.created_packets,
             self.created_packets.capacity(),
@@ -730,7 +784,7 @@ impl Operation {
         };
         current_state
             .checked_add(OPERATION_STATE_BUDGET)
-            .and_then(|bytes| bytes.checked_add(self.pending_recovery_remaining_bytes))
+            .and_then(|bytes| bytes.checked_add(remaining_bytes))
             .and_then(|bytes| bytes.checked_add(PHASE_WORKSPACE_BUDGET))
             .and_then(|bytes| bytes.checked_add(UI_RUNTIME_HEADROOM))
             .is_some_and(|bytes| bytes <= PROCESS_MEMORY_BUDGET)
@@ -945,6 +999,7 @@ impl Operation {
     }
 
     fn clear_pending_recovery(&mut self) {
+        self.pending_repeat = None;
         self.pending_recovery = None;
         self.pending_recovery_encoding = None;
         self.pending_recovery_remaining_bytes = 0;
