@@ -7,8 +7,9 @@ import argparse
 from dataclasses import dataclass
 import hashlib
 import json
+import os
 import re
-import shutil
+import stat
 import sys
 import urllib.error
 import urllib.parse
@@ -18,6 +19,7 @@ from pathlib import Path
 METADATA_DIRECTORY = "safeparts-build"
 METADATA_FILE = "metadata.json"
 MANIFEST_FILE = "content-manifest.sha256"
+DIGEST_FILE = "artifact-digest.sha256"
 SELF_REFERENTIAL_EVIDENCE = {
     f"{METADATA_DIRECTORY}/{MANIFEST_FILE}",
     f"{METADATA_DIRECTORY}/{METADATA_FILE}",
@@ -97,14 +99,52 @@ def parse_manifest(content: bytes) -> list[tuple[str, str]]:
     return entries
 
 
+def check_output_directory(directory: Path, *, retained: bool) -> None:
+    if directory.is_symlink():
+        raise ArtifactError(f"output directory must not be a symlink: {directory}")
+    for parent in (directory, *directory.parents):
+        if parent.exists():
+            if not parent.is_dir() or not os.access(parent, os.W_OK | os.X_OK):
+                raise ArtifactError(f"expected a writable output directory: {parent}")
+            break
+    if not directory.exists():
+        return
+    names = {MANIFEST_FILE, METADATA_FILE}
+    if retained:
+        names.add(DIGEST_FILE)
+    entries = list(directory.iterdir())
+    for path in entries:
+        info = path.lstat()
+        if path.name not in names or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise ArtifactError(f"refusing to overwrite unsafe or unrelated output: {path}")
+        if not os.access(path, os.W_OK):
+            raise ArtifactError(f"output file is not writable: {path}")
+    if entries:
+        # A name like metadata.json alone does not establish ownership.
+        evidence_files(directory, retained=retained)
+
+
 def prepare(args: argparse.Namespace) -> None:
     if not COMMIT_PATTERN.fullmatch(args.source_commit):
         raise ArtifactError("source commit must be a 40-character lowercase hexadecimal SHA")
 
+    for directory in (args.site, args.evidence):
+        for path in (directory, *directory.parents):
+            if path.is_symlink() or (path.name == ".." and not path.is_dir()):
+                raise ArtifactError(f"invalid or symlinked output path: {path}")
     site = checked_site(args.site)
+    evidence = args.evidence.resolve()
+    # Resolved paths can still differ in spelling on case-insensitive filesystems.
+    for directory, other in ((site, evidence), (evidence, site)):
+        if directory.exists() and any(
+            path.exists() and path.samefile(directory) for path in (other, *other.parents)
+        ):
+            raise ArtifactError("site and evidence directories must not overlap")
     metadata_directory = site / METADATA_DIRECTORY
-    if metadata_directory.exists():
-        shutil.rmtree(metadata_directory)
+    if metadata_directory.exists() and METADATA_DIRECTORY not in os.listdir(site):
+        raise ArtifactError(f"metadata directory name must match exactly: {METADATA_DIRECTORY}")
+    check_output_directory(metadata_directory, retained=False)
+    check_output_directory(evidence, retained=True)
 
     manifest = make_manifest(site)
     content_digest = sha256_bytes(manifest)
@@ -124,28 +164,26 @@ def prepare(args: argparse.Namespace) -> None:
     }
     metadata_content = (json.dumps(metadata, indent=2, sort_keys=True) + "\n").encode("utf-8")
 
-    metadata_directory.mkdir(parents=True)
-    (metadata_directory / MANIFEST_FILE).write_bytes(manifest)
-    (metadata_directory / METADATA_FILE).write_bytes(metadata_content)
-
-    evidence = args.evidence.resolve()
-    if evidence.exists():
-        shutil.rmtree(evidence)
-    evidence.mkdir(parents=True)
-    (evidence / MANIFEST_FILE).write_bytes(manifest)
-    (evidence / METADATA_FILE).write_bytes(metadata_content)
-    (evidence / "artifact-digest.sha256").write_text(
+    evidence.mkdir(parents=True, exist_ok=True)
+    metadata_directory.mkdir(exist_ok=True)
+    for directory in (metadata_directory, evidence):
+        (directory / MANIFEST_FILE).write_bytes(manifest)
+        (directory / METADATA_FILE).write_bytes(metadata_content)
+    (evidence / DIGEST_FILE).write_text(
         f"{content_digest}  {args.source_commit}\n", encoding="utf-8"
     )
     print(f"prepared Web artifact for {args.source_commit} ({content_digest})")
 
 
-def evidence_files(evidence: Path) -> tuple[bytes, bytes]:
+def evidence_files(evidence: Path, *, retained: bool = True) -> tuple[bytes, bytes]:
     evidence = evidence.resolve()
     try:
         manifest = (evidence / MANIFEST_FILE).read_bytes()
         metadata = (evidence / METADATA_FILE).read_bytes()
-        digest_record = (evidence / "artifact-digest.sha256").read_text(encoding="utf-8")
+        if retained:
+            digest_record = (evidence / DIGEST_FILE).read_text(encoding="utf-8")
+    except UnicodeDecodeError as error:
+        raise ArtifactError("artifact digest is not UTF-8") from error
     except FileNotFoundError as error:
         raise ArtifactError(f"deployment evidence is incomplete: {error.filename}") from error
     parse_manifest(manifest)
@@ -153,6 +191,8 @@ def evidence_files(evidence: Path) -> tuple[bytes, bytes]:
         metadata_value = json.loads(metadata)
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise ArtifactError("artifact metadata is not valid JSON") from error
+    if not isinstance(metadata_value, dict):
+        raise ArtifactError("artifact metadata is not a JSON object")
     expected_digest = sha256_bytes(manifest)
     if metadata_value.get("contentDigest") != expected_digest:
         raise ArtifactError("artifact metadata digest does not match the content manifest")
@@ -161,7 +201,7 @@ def evidence_files(evidence: Path) -> tuple[bytes, bytes]:
     source_commit = str(metadata_value.get("sourceCommit", ""))
     if not COMMIT_PATTERN.fullmatch(source_commit):
         raise ArtifactError("artifact metadata does not contain a full source commit")
-    if digest_record != f"{expected_digest}  {source_commit}\n":
+    if retained and digest_record != f"{expected_digest}  {source_commit}\n":
         raise ArtifactError("retained artifact digest does not match the metadata and manifest")
     return manifest, metadata
 
@@ -348,7 +388,7 @@ def main() -> int:
     args = build_parser().parse_args()
     try:
         args.handler(args)
-    except (ArtifactError, FileNotFoundError) as error:
+    except (ArtifactError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     return 0

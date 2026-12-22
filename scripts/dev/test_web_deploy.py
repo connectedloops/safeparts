@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import ast
 import functools
 import hashlib
 import http.server
@@ -38,9 +39,145 @@ class DeployArtifactTests(unittest.TestCase):
         self.assertEqual(expected, completed.returncode, completed.stdout)
         return completed
 
+    def prepare(self, site: Path, evidence: Path, expected: int = 0) -> None:
+        result = self.run_tool(
+            "prepare", "--site", str(site), "--evidence", str(evidence),
+            "--source-commit", SOURCE_COMMIT,
+            "--rust-version", "1.93.0",
+            "--bun-version", "1.3.11",
+            "--node-version", "22.13.0",
+            "--wasm-pack-version", "0.15.0",
+            "--wasm-bindgen-version", "0.2.108",
+            expected=expected,
+        )
+        self.assertNotIn("Traceback", result.stdout)
+
+    def test_artifact_tool_never_uses_recursive_tree_removal(self) -> None:
+        for node in ast.walk(ast.parse(ARTIFACT_TOOL.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Attribute):
+                self.assertNotEqual("rmtree", node.attr)
+            elif isinstance(node, ast.alias):
+                self.assertNotEqual("rmtree", node.name)
+
+    def test_prepare_rejects_overlapping_evidence_before_changing_the_site(self) -> None:
+        paths = (
+            "package/site", "package/site/new", "package",
+            "alias", "alias/site", "alias/site/new", "package/SITE/new",
+        )
+        for path in paths:
+            with self.subTest(path=path), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp).resolve() / "package"
+                site = root / "site"
+                site.mkdir(parents=True)
+                if "SITE" in path and not (root / "SITE").exists():
+                    self.skipTest("case-sensitive filesystem")
+                (site / "index.html").write_bytes(b"previous site")
+                self.prepare(site, root / "prior")
+                metadata = site / "safeparts-build" / "metadata.json"
+                prior = metadata.read_bytes()
+                (site / "index.html").write_bytes(b"original site")
+                (root / "keep").write_bytes(b"unrelated")
+                (root.parent / "alias").symlink_to(root, target_is_directory=True)
+                self.prepare(site, root.parent / path, expected=1)
+                self.assertEqual(prior, metadata.read_bytes())
+                self.assertEqual(b"original site", (site / "index.html").read_bytes())
+                self.assertEqual(b"unrelated", (root / "keep").read_bytes())
+                self.assertFalse((site / "new").exists())
+
+    def test_prepare_preserves_unrelated_files_in_output_directories(self) -> None:
+        for output, evidence in (
+            ("site/safeparts-build", "evidence"),
+            ("evidence", "evidence"),
+            ("evidence", "missing/../evidence"),
+        ):
+            with self.subTest(output=output, evidence=evidence), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp).resolve()
+                site = root / "site"
+                site.mkdir()
+                (site / "index.html").write_bytes(b"original site")
+                sentinel = root / output / "keep" / "notes.txt"
+                sentinel.parent.mkdir(parents=True)
+                sentinel.write_bytes(b"unrelated")
+                self.prepare(site, root / evidence, expected=1)
+                self.assertEqual(b"unrelated", sentinel.read_bytes())
+                self.assertEqual(b"original site", (site / "index.html").read_bytes())
+                self.assertFalse((site / "safeparts-build" / "content-manifest.sha256").exists())
+                self.assertFalse((root / "evidence" / "metadata.json").exists())
+
+    def test_prepare_rejects_unsafe_outputs_before_writing_any_file(self) -> None:
+        for path, kind in (
+            ("site/SAFEPARTS-BUILD", "directory"),
+            ("site/safeparts-build", "symlink"),
+            ("site/safeparts-build/metadata.json", "symlink"),
+            ("evidence", "symlink"),
+            ("evidence/content-manifest.sha256", "dangling"),
+            ("evidence/artifact-digest.sha256", "hardlink"),
+            ("evidence/metadata.json", "directory"),
+            ("evidence", "file"),
+            ("evidence/metadata.json", "file"),
+            ("site/safeparts-build/metadata.json", "file"),
+            ("blocked", "file"),
+            ("blocked", "dangling"),
+            ("blocked", "symlink"),
+        ):
+            with self.subTest(path=path, kind=kind), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp).resolve()
+                site = root / "site"
+                site.mkdir()
+                (site / "index.html").write_bytes(b"original site")
+                sentinel = root / "outside" / "keep"
+                sentinel.parent.mkdir()
+                sentinel.write_bytes(b"unrelated")
+                output = root / path
+                output.parent.mkdir(parents=True, exist_ok=True)
+                if kind == "file":
+                    output.write_bytes(b"blocked")
+                elif kind == "directory":
+                    output.mkdir()
+                    if output.parent == site and not (site / "safeparts-build").exists():
+                        self.skipTest("case-sensitive filesystem")
+                elif kind == "hardlink":
+                    output.hardlink_to(sentinel)
+                elif kind == "dangling":
+                    output.symlink_to(root / "missing")
+                else:
+                    output.symlink_to(sentinel if output.suffix else sentinel.parent)
+
+                evidence = root / ("blocked/evidence" if path == "blocked" else "evidence")
+                self.prepare(site, evidence, expected=1)
+                self.assertEqual(b"original site", (site / "index.html").read_bytes())
+                self.assertEqual(b"unrelated", sentinel.read_bytes())
+                self.assertFalse((sentinel.parent / "evidence").exists())
+                self.assertFalse((root / "missing").exists())
+                self.assertFalse((site / "safeparts-build" / "content-manifest.sha256").exists())
+                if kind == "directory":
+                    self.assertEqual([], list(output.iterdir()))
+                if kind == "file":
+                    self.assertEqual(b"blocked", output.read_bytes())
+                if kind in {"symlink", "dangling"}:
+                    self.assertTrue(output.is_symlink())
+
+    def test_prepare_checks_writable_evidence_before_refreshing_metadata(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            site = root / "site"
+            evidence = root / "evidence"
+            site.mkdir()
+            (site / "index.html").write_bytes(b"original site")
+            self.prepare(site, evidence)
+            (site / "index.html").write_bytes(b"updated site")
+            digest = evidence / "artifact-digest.sha256"
+            digest.chmod(0o444)
+            if os.access(digest, os.W_OK):
+                self.skipTest("read-only files writable by this user")
+            prior = (evidence / "metadata.json").read_bytes()
+            self.prepare(site, evidence, expected=1)
+            self.assertEqual(prior, (site / "safeparts-build" / "metadata.json").read_bytes())
+            self.assertEqual(prior, (evidence / "metadata.json").read_bytes())
+
     def test_prepare_records_and_verifies_the_deployed_content(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
+            root = Path(temp).resolve()
             site = root / "site"
             evidence = root / "evidence"
             (site / "assets").mkdir(parents=True)
@@ -49,25 +186,7 @@ class DeployArtifactTests(unittest.TestCase):
             (site / "assets" / "app.js").write_bytes(b"console.log('synthetic')\n")
             (site / "help" / "ar" / "index.html").write_text("Arabic help\n", encoding="utf-8")
 
-            self.run_tool(
-                "prepare",
-                "--site",
-                str(site),
-                "--evidence",
-                str(evidence),
-                "--source-commit",
-                SOURCE_COMMIT,
-                "--rust-version",
-                "1.93.0",
-                "--bun-version",
-                "1.3.11",
-                "--node-version",
-                "22.13.0",
-                "--wasm-pack-version",
-                "0.15.0",
-                "--wasm-bindgen-version",
-                "0.2.108",
-            )
+            self.prepare(site, evidence)
 
             manifest = (evidence / "content-manifest.sha256").read_text(encoding="utf-8")
             self.assertEqual(
@@ -94,9 +213,12 @@ class DeployArtifactTests(unittest.TestCase):
             )
             self.assertIn("content manifest does not match", failure.stdout)
 
+            self.prepare(site, evidence)
+            self.run_tool("verify", "--site", str(site), "--evidence", str(evidence))
+
     def test_verify_rejects_an_extra_file_under_the_evidence_directory(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
+            root = Path(temp).resolve()
             site = root / "site"
             evidence = root / "evidence"
             site.mkdir()
@@ -131,7 +253,7 @@ class DeployArtifactTests(unittest.TestCase):
 
     def test_verify_rejects_a_symlink_under_the_evidence_directory(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
+            root = Path(temp).resolve()
             site = root / "site"
             evidence = root / "evidence"
             site.mkdir()
@@ -166,7 +288,7 @@ class DeployArtifactTests(unittest.TestCase):
 
     def test_remote_verification_checks_identity_encoded_served_bytes(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
+            root = Path(temp).resolve()
             site = root / "site"
             evidence = root / "evidence"
             (site / "help").mkdir(parents=True)
@@ -225,7 +347,7 @@ class DeployArtifactTests(unittest.TestCase):
 
     def test_remote_metadata_mismatch_reports_expected_and_observed_identity(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
+            root = Path(temp).resolve()
             site = root / "site"
             evidence = root / "evidence"
             site.mkdir()
@@ -288,7 +410,7 @@ class DeployArtifactTests(unittest.TestCase):
 
     def test_remote_metadata_mismatch_handles_malformed_json_root(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
+            root = Path(temp).resolve()
             site = root / "site"
             evidence = root / "evidence"
             site.mkdir()
@@ -342,7 +464,7 @@ class DeployArtifactTests(unittest.TestCase):
 
     def test_remote_metadata_mismatch_bounds_variable_diagnostics(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
+            root = Path(temp).resolve()
             site = root / "site"
             evidence = root / "evidence"
             site.mkdir()
@@ -411,7 +533,7 @@ class DeployArtifactTests(unittest.TestCase):
 
     def test_remote_verification_rejects_expected_bytes_served_as_an_error(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
+            root = Path(temp).resolve()
             site = root / "site"
             evidence = root / "evidence"
             site.mkdir()
