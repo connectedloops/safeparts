@@ -93,6 +93,10 @@ void RustWorker::replaceRecovery(quint64 generation, QList<SecureByteBuffer> inp
     emitOperation(output);
 }
 
+void RustWorker::refreshProtectedInspection(quint64 generation) {
+    emitOperation(operation_->refresh_protected_inspection(generation));
+}
+
 void RustWorker::recover(quint64 generation, SecureByteBuffer passphrase) {
     emit recoveryExecutionStarted(generation);
     BytesOutput output = operation_->recover_bytes_with_passphrase(generation, slice(passphrase));

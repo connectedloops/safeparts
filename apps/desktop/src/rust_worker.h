@@ -18,6 +18,7 @@ public slots:
                 int encoding, SecureByteBuffer passphrase);
     void encodeShare(quint64 generation, quint16 index, int purpose);
     void replaceRecovery(quint64 generation, QList<SecureByteBuffer> inputs, int encoding);
+    void refreshProtectedInspection(quint64 generation);
     void recover(quint64 generation, SecureByteBuffer passphrase);
     void recoveredBytes(quint64 generation, int purpose);
 
