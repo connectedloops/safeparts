@@ -9,7 +9,7 @@ Owns browser smoke, end-to-end, docs route, and accessibility tests for the supp
 - `*.spec.ts`: Playwright and axe coverage used by CI. `desktop-*.spec.ts` is dormant reference source excluded by the standard Playwright config.
 - `docs.smoke.spec.ts` and `docs.a11y.spec.ts`: bilingual help route/accessibility coverage, including generated changelog navigation, literal history text, LTR isolation, same-tab references, and localized opener-isolated app links.
 - `container-smoke.sh`: clean image build and offline runtime HTTP checks used by CI.
-- `a11y-utils.ts`: shared accessibility and WASM-ready helpers.
+- `a11y-utils.ts`: shared accessibility and UI readiness helpers. Wait for the visible Split tab, not a development-only import or lazy WASM initialization.
 - `tsconfig.json`: test TypeScript settings.
 
 ## Local Contracts
@@ -20,6 +20,7 @@ Owns browser smoke, end-to-end, docs route, and accessibility tests for the supp
 - Sensitive-input coverage inspects live effective spellchecking and writing-assistance attributes in English and Arabic, including added Recovery-share fields, and checks exact input/paste content and Share encoding detection with synthetic data.
 - Active suites require only web/help servers. Retained desktop tests are not smoke/full verification or web parity requirements.
 - `retirement.e2e.spec.ts` covers bilingual Mac beta discovery, tagged release and checksum guidance, CLI/TUI downloads, and recovery from retired apps.
+- `split-parameters.e2e.spec.ts` exercises count validation through the generated JavaScript binding, including values that would wrap or truncate in a byte parameter.
 - Generated WASM module mocks must match both `/src/wasm_pkg/safeparts_wasm.js` in dev and `/assets/safeparts_wasm-<hash>.js` in built artifacts, allow query strings, and assert interception. Match the public module URL without hardcoding hashes or minifier internals.
 - Accessibility tests should fail on serious, critical, and total axe violations unless a task explicitly changes the policy.
 
@@ -30,7 +31,7 @@ Owns browser smoke, end-to-end, docs route, and accessibility tests for the supp
 - Add tests for stable workflows, not temporary UI experiments.
 - Verify output with browser Selection and clipboard writes, not hidden DOM copies. `readable-output.e2e.spec.ts` covers exact selection, state-backed copy, Unicode/whitespace, English/Arabic, motion preferences, and bounded DOM size for a synthetic 4 KiB Secret.
 - Split tests open the single Advanced disclosure through its summary before interacting with hidden controls. `split-result-lifetime.e2e.spec.ts` covers visible basic count inputs and their result invalidation while Advanced is closed, initial closure, keyboard opening, retained hidden settings, original bilingual wording, inline mismatch placement beneath confirmation, disabled Split while a mismatch is hidden, and output preservation across disclosure toggles.
-- `split-touch-focus.e2e.spec.ts` covers coarse-pointer numeric focus. Wait for deferred focus work and prove selection by typing a replacement; clicking or filling alone can mask focus regressions. Check page errors, blur/unmount safety, bounds, result invalidation, and English/Arabic layouts.
+- `split-touch-focus.e2e.spec.ts` covers count editing on both pointer types. Wait for deferred touch focus, then type one digit at a time; bulk replacement alone masks intermediate threshold changes. Check generated `k` and `n` with real WASM `inspect_share`, invalid drafts, shortcut gating, steppers, result invalidation, focus safety, and both languages.
 
 ## Verification
 

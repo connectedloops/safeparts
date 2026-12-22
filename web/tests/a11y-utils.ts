@@ -78,26 +78,9 @@ export async function expectNoA11yViolations(page: Page): Promise<void> {
   ).toHaveLength(0)
 }
 
-/**
- * Wait for the WASM module to be ready.
- * The web app shows a loading state until WASM is initialized.
- */
+/** Wait only for the UI: WASM loads lazily and tests may delay its response. */
 export async function waitForWasmReady(page: Page): Promise<void> {
   await expect(page.getByRole('tab', { name: /split|تقسيم/i })).toBeVisible()
-  await page.waitForFunction(
-    async () => {
-      try {
-        const dynamicImport = new Function('path', 'return import(path)') as (
-          path: string,
-        ) => Promise<unknown>
-        await dynamicImport('/src/wasm_pkg/safeparts_wasm.js')
-        return true
-      } catch {
-        return false
-      }
-    },
-    { timeout: 30000 },
-  )
 }
 
 export async function openSplitOptions(page: Page) {

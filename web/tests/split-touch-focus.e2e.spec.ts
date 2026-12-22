@@ -1,5 +1,8 @@
+import { readFile } from 'node:fs/promises'
+
 import { expect, test, type Page } from '@playwright/test'
 
+import initWasm, { inspect_share } from '../src/wasm_pkg/safeparts_wasm.js'
 import { openSplitOptions, waitForWasmReady } from './a11y-utils'
 
 // Wait past the focus handler's deferred work, not just the focus dispatch.
@@ -7,6 +10,52 @@ async function nextFrames(page: Page) {
   await page.evaluate(() => new Promise<void>((resolve) => {
     requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
   }))
+}
+
+for (const pointer of ['fine', 'coarse']) {
+  test.describe(`Split counts with a ${pointer} pointer @smoke`, () => {
+    test.use({ hasTouch: pointer === 'coarse' })
+
+    test('typing 20 one digit at a time preserves the 3-of-5 threshold in every share', async ({ page }) => {
+      const bytes = await readFile(new URL('../src/wasm_pkg/safeparts_wasm_bg.wasm', import.meta.url))
+      await initWasm({ module_or_path: Uint8Array.from(bytes) })
+      await page.goto('/')
+      await waitForWasmReady(page)
+      expect(await page.evaluate(pointer => matchMedia(`(pointer: ${pointer})`).matches, pointer)).toBe(true)
+      const panel = page.locator('#split-panel')
+      const threshold = panel.locator('#split-k')
+      const count = panel.locator('#split-n')
+      const split = panel.getByRole('button', { name: 'Split', exact: true })
+      const shares = panel.locator('div[dir="ltr"].input')
+      await panel.locator('textarea').fill('synthetic-count-edit')
+      await count.fill('5')
+      await threshold.fill('3')
+      await split.click()
+      await expect(shares).toHaveCount(5)
+
+      await count.focus()
+      await nextFrames(page)
+      if (pointer === 'fine') await count.selectText()
+      await page.keyboard.press('2')
+      await expect(count).toHaveValue('2')
+      await expect(threshold).toHaveValue('3')
+      await expect(split).toBeDisabled()
+      await expect(panel.getByRole('alert')).toHaveText('Total shares must be at least the minimum needed to recover.')
+      await expect(shares).toHaveCount(0)
+      await page.keyboard.press('Control+Enter')
+      await expect(shares).toHaveCount(0)
+
+      await page.keyboard.press('0')
+      await expect(count).toHaveValue('20')
+      await expect(threshold).toHaveValue('3')
+      await expect(panel.getByRole('alert')).toHaveCount(0)
+      await page.keyboard.press('Control+Enter')
+      await expect(shares).toHaveCount(20)
+      for (const share of await shares.allTextContents()) {
+        expect(inspect_share(share, 'auto')).toMatchObject({ k: 3, n: 20 })
+      }
+    })
+  })
 }
 
 test.describe('Split touch focus @smoke', () => {
@@ -139,21 +188,74 @@ test.describe('Split touch focus @smoke', () => {
     await expect(threshold).toHaveValue('3')
     await expect(count).toHaveValue('4')
 
-    await replace(count, '999')
-    await expect(count).toHaveValue('255')
+    await replace(count, '255')
     await expect(increase.last()).toBeDisabled()
-    await replace(threshold, '999')
-    await expect(threshold).toHaveValue('255')
+    await replace(threshold, '255')
     await expect(increase.first()).toBeDisabled()
-    await replace(count, '1')
-    await expect(count).toHaveValue('2')
-    await expect(threshold).toHaveValue('2')
-    await expect(decrease.first()).toBeDisabled()
+    await decrease.last().click()
+    await expect(count).toHaveValue('254')
+    await expect(threshold).toHaveValue('255')
+    await expect(panel.getByRole('button', { name: 'Split', exact: true })).toBeDisabled()
+    await increase.last().click()
+    await expect(panel.getByRole('button', { name: 'Split', exact: true })).toBeEnabled()
+    await replace(count, '2')
+    await expect(threshold).toHaveValue('255')
     await expect(decrease.last()).toBeDisabled()
-    await replace(threshold, '1')
-    await expect(threshold).toHaveValue('2')
+    await replace(threshold, '2')
+    await expect(decrease.first()).toBeDisabled()
     expect(errors).toEqual([])
   })
+})
+
+test('invalid count edits block Split until corrected, including in Arabic @smoke', async ({ page }) => {
+  await page.goto('/')
+  await waitForWasmReady(page)
+  const panel = page.locator('#split-panel')
+  const threshold = panel.locator('#split-k')
+  const count = panel.locator('#split-n')
+  const split = panel.getByRole('button', { name: /^(Split|قسم)$/ })
+  const error = panel.getByRole('alert')
+  await panel.locator('textarea').fill('synthetic-count-edit')
+  await count.fill('5')
+  await threshold.fill('3')
+  await split.click()
+  await expect(panel.getByRole('status')).toHaveText('5 Recovery shares ready.')
+
+  for (const value of ['', '1', '256', '3.5']) {
+    await count.fill(value)
+    await expect(count).toHaveValue(value)
+    await expect(threshold).toHaveValue('3')
+    await expect(count).toHaveAttribute('aria-invalid', 'true')
+    await expect(error).toHaveText('Enter whole numbers from 2 to 255 for both counts.')
+    await expect(split).toBeDisabled()
+    await page.keyboard.press('Meta+Enter')
+    await expect(panel.getByRole('status')).toHaveCount(0)
+  }
+  await page.getByRole('button', { name: 'العربية' }).click()
+  await expect(error).toHaveText('أدخل عددًا صحيحًا من 2 إلى 255 في كل حقل.')
+  await count.fill('2')
+  await expect(error).toHaveText('يجب ألا يقل إجمالي الحصص عن الحد الأدنى للاستعادة.')
+  await expect(threshold).toHaveValue('3')
+  await expect(split).toBeDisabled()
+  await count.fill('20')
+  await expect(threshold).toHaveValue('3')
+  await expect(split).toBeEnabled()
+  await expect(error).toHaveCount(0)
+  await expect(panel.getByRole('status')).toHaveCount(0)
+  await split.click()
+  await expect(panel.getByRole('status')).toHaveText('20 حصص استرداد جاهزة.')
+  await threshold.fill('2.5')
+  await expect(panel.getByRole('status')).toHaveCount(0)
+  await expect(split).toBeDisabled()
+  await expect(threshold).toHaveAttribute('aria-invalid', 'true')
+  await threshold.fill('3')
+  await count.fill('3')
+  await count.press('ArrowDown')
+  await expect(count).toHaveValue('2')
+  await expect(threshold).toHaveValue('3')
+  await expect(split).toBeDisabled()
+  await count.press('ArrowUp')
+  await expect(split).toBeEnabled()
 })
 
 test('fine-pointer focus keeps native caret behavior @smoke', async ({ page }) => {

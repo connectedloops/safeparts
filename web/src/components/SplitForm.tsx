@@ -36,12 +36,16 @@ function resizeTextarea(textarea: HTMLTextAreaElement) {
   textarea.style.height = `${textarea.scrollHeight}px`;
 }
 
+function isValidCount(value: number): boolean {
+  return Number.isInteger(value) && value >= 2 && value <= 255;
+}
+
 export function SplitForm({ strings }: SplitFormProps) {
   const secretTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const splitOperationRef = useRef(0);
   const [secret, setSecret] = useState("");
-  const [k, setK] = useState(2);
-  const [n, setN] = useState(3);
+  const [kInput, setKInput] = useState("2");
+  const [nInput, setNInput] = useState("3");
   const [isCoarsePointer, setIsCoarsePointer] = useState(() => {
     const media = typeof window !== "undefined" ? window.matchMedia?.("(pointer: coarse)") : null;
     return media?.matches ?? false;
@@ -68,20 +72,6 @@ export function SplitForm({ strings }: SplitFormProps) {
     secretTextareaRef.current = textarea;
     if (textarea) resizeTextarea(textarea);
   }, []);
-
-  function clampK(nextK: number, nextN: number): number {
-    if (!Number.isFinite(nextK)) return 2;
-    if (!Number.isFinite(nextN)) return 2;
-
-    const safeN = Math.min(255, Math.max(2, Math.floor(nextN)));
-    const safeK = Math.floor(nextK);
-    return Math.min(safeN, Math.max(2, safeK));
-  }
-
-  function clampN(nextN: number): number {
-    if (!Number.isFinite(nextN)) return 2;
-    return Math.min(255, Math.max(2, Math.floor(nextN)));
-  }
 
   function selectAllOnFocus(e: FocusEvent<HTMLInputElement>) {
     if (!isCoarsePointer) return;
@@ -118,10 +108,16 @@ export function SplitForm({ strings }: SplitFormProps) {
     },
   ];
 
+  const k = Number(kInput);
+  const n = Number(nInput);
+  const validK = isValidCount(k);
+  const validN = isValidCount(n);
+  const maxK = validN ? n : 255;
+  const countsValid = validK && validN && k <= n;
+  const countErrorId = countsValid ? undefined : "split-count-error";
   const passphrasesMatch =
     passphrase.length === 0 || passphrase === passphraseConfirmation;
-  const canSplit =
-    secret.length > 0 && k >= 2 && n >= 2 && n <= 255 && passphrasesMatch;
+  const canSplit = secret.length > 0 && countsValid && passphrasesMatch;
 
   function invalidateGeneratedShares() {
     splitOperationRef.current += 1;
@@ -136,19 +132,16 @@ export function SplitForm({ strings }: SplitFormProps) {
     setSecret(value);
   }
 
-  function updateK(value: number) {
-    const safeK = clampK(value, n);
-    if (safeK === k) return;
+  function updateK(value: string) {
+    if (value === kInput) return;
     invalidateGeneratedShares();
-    setK(safeK);
+    setKInput(value);
   }
 
-  function updateN(value: number) {
-    const safeN = clampN(value);
-    if (safeN === n) return;
+  function updateN(value: string) {
+    if (value === nInput) return;
     invalidateGeneratedShares();
-    setN(safeN);
-    setK((previousK) => clampK(previousK, safeN));
+    setNInput(value);
   }
 
   function updateEncoding(value: Encoding) {
@@ -171,10 +164,7 @@ export function SplitForm({ strings }: SplitFormProps) {
   }
 
   async function onSplit() {
-    if (!passphrasesMatch) {
-      setError(strings.passphraseMismatch);
-      return;
-    }
+    if (!canSplit || busy) return;
 
     const operationId = splitOperationRef.current + 1;
     splitOperationRef.current = operationId;
@@ -279,9 +269,11 @@ export function SplitForm({ strings }: SplitFormProps) {
                     type="number"
                     inputMode="numeric"
                     min={2}
-                    max={Math.min(255, n)}
-                    value={k}
-                    onChange={(e) => updateK(Number(e.target.value))}
+                    max={maxK}
+                    value={kInput}
+                    onChange={(e) => updateK(e.target.value)}
+                    aria-invalid={!validK || k > maxK}
+                    aria-describedby={countErrorId}
                     onFocus={selectAllOnFocus}
                     onClick={selectAllOnClick}
                     className="input-stepper-field"
@@ -291,8 +283,8 @@ export function SplitForm({ strings }: SplitFormProps) {
                     <button
                       type="button"
                       className="grid h-10 w-10 place-items-center rounded-lg border border-emerald-500/15 bg-black/35 text-sm text-slate-200 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
-                      onClick={() => updateK(k - 1)}
-                      disabled={k <= 2}
+                      onClick={() => updateK(String(k - 1))}
+                      disabled={!validK || k <= 2}
                       aria-label={strings.decrement}
                       title={strings.decrement}
                     >
@@ -301,8 +293,8 @@ export function SplitForm({ strings }: SplitFormProps) {
                     <button
                       type="button"
                       className="grid h-10 w-10 place-items-center rounded-lg border border-emerald-500/15 bg-black/35 text-sm text-slate-200 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
-                      onClick={() => updateK(k + 1)}
-                      disabled={k >= Math.min(255, n)}
+                      onClick={() => updateK(String(k + 1))}
+                      disabled={!validK || k >= maxK}
                       aria-label={strings.increment}
                       title={strings.increment}
                     >
@@ -315,9 +307,11 @@ export function SplitForm({ strings }: SplitFormProps) {
                   id="split-k"
                   type="number"
                   min={2}
-                  max={Math.min(255, n)}
-                  value={k}
-                  onChange={(e) => updateK(Number(e.target.value))}
+                  max={maxK}
+                  value={kInput}
+                  onChange={(e) => updateK(e.target.value)}
+                  aria-invalid={!validK || k > maxK}
+                  aria-describedby={countErrorId}
                   className="input mt-2"
                   aria-labelledby="k-label"
                 />
@@ -336,8 +330,10 @@ export function SplitForm({ strings }: SplitFormProps) {
                     inputMode="numeric"
                     min={2}
                     max={255}
-                    value={n}
-                    onChange={(e) => updateN(Number(e.target.value))}
+                    value={nInput}
+                    onChange={(e) => updateN(e.target.value)}
+                    aria-invalid={!validN || (validK && n < k)}
+                    aria-describedby={countErrorId}
                     onFocus={selectAllOnFocus}
                     onClick={selectAllOnClick}
                     className="input-stepper-field"
@@ -347,8 +343,8 @@ export function SplitForm({ strings }: SplitFormProps) {
                     <button
                       type="button"
                       className="grid h-10 w-10 place-items-center rounded-lg border border-emerald-500/15 bg-black/35 text-sm text-slate-200 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
-                      onClick={() => updateN(n - 1)}
-                      disabled={n <= 2}
+                      onClick={() => updateN(String(n - 1))}
+                      disabled={!validN || n <= 2}
                       aria-label={strings.decrement}
                       title={strings.decrement}
                     >
@@ -357,8 +353,8 @@ export function SplitForm({ strings }: SplitFormProps) {
                     <button
                       type="button"
                       className="grid h-10 w-10 place-items-center rounded-lg border border-emerald-500/15 bg-black/35 text-sm text-slate-200 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
-                      onClick={() => updateN(n + 1)}
-                      disabled={n >= 255}
+                      onClick={() => updateN(String(n + 1))}
+                      disabled={!validN || n >= 255}
                       aria-label={strings.increment}
                       title={strings.increment}
                     >
@@ -372,14 +368,21 @@ export function SplitForm({ strings }: SplitFormProps) {
                   type="number"
                   min={2}
                   max={255}
-                  value={n}
-                  onChange={(e) => updateN(Number(e.target.value))}
+                  value={nInput}
+                  onChange={(e) => updateN(e.target.value)}
+                  aria-invalid={!validN || (validK && n < k)}
+                  aria-describedby={countErrorId}
                   className="input mt-2"
                   aria-labelledby="n-label"
                 />
               )}
             </label>
           </div>
+          {!countsValid ? (
+            <p id={countErrorId} role="alert" className="mt-2 text-xs text-rose-400">
+              {validK && validN ? strings.tooFewShares : strings.invalidCounts}
+            </p>
+          ) : null}
         </div>
 
         <div className="split-options">
