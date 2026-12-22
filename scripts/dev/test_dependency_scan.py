@@ -75,6 +75,18 @@ for path in paths:
         vulnerable = False
     package = {"ID": "fixture@1.0.0", "Name": "fixture", "Version": "1.0.0", "Dev": True}
     packages = [package]
+    if args[0] == "fs" and mode != "cargo-partial":
+        packages.extend([
+            {"ID": "fixture@2.0.0+wasi-0.2.12", "Name": "fixture", "Version": "2.0.0+wasi-0.2.12"},
+            {"ID": "safeparts@0.1.0", "Name": "safeparts", "Version": "0.1.0"}])
+        if mode == "cargo-swap":
+            packages[1] = {"ID": "fixture@2.0.0", "Name": "fixture", "Version": "2.0.0"}
+        if mode == "cargo-extra":
+            packages.append({"ID": "extra@1.0.0", "Name": "extra", "Version": "1.0.0"})
+        if mode == "cargo-duplicate":
+            packages.append(package)
+        if mode == "cargo-reused-id":
+            packages[1]["ID"] = package["ID"]
     if args[0] == "sbom":
         packages = [{"ID": c["name"] + "@" + c["version"], "Name": c["name"], "Version": c["version"]}
                     for c in json.loads(text)["components"]]
@@ -84,11 +96,17 @@ for path in paths:
             packages.append({"Name": "unexpected", "Version": "1.0.0"})
         if mode == "bad-package":
             packages[0]["Version"] = None
+    if mode == "duplicate-key-" + args[0]:
+        vulnerable = True
     finding_package = next((p for p in packages if p["Name"] == "fixture-vulnerable"), package)
     results.append({"Target": "Node.js" if args[0] == "sbom" else str(path.relative_to(args[-1])), "Class": "lang-pkgs",
         "Type": "node-pkg" if args[0] == "sbom" else "cargo", "Packages": packages,
         "Vulnerabilities": [{"VulnerabilityID": "GHSA-fixture-dev", "PkgID": finding_package["ID"],
             "PkgName": finding_package["Name"], "InstalledVersion": finding_package["Version"], "Severity": "HIGH"}] if vulnerable else []})
+if args[0] == "fs" and mode == "cargo-outside":
+    results[0]["Vulnerabilities"][0]["InstalledVersion"] = "3.0.0"
+if args[0] == "fs" and mode == "cargo-conflict":
+    results[0]["Vulnerabilities"][0]["PkgID"] = "fixture@2.0.0+wasi-0.2.12"
 if mode == "missing-result":
     results.pop()
 if mode == "extra-result":
@@ -99,7 +117,9 @@ if mode == "wrong-type":
     results[0]["Type"] = "gemspec"
 if mode == "bad-vulnerability":
     results[0]["Vulnerabilities"] = [{}]
-if mode == "wrong-schema":
+if mode == "duplicate-key-" + args[0]:
+    print('{"SchemaVersion": 2, "Results": [' + json.dumps(results[0])[:-1] + ', "Vulnerabilities": []}]}')
+elif mode == "wrong-schema":
     print(json.dumps({"error": "advisory lookup failed"}))
 else:
     print(json.dumps({"SchemaVersion": 2, "Results": results}))
@@ -126,7 +146,19 @@ class DependencyScanTests(unittest.TestCase):
         self.env = dict(os.environ, PATH=str(tools) + os.pathsep + os.environ["PATH"])
         self.put("Cargo.toml", '[workspace]\nmembers = ' + json.dumps([f"crates/{c}" for c in CRATES]) +
                  '\nexclude = ["desktop/src-tauri", "crates/safeparts_uniffi"]\n')
-        self.put("Cargo.lock", 'version = 4\n[[package]]\nname = "fixture"\nversion = "1.0.0"\n')
+        self.put("Cargo.lock", '''version = 4
+[[package]]
+name = "fixture"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+[[package]]
+name = "fixture"
+version = "2.0.0+wasi-0.2.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+[[package]]
+name = "safeparts"
+version = "0.1.0"
+''')
         for crate in CRATES:
             self.put(f"crates/{crate}/Cargo.toml", f'[package]\nname = "{crate}"\nversion = "0.1.0"\n')
         for directory in ("web", "web/help", "desktop"):
@@ -147,6 +179,79 @@ class DependencyScanTests(unittest.TestCase):
                                 text=True, capture_output=True)
         path = self.root / f"target/security/{scope}/report.json"
         return result, json.loads(path.read_text()) if path.exists() else {}
+
+    def test_duplicate_scanner_keys_cannot_hide_findings(self) -> None:
+        for command in ("fs", "sbom"):
+            with self.subTest(command=command):
+                result, report = self.scan(mode="duplicate-key-" + command)
+                self.assertEqual(result.returncode, 2, result.stdout)
+                self.assertEqual(report["status"], "error")
+                self.assertFalse(report["coverage_complete"])
+                self.assertIsNone(report["finding_count"])
+                self.assertEqual(report["errors"], ["duplicate JSON key"])
+                self.assertNotIn("Vulnerabilities", result.stdout)
+
+    def test_one_cargo_package_cannot_prove_coverage_of_the_lockfile(self) -> None:
+        result, report = self.scan(mode="cargo-partial")
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertEqual(report["status"], "error")
+        self.assertFalse(report["coverage_complete"])
+        self.assertIsNone(report["finding_count"])
+        comparison = report["cargo_inventory_comparison"][0]
+        self.assertEqual(comparison["scanned_identities"], 1)
+        self.assertEqual(comparison["missing"], [["fixture", "2.0.0+wasi-0.2.12"], ["safeparts", "0.1.0"]])
+        self.assertEqual(result.stdout, (self.root / "target/security/supported/summary.txt").read_text())
+        self.assertIn("Cargo.lock inventory: 3 lock records; 3 expected identities; 1 scanned", result.stdout)
+        self.assertIn("ERROR", result.stdout)
+
+    def test_cargo_requires_exact_versions_and_local_crates_once_each(self) -> None:
+        result, report = self.scan()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertTrue(report["coverage_complete"])
+        comparison = report["cargo_inventory_comparison"][0]
+        self.assertEqual(comparison["scanned_identities"], 3)
+        self.assertEqual(comparison["identities"], [
+            {"name": "fixture", "version": "1.0.0"},
+            {"name": "fixture", "version": "2.0.0+wasi-0.2.12"},
+            {"name": "safeparts", "version": "0.1.0"}])
+        self.assertNotIn("BunLockKeys", report["results"][0]["Packages"][0])
+        for mode, unexpected in (("cargo-swap", [["fixture", "2.0.0"]]),
+                                 ("cargo-extra", [["extra", "1.0.0"]]), ("cargo-duplicate", [])):
+            with self.subTest(mode=mode):
+                result, report = self.scan(mode=mode)
+                self.assertEqual(result.returncode, 2, result.stdout)
+                self.assertFalse(report["coverage_complete"])
+                self.assertIsNone(report["finding_count"])
+                self.assertEqual(report["cargo_inventory_comparison"][0]["unexpected"], unexpected)
+
+    def test_cargo_ambiguous_or_unsupported_lock_records_never_disappear(self) -> None:
+        original = (self.root / "Cargo.lock").read_text()
+        for change in ('[[package]]\nname = "fixture"\nversion = "1.0.0"',
+                       'source = "git+https://example.invalid/private-source"',
+                       '[[package]]\nname = "fixture"\nversion = "bad-version"'):
+            with self.subTest(change=change):
+                self.put("Cargo.lock", original + change + "\n")
+                result, report = self.scan()
+                self.assertEqual(result.returncode, 2, result.stdout)
+                self.assertFalse(report["coverage_complete"])
+                self.assertIsNone(report["finding_count"])
+                self.assertIn("Cargo.lock", " ".join(report["errors"]))
+                self.assertNotIn("private-source", result.stdout + json.dumps(report))
+
+    def test_cargo_findings_must_match_the_scanned_package_version(self) -> None:
+        path = self.root / "Cargo.lock"
+        path.write_text(path.read_text() + "# fixture-vulnerable\n")
+        result, report = self.scan()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertTrue(report["coverage_complete"])
+        self.assertEqual(report["totals"]["dev_findings"], 1)
+        for mode in ("cargo-outside", "cargo-conflict", "cargo-reused-id"):
+            with self.subTest(mode=mode):
+                result, report = self.scan(mode=mode)
+                self.assertEqual(result.returncode, 2, result.stdout)
+                self.assertFalse(report["coverage_complete"])
+                self.assertIsNone(report["finding_count"])
+                self.assertIn("Cargo.lock", " ".join(report["errors"]))
 
     def test_supported_scan_retains_dev_findings_without_example_or_retired_inputs(self) -> None:
         path = self.root / "web/help/bun.lock"
@@ -237,6 +342,12 @@ class DependencyScanTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertEqual(report["finding_count"], 1)
         self.assertIn("mobile/src-native/Cargo.lock: 1", result.stdout)
+        result, report = self.scan("retired", mode="cargo-partial")
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertFalse(report["coverage_complete"])
+        self.assertIsNone(report["finding_count"])
+        self.assertIn("INCOMPLETE COVERAGE", result.stdout)
+        self.assertIn("mobile/src-native/Cargo.lock", " ".join(report["errors"]))
 
     def test_missing_or_invalid_scanner_inventory_never_passes(self) -> None:
         for mode in ("missing-result", "extra-result", "empty-packages", "wrong-type", "bad-vulnerability", "wrong-schema"):

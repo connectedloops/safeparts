@@ -20,6 +20,10 @@ from urllib.parse import quote
 
 TRIVY_VERSION = "0.74.0"
 BUN_VERSION = "1.3.11"
+NUMBER = r"(?:0|[1-9][0-9]*)"
+PRERELEASE = r"(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)"
+SEMVER = (rf"{NUMBER}\.{NUMBER}\.{NUMBER}(?:-{PRERELEASE}(?:\.{PRERELEASE})*)?"
+          r"(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?")
 ACTIVE_CRATES = {
     "crates/safeparts_core",
     "crates/safeparts",
@@ -74,7 +78,7 @@ def unique_object(pairs: list[tuple[str, Any]]) -> dict:
     result = {}
     for key, value in pairs:
         if key in result:
-            raise ValueError(f"duplicate JSON key: {key}")
+            raise ValueError("duplicate JSON key")
         result[key] = value
     return result
 
@@ -91,7 +95,7 @@ def strict_jsonc(text: str) -> dict:
 
 def validate_inputs(repo: Path, work: Path, graphs: dict[str, str], report: dict[str, Any]) -> dict[str, dict]:
     manifests = []
-    bun_inventories = {}
+    inventories = {}
     if report["scope"] == "supported":
         workspace = tomllib.loads(input_file(repo, "Cargo.toml").read_text())["workspace"]
         if set(workspace["members"]) != ACTIVE_CRATES or not {"desktop/src-tauri", "crates/safeparts_uniffi"} <= set(workspace.get("exclude", [])):
@@ -99,10 +103,6 @@ def validate_inputs(repo: Path, work: Path, graphs: dict[str, str], report: dict
         manifests = ["Cargo.toml", *[f"{crate}/Cargo.toml" for crate in sorted(ACTIVE_CRATES)]]
         for manifest in manifests:
             input_file(repo, manifest)
-        metadata = json.loads(run(["cargo", "metadata", "--locked", "--all-features", "--format-version", "1"], repo, report))
-        members = {package["name"] for package in metadata["packages"] if package["id"] in metadata["workspace_members"]}
-        if members != {Path(crate).name for crate in ACTIVE_CRATES}:
-            raise ValueError("Cargo metadata differs from the supported workspace")
     bun_version = run(["bun", "--version"], work, report).strip()
     if bun_version != BUN_VERSION:
         raise ValueError(f"Bun {BUN_VERSION} required to parse Bun lockfiles; run mise install")
@@ -110,9 +110,12 @@ def validate_inputs(repo: Path, work: Path, graphs: dict[str, str], report: dict
     for relative, kind in graphs.items():
         path = input_file(repo, relative)
         if kind == "cargo":
-            lock = tomllib.loads(path.read_text())
-            if not isinstance(lock.get("package"), list) or not lock["package"]:
-                raise ValueError(f"empty Cargo graph: {relative}")
+            inventories[relative] = cargo_inventory(tomllib.loads(path.read_text()), relative)
+            if report["scope"] == "supported":
+                metadata = json.loads(run(["cargo", "metadata", "--locked", "--all-features", "--format-version", "1"], repo, report))
+                members = {package["name"] for package in metadata["packages"] if package["id"] in metadata["workspace_members"]}
+                if members != {Path(crate).name for crate in ACTIVE_CRATES}:
+                    raise ValueError("Cargo metadata differs from the supported workspace")
             continue
         manifest_path = str(Path(relative).with_name("package.json"))
         manifest = json.loads(input_file(repo, manifest_path).read_text())
@@ -128,25 +131,45 @@ def validate_inputs(repo: Path, work: Path, graphs: dict[str, str], report: dict
                 raise ValueError(f"{manifest_path} {key} differs from {relative}")
         if manifest.get("workspaces") or manifest.get("overrides") or manifest.get("resolutions"):
             raise ValueError(f"{manifest_path}: workspace or override policy requires explicit scan review")
-        bun_inventories[relative] = bun_inventory(lock, relative)
+        inventories[relative] = bun_inventory(lock, relative)
     report["manifests"] = [{"path": path, "sha256": sha256(input_file(repo, path))} for path in manifests]
-    return bun_inventories
+    return inventories
+
+
+def cargo_inventory(lock: dict, relative: str) -> dict:
+    packages = lock.get("package")
+    if not isinstance(packages, list) or not packages:
+        raise ValueError(f"empty Cargo graph: {relative}")
+    # Pinned Trivy lists source-less workspace/path crates too, but cannot
+    # distinguish different sources for the same advisory name/version.
+    identities = set()
+    for index, package in enumerate(packages, 1):
+        if not isinstance(package, dict):
+            raise ValueError(f"invalid Cargo package: {relative} record {index}")
+        name, version = package.get("name"), package.get("version")
+        if not (isinstance(name, str) and re.fullmatch(r"[a-zA-Z0-9_-]+", name)
+                and isinstance(version, str) and re.fullmatch(SEMVER, version)):
+            raise ValueError(f"invalid Cargo identity: {relative} record {index}")
+        if package.get("source") not in (None, "registry+https://github.com/rust-lang/crates.io-index"):
+            raise ValueError(f"unsupported Cargo source: {relative} record {index}")
+        if (name, version) in identities:
+            raise ValueError(f"duplicate Cargo identity: {relative} record {index}")
+        identities.add((name, version))
+    return {"path": relative, "lock_records": len(packages),
+            "identities": [{"name": name, "version": version} for name, version in sorted(identities)]}
 
 
 def bun_inventory(lock: dict, relative: str) -> dict:
     # Bun keys are resolution paths, not npm names. The tuple's first field is
     # canonical even for nested/scoped packages and npm aliases.
     identities: dict[tuple[str, str], list[str]] = {}
-    number = r"(?:0|[1-9][0-9]*)"
-    prerelease = r"(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)"
-    version_pattern = rf"{number}\.{number}\.{number}(?:-{prerelease}(?:\.{prerelease})*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?"
     if not isinstance(lock["packages"], dict):
         raise ValueError(f"invalid Bun packages: {relative}")
     for key, record in lock["packages"].items():
         if not isinstance(key, str) or not key or not isinstance(record, list) or not record or not isinstance(record[0], str):
             raise ValueError(f"invalid Bun package: {relative}: {key}")
         match = re.fullmatch(r"(@[a-z0-9._~-]+/[a-z0-9._~-]+|[a-z0-9._~-]+)@"
-                             rf"({version_pattern})", record[0])
+                             rf"({SEMVER})", record[0])
         if not match:
             raise ValueError(f"unsupported Bun package identity: {relative}: {key}: {record[0]}")
         identities.setdefault((match[1], match[2]), []).append(key)
@@ -165,20 +188,30 @@ def bun_sbom(inventory: dict) -> dict:
     return {"bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1, "components": components}
 
 
-def reconcile_bun_inventory(result: dict, inventory: dict) -> None:
-    expected = {(p["name"], p["version"]): p["lock_keys"] for p in inventory["identities"]}
-    actual = {(p["Name"], p["Version"]) for p in result["Packages"]}
-    missing, unexpected = set(expected) - actual, actual - set(expected)
+def reconcile_inventory(result: dict, inventory: dict) -> None:
+    expected = {(p["name"], p["version"]): p.get("lock_keys") for p in inventory["identities"]}
+    actual = {(p["Name"], p["Version"]): p.get("ID") for p in result["Packages"]}
+    missing, unexpected = expected.keys() - actual.keys(), actual.keys() - expected.keys()
     inventory.update(scanned_identities=len(actual), missing=sorted(missing), unexpected=sorted(unexpected))
     if missing or unexpected:
-        raise ValueError(f"Bun advisory inventory mismatch: {inventory['path']}: missing={sorted(missing)}, unexpected={sorted(unexpected)}")
+        raise ValueError(f"advisory inventory mismatch: {inventory['path']}: missing={len(missing)}, unexpected={len(unexpected)}")
+    if result["Type"] == "cargo":
+        if len(actual) != len(result["Packages"]):
+            raise ValueError(f"duplicate scanned Cargo identity: {inventory['path']}")
+        ids = [p["ID"] for p in result["Packages"] if "ID" in p]
+        if not all(isinstance(i, str) and i for i in ids) or len(set(ids)) != len(ids):
+            raise ValueError(f"invalid or duplicate scanned Cargo package ID: {inventory['path']}")
     for package in result["Packages"]:
-        package["BunLockKeys"] = expected[(package["Name"], package["Version"])]
+        if keys := expected[(package["Name"], package["Version"])]:
+            package["BunLockKeys"] = keys
     for finding in result.get("Vulnerabilities", []):
         identity = (finding["PkgName"], finding["InstalledVersion"])
         if identity not in actual:
-            raise ValueError(f"finding outside scanned inventory: {inventory['path']}: {identity}")
-        finding["BunLockKeys"] = expected[identity]
+            raise ValueError(f"finding outside scanned inventory: {inventory['path']}")
+        if result["Type"] == "cargo" and "PkgID" in finding and finding["PkgID"] != actual[identity]:
+            raise ValueError(f"conflicting Cargo finding package ID: {inventory['path']}")
+        if keys := expected[identity]:
+            finding["BunLockKeys"] = keys
 
 
 def validate_results(raw: dict[str, Any], graphs: dict[str, str]) -> list[dict[str, Any]]:
@@ -220,8 +253,9 @@ def scan(repo: Path, output: Path, report: dict[str, Any]) -> None:
                     "reason": "No usable locked graph in the scan contract; dependencies are unresolved and were not restored.",
                     "manifests": [{"path": path, "present": (repo / path).is_file(),
                                    "sha256": sha256(repo / path) if (repo / path).is_file() else None} for path in paths]})
-        bun_inventories = validate_inputs(repo, work, graphs, report)
-        report["bun_inventory_comparison"] = list(bun_inventories.values())
+        inventories = validate_inputs(repo, work, graphs, report)
+        for kind in ("cargo", "bun"):
+            report[f"{kind}_inventory_comparison"] = [inventories[path] for path in graphs if graphs[path] == kind]
         for path, kind in graphs.items():
             destination = stage / path
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -253,9 +287,12 @@ def scan(repo: Path, output: Path, report: dict[str, Any]) -> None:
                           "--ignorefile", str(work / "empty.ignore"), "--exit-code", "0", "--format", "json", str(stage)]
         raw_text = run(command, work, report)
         (output / "scanner.json").write_text(raw_text)
-        raw = json.loads(raw_text)
+        raw = json.loads(raw_text, object_pairs_hook=unique_object)
         report["results"] = validate_results(raw, {path: kind for path, kind in graphs.items() if kind == "cargo"})
-        for path, inventory in bun_inventories.items():
+        for result in report["results"]:
+            reconcile_inventory(result, inventories[result["Target"]])
+        for inventory in report["bun_inventory_comparison"]:
+            path = inventory["path"]
             stem = path.replace("/", "-")
             sbom_path = output / f"{stem}.cdx.json"
             sbom_path.write_text(json.dumps(bun_sbom(inventory), indent=2) + "\n")
@@ -267,8 +304,9 @@ def scan(repo: Path, output: Path, report: dict[str, Any]) -> None:
                             "--ignorefile", str(work / "empty.ignore"), "--exit-code", "0", "--format", "json", str(sbom_path)]
             raw_text = run(sbom_command, work, report)
             (output / f"scanner-{stem}.json").write_text(raw_text)
-            result = validate_results(json.loads(raw_text), {"Node.js": "node-pkg"})[0]
-            reconcile_bun_inventory(result, inventory)
+            raw = json.loads(raw_text, object_pairs_hook=unique_object)
+            result = validate_results(raw, {"Node.js": "node-pkg"})[0]
+            reconcile_inventory(result, inventory)
             result["Target"] = path
             report["results"].append(result)
         report["results"].sort(key=lambda item: item["Target"])
@@ -302,7 +340,7 @@ def write_report(output: Path, report: dict[str, Any]) -> None:
         database = report["database"]
         lines.append(f"Database updated {database['metadata']['UpdatedAt']}; next update {database['metadata']['NextUpdate']}")
         lines.append(f"Database SHA-256: {database['sha256']}")
-    for item in report.get("bun_inventory_comparison", []):
+    for item in report.get("cargo_inventory_comparison", []) + report.get("bun_inventory_comparison", []):
         lines.append(f"{item['path']} inventory: {item['lock_records']} lock records; "
                      f"{len(item['identities'])} expected identities; {item.get('scanned_identities', 'not scanned')} scanned")
     for item in report["summaries"]:
