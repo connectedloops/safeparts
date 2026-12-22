@@ -8,11 +8,15 @@ Use the smallest check that proves your change, then run the broader gate before
 mise run doctor          # local environment diagnostics
 mise run dx:verify       # docs, AGENTS, lockfile, and generated-artifact checks
 mise run workflow:check  # workflow policy/support tests and actionlint
-mise run verify:safety   # focused CLI, web and deployment checks, plus Qt file I/O on macOS
+mise run verify:safety   # focused Rust, deployment and web checks, plus Qt on macOS
 mise run verify          # local aggregate gate (scope below)
 ```
 
-`mise run verify:safety` runs the CLI and deployment tests, rebuilds WASM, and runs the two Split regression suites with CI’s Playwright runner and no retries. It also checks Qt file I/O on macOS. Install the [browser prerequisites](#built-site-browser-suite) first. For manual checks, use local Stagehand.
+Install the [browser prerequisites](#built-site-browser-suite) before running `mise run verify:safety`. It covers:
+
+- CLI and deployment tests, core `mnemonic_input`, and an isolated Rust bridge release test for protected reinspection at the 160 MiB retained-input limit.
+- A WASM rebuild and three browser specs without retries: `split-touch-focus`, `split-parameters` and `passphrase-line-breaks`. Playwright runs the automated suites for developers and CI. Use local Stagehand for manual checks.
+- On [macOS](#mac-desktop-beta), `desktop-file-io`, `desktop-paste-admission` and two local offscreen `desktop-actions` checks: secondary clicks preserve input, and passphrase edits reuse accepted shares.
 
 `mise run verify` runs exactly these task groups from `mise.toml`:
 
@@ -40,7 +44,7 @@ Complete [onboarding](onboarding.md#2-install-tools) before these commands. Brow
 
 `mise run workflow:check` runs the lightweight workflow-policy, coverage-filter, RustSec-classifier, changelog, and actionlint checks. Rust CI publishes the matching stable check as `workflow policy and actionlint`; branch-protection rules are managed outside this repository.
 
-Changes under `apps/desktop/` or `crates/safeparts_desktop_bridge/` trigger Rust CI on pull requests and main pushes. The PR merge gate requires the matching Rust jobs. Linux runs `crates/safeparts_desktop_bridge/scripts/policy_guard.sh` and `cargo test --all-features --workspace`, including the bridge's `capacity-test-hooks` tests. Ignored capacity cases still require the [fresh-process runner](desktop-text-round-trip.md#automated-issue-147-evidence). The `macos-native` job builds and runs only `desktop-file-io` for Qt. No CI job builds the Qt app.
+Changes under `apps/desktop/` or `crates/safeparts_desktop_bridge/` trigger Rust CI on pull requests and main pushes. The PR merge gate requires the matching Rust jobs. Linux runs `crates/safeparts_desktop_bridge/scripts/policy_guard.sh` and `cargo test --all-features --workspace`, including the bridge's `capacity-test-hooks` tests. Linux also runs `protected_reinspection_at_retained_limit_allows_recovery` separately. Capacity measurements still require the [fresh-process runner](desktop-text-round-trip.md#automated-issue-147-evidence). The `macos-native` job builds and runs only `desktop-file-io` and `desktop-paste-admission` for Qt. No CI job builds the Qt app.
 
 Relevant Rust, desktop, dependency, and workflow pull requests also run `cargo test -p safeparts --all-features` and `cargo test -p safeparts_tui --all-features` on pinned Windows and one native macOS runner. GitHub records the hosted job timings; documentation-only changes outside the Rust workflow path filters do not start those host jobs.
 
@@ -130,6 +134,8 @@ mise run desktop:run
 ```
 
 `desktop:test` runs the generated-glue policy guard, a locked Rust release build, strict C++ compilation, the executable CXX ownership/error contract, and Qt user-action/lifecycle checks. Generated CXX files and CMake output stay under `target/`. The build dynamically links the selected Qt installation and restricts Qt plugin lookup to that installation at launch.
+
+**First-load memory risk.** The reinspection checks start from an accepted protected set. They don’t establish a whole-app memory bound or change the input limits. In offscreen Qt 6.9.1 tests, process RSS reached 1 GiB before the first inspection finished with 160 MiB of shares padded with ASCII whitespace. With three 8 MiB shares, each on one unwrapped line, RSS reached 1 GiB before Qt even dispatched the inspection. The watchdog stopped both runs, so these readings are not completed-run peaks.
 
 See the [feature matrix](feature-matrix.md#mac-desktop-beta) for test coverage and the [local bundle guide](desktop-text-round-trip.md#local-apple-silicon-bundle-material) for staging, relocation and license checks. Those checks do not qualify the [public beta](surfaces/release.md#mac-desktop-beta) on a clean host, offline, at the minimum macOS version or under Gatekeeper.
 
