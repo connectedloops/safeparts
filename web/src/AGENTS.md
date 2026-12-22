@@ -30,6 +30,7 @@ Owns the Vite + React browser application source and generated WASM package boun
 - Recovery guidance uses validated WASM error codes and safe counts, never English prose matching or raw exception display/logging. Legacy string errors and unknown failures use a localized fallback.
 - Each Recovery-share textarea is named by its localized visible field number; numbering follows current field order after add/remove.
 - Recovery of non-UTF-8 output directs users to CLI/TUI file output in both languages. Dormant desktop mirrors are not parity targets.
+- Editing Share count never changes the Threshold. Preserve drafts and invalidate results on every edit. Until both counts are integers satisfying `2 ≤ k ≤ n ≤ 255`, show localized feedback and block Split by button and shortcut.
 - Coarse-pointer Threshold and Share count focus selects the current value after dispatch only while the original input remains connected and focused; fine-pointer caret behavior stays native.
 
 ## Work Guidance

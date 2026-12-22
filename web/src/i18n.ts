@@ -32,6 +32,8 @@ export const STRINGS = {
 
     kLabel: "Minimum shares to recover (k)",
     nLabel: "Total shares to create (n)",
+    invalidCounts: "Enter whole numbers from 2 to 255 for both counts.",
+    tooFewShares: "Total shares must be at least the minimum needed to recover.",
     encodingLabel: "Share format",
     encodingBase64url: "Letters",
     encodingBase64urlDesc: "Compact alphanumeric",
@@ -142,6 +144,8 @@ export const STRINGS = {
 
     kLabel: "الحد الأدنى للاستعادة (k)",
     nLabel: "إجمالي الحصص (n)",
+    invalidCounts: "أدخل عددًا صحيحًا من 2 إلى 255 في كل حقل.",
+    tooFewShares: "يجب ألا يقل إجمالي الحصص عن الحد الأدنى للاستعادة.",
     encodingLabel: "صيغة الحصة",
     encodingBase64url: "أحرف",
     encodingBase64urlDesc: "أحرف وأرقام مضغوطة",
