@@ -13,6 +13,7 @@ Owns the wasm-bindgen facade consumed by the browser web app.
 - Delegate split/combine, packets, encodings, and crypto behavior to `safeparts_core`.
 - Recovery exports (`combine_shares`, `combine_share_input`) throw plain objects with stable `code` values and allowlisted numeric fields; see `docs/dev/surfaces/wasm.md`. Never carry core prose or input text in these objects.
 - Split and inspection exports retain their existing string-error compatibility contract.
+- JavaScript `split_secret` accepts only primitive integer numbers with `1 <= k <= n <= 255`. Validate both before narrowing to `u8`; test through the generated binding in `web/tests/split-parameters.e2e.spec.ts` because Rust calls bypass JavaScript conversion.
 - Preserve the API shape expected by `web/src/wasm.ts` unless the web app is updated in the same change.
 - `web/src/wasm_pkg/` is generated from this crate and should not be hand-edited.
 

@@ -1,6 +1,6 @@
 use std::fmt::Display;
 
-use js_sys::{Array, Object, Reflect, Uint8Array};
+use js_sys::{Array, Number, Object, Reflect, Uint8Array};
 use safeparts_core::CoreError;
 use safeparts_core::encoding::{self, Encoding};
 use safeparts_core::packet::SharePacket;
@@ -13,7 +13,28 @@ pub fn share_threshold(share: &str, encoding: &str) -> Result<u8, JsValue> {
     Ok(packet.k)
 }
 
-#[wasm_bindgen]
+// Primitive WASM arguments would coerce or truncate JavaScript values before validation.
+#[wasm_bindgen(js_name = split_secret)]
+pub fn split_secret_js(
+    secret: &[u8],
+    k: &Number,
+    n: &Number,
+    encoding: &str,
+    passphrase: Option<String>,
+) -> Result<Array, JsValue> {
+    let mut passphrase = Zeroizing::new(passphrase);
+    match (k.as_f64(), n.as_f64()) {
+        (Some(k), Some(n))
+            if 1.0 <= k && k <= n && n <= 255.0 && k.fract() == 0.0 && n.fract() == 0.0 =>
+        {
+            split_secret(secret, k as u8, n as u8, encoding, passphrase.take())
+        }
+        _ => Err(JsValue::from_str(
+            "invalid parameters: require integers 1 <= k <= n <= 255",
+        )),
+    }
+}
+
 pub fn split_secret(
     secret: &[u8],
     k: u8,
