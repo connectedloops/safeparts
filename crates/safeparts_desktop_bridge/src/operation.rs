@@ -317,8 +317,7 @@ impl Operation {
                 return self.with_batch_count(output(generation, Status::ResourceLimit));
             };
             // Auto detection and an explicit request for its result are different inspections.
-            if self.inspection.status == Status::PassphraseRequired
-                && self.inspection.passphrase_protected
+            if self.has_protected_inspection()
                 && self.inspection_request == requested_encoding
                 && self.recovery_batches.len() == usize::from(batch_count)
                 && !self.replacement_stage_fits_memory(total_bytes)
@@ -414,9 +413,7 @@ impl Operation {
                 if self.take_capacity_failpoint(CapacityFailpoint::RecoveryParse) {
                     return self.with_batch_count(output(generation, Status::ResourceLimit));
                 }
-                self.clear_recovered();
-                self.inspection.generation = generation;
-                return clone_output(&self.inspection);
+                return self.refresh_inspection(generation);
             }
             let Some(requested_encoding) = self.pending_recovery_encoding else {
                 return self.with_batch_count(output(generation, Status::UnsupportedInput));
@@ -453,6 +450,33 @@ impl Operation {
             Ok(result) => result,
             Err(_) => self.replacement_panic_output(generation),
         }
+    }
+
+    pub fn refresh_protected_inspection(&mut self, generation: u64) -> OperationOutput {
+        match catch_unwind(AssertUnwindSafe(|| {
+            if self.pending_recovery.is_some()
+                || self.pending_repeat.is_some()
+                || generation <= self.inspection.generation
+                || !self.has_protected_inspection()
+            {
+                self.clear_pending_recovery();
+                return self.with_batch_count(output(generation, Status::UnsupportedInput));
+            }
+            self.refresh_inspection(generation)
+        })) {
+            Ok(result) => result,
+            Err(_) => self.panic_output(generation),
+        }
+    }
+
+    fn has_protected_inspection(&self) -> bool {
+        self.inspection.status == Status::PassphraseRequired && self.inspection.passphrase_protected
+    }
+
+    fn refresh_inspection(&mut self, generation: u64) -> OperationOutput {
+        self.clear_recovered();
+        self.inspection.generation = generation;
+        clone_output(&self.inspection)
     }
 
     fn retain_recovery_batch(
@@ -677,6 +701,8 @@ impl Operation {
         match catch_unwind(AssertUnwindSafe(|| {
             self.pending_repeat = None;
             self.clear_recovered();
+            // An older passphrase edit must not invalidate a newer recovery.
+            self.inspection.generation = self.inspection.generation.max(generation);
             self.recover_inner(generation, passphrase, require_utf8)
         })) {
             Ok(result) => result,

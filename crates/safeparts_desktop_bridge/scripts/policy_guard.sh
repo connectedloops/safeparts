@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")/../../.."
 package=crates/safeparts_desktop_bridge
 bridge="$package/src/bridge.rs"
-expected_bridge_sha='00cb23699141ea31cf90d48dd830e38e7330995418ff6154459d60f6a23e5ce6'
+expected_bridge_sha='ab2d780e1118700f8efe7c75f8693388f0e3b7b4ce98bf6449e07fcf675d9c25'
 expected_sources="$package/src/bridge.rs
 $package/src/lib.rs
 $package/src/operation.rs
