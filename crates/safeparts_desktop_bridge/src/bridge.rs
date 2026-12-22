@@ -101,6 +101,7 @@ pub mod ffi {
             input: &[u8],
         ) -> OperationOutput;
         fn finish_recovery_replace(self: &mut Operation, generation: u64) -> OperationOutput;
+        fn refresh_protected_inspection(self: &mut Operation, generation: u64) -> OperationOutput;
         fn remove_recovery_batch(
             self: &mut Operation,
             generation: u64,

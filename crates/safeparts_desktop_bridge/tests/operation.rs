@@ -133,26 +133,31 @@ fn one_shot_capacity_failpoints_preserve_state_and_allow_retry() {
             .status
             == Status::Ok
     );
-    let protected_share = protected_source.encode_share(7, 0).bytes;
+    let inputs = [protected_source.encode_share(7, 0).bytes];
     let mut protected_recovery = new_operation();
-    assert!(
-        replace_recovery(
-            &mut protected_recovery,
-            8,
-            &[protected_share],
-            ShareEncoding::Auto,
-        )
-        .status
-            == Status::PassphraseRequired
-    );
+    let inspect = |op: &mut Operation, generation| {
+        replace_recovery(op, generation, &inputs, ShareEncoding::Auto)
+    };
+    assert!(inspect(&mut protected_recovery, 8).status == Status::PassphraseRequired);
+    for (generation, failpoint) in [
+        (9, CapacityFailpoint::RecoveryRetain),
+        (11, CapacityFailpoint::RecoveryParse),
+    ] {
+        protected_recovery.set_capacity_failpoint(failpoint);
+        let refreshed = protected_recovery.refresh_protected_inspection(generation);
+        assert!(refreshed.status == Status::PassphraseRequired);
+        assert!(inspect(&mut protected_recovery, generation + 1).status == Status::ResourceLimit);
+    }
     protected_recovery.set_capacity_failpoint(CapacityFailpoint::ProtectedKdf);
+    let refreshed = protected_recovery.refresh_protected_inspection(13);
+    assert!(refreshed.status == Status::PassphraseRequired);
     assert!(
         protected_recovery
-            .recover_with_passphrase(9, b"synthetic passphrase")
+            .recover_with_passphrase(13, b"synthetic passphrase")
             .status
             == Status::ResourceLimit
     );
-    let recovered = protected_recovery.recover_with_passphrase(10, b"synthetic passphrase");
+    let recovered = protected_recovery.recover_with_passphrase(14, b"synthetic passphrase");
     assert!(recovered.status == Status::Ok);
     assert_eq!(recovered.bytes, b"protected retry");
 }
@@ -787,6 +792,63 @@ fn reinspect_protected_batches(batch_bytes: usize) {
     }
 
     inspect_and_recover(&mut operation, 4, &inputs);
+
+    // A passphrase edit cannot finish a partial replacement, including an exact repeat.
+    let total = inputs.iter().map(Vec::len).sum::<usize>() as u64;
+    let begun = operation.begin_recovery_replace(5, total, 10, ShareEncoding::Auto);
+    assert!(begun.status == Status::Ok);
+    assert!(operation.stage_recovery_batch(5, &inputs[0]).status == Status::Ok);
+    assert!(operation.refresh_protected_inspection(6).status == Status::UnsupportedInput);
+    assert!(operation.finish_recovery_replace(5).status == Status::UnsupportedInput);
+    assert!(operation.recovered_bytes(4).bytes == SECRET);
+
+    let refreshed = operation.refresh_protected_inspection(7);
+    assert_eq!(refreshed.generation, 7);
+    assert!(refreshed.status == Status::PassphraseRequired);
+    assert!(refreshed.passphrase_protected && !refreshed.ready);
+    assert!(refreshed.encoding == ShareEncoding::Base64url);
+    assert_eq!(refreshed.threshold, 2);
+    assert_eq!(refreshed.share_count, 10);
+    assert_eq!(refreshed.supplied_count, 10);
+    assert_eq!(refreshed.recovery_batch_count, 10);
+    assert!(operation.recovered_bytes(7).status == Status::NotEnoughShares);
+    assert!(operation.recovered_text(7).status == Status::NotEnoughShares);
+    assert!(operation.recover(7).status == Status::PassphraseRequired);
+    assert!(operation.recover_bytes_with_passphrase(9, PASS).bytes == SECRET);
+    assert!(operation.refresh_protected_inspection(8).status == Status::UnsupportedInput);
+    assert!(operation.recovered_bytes(9).bytes == SECRET);
+}
+
+#[test]
+fn refresh_requires_a_current_protected_inspection_and_a_new_generation() {
+    let mut operation = new_operation();
+    let reject = |operation: &mut Operation, generation| {
+        let rejected = operation.refresh_protected_inspection(generation);
+        assert!(rejected.status == Status::UnsupportedInput);
+        assert_eq!(rejected.generation, generation);
+        assert!(!rejected.ready && !rejected.passphrase_protected);
+    };
+    reject(&mut operation, 1);
+    let plain = include_bytes!(
+        "../../safeparts_core/tests/fixtures/share_compatibility/v2-unprotected/base64url.txt"
+    );
+    assert!(operation.add_recovery(2, plain, ShareEncoding::Auto).ready);
+    reject(&mut operation, 3);
+
+    operation.reset(4);
+    let protected = include_bytes!(
+        "../../safeparts_core/tests/fixtures/share_compatibility/v2-passphrase-protected/base64url.txt"
+    );
+    let inspected = operation.add_recovery(5, protected, ShareEncoding::Base64url);
+    assert!(inspected.status == Status::PassphraseRequired);
+    reject(&mut operation, 4);
+    reject(&mut operation, 5);
+    assert!(operation.refresh_protected_inspection(7).status == Status::PassphraseRequired);
+    reject(&mut operation, 6);
+    let invalid = operation.add_recovery(8, b"!", ShareEncoding::Base64url);
+    assert!(invalid.status == Status::MalformedInput);
+    reject(&mut operation, 9);
+    assert!(operation.recover(9).status == Status::MalformedInput);
 }
 
 #[test]
