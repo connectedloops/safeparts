@@ -38,7 +38,7 @@ case "$*" in
     test*) echo "cargo $*" >> "$EVENTS"; echo 'test result: ok. 1 passed;' ;;
     "run build:wasm") echo build >> "$EVENTS" ;;
     "run test:e2e:full"*)
-        [ -z "${SELENIUM_REMOTE_URL-unset}${PW_TEST_CONNECT_WS_ENDPOINT-unset}" ] || exit 40
+        [ -z "${SELENIUM_REMOTE_URL-unset}${PW_TEST_CONNECT_WS_ENDPOINT-unset}${PWDEBUG-unset}" ] || exit 40
         [ "$PLAYWRIGHT_BROWSERS_PATH" = fixture-cache ] || exit 41
         echo suite >> "$EVENTS"; exit 42 ;;
     *) echo "${0##*/} $*" >> "$EVENTS"; exit 43 ;;
@@ -56,6 +56,7 @@ esac
 const log = event => require('node:fs').appendFileSync(process.env.EVENTS, event + '\\n');
 exports.chromium = { async launch(options) {
   if (process.env.SELENIUM_REMOTE_URL || process.env.PW_TEST_CONNECT_WS_ENDPOINT) throw Error('remote');
+  if (process.env.PWDEBUG !== '') throw Error('debug override');
   if (process.env.PLAYWRIGHT_BROWSERS_PATH !== 'fixture-cache') throw Error('wrong cache');
   if (!options.headless || options.channel || options.executablePath) throw Error('wrong browser');
   if (!process.env.PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS) log('validate host');
@@ -75,6 +76,7 @@ exports.chromium = { async launch(options) {
                 "PATH": str(self.bin), "EVENTS": str(self.events),
                 "SELENIUM_REMOTE_URL": "https://remote.invalid",
                 "PW_TEST_CONNECT_WS_ENDPOINT": "ws://remote.invalid",
+                "PWDEBUG": "1",
                 "PLAYWRIGHT_BROWSERS_PATH": "fixture-cache", **env,
             },
             text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=20,

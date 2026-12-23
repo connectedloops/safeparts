@@ -128,7 +128,7 @@ def check_chromium(report: Report, *, required: bool = False) -> None:
             .then(browser => browser.close())
             .catch(() => { process.exitCode = 1; });
     """
-    env = {**os.environ, "SELENIUM_REMOTE_URL": "", "PW_TEST_CONNECT_WS_ENDPOINT": ""}
+    env = {**os.environ, "SELENIUM_REMOTE_URL": "", "PW_TEST_CONNECT_WS_ENDPOINT": "", "PWDEBUG": ""}
     if not required:
         # Keep doctor from refreshing Playwright's DEPENDENCIES_VALIDATED cache marker.
         env["PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS"] = "1"
