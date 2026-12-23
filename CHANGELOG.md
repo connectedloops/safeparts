@@ -177,6 +177,7 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Documentation
 
+- docs&#40;desktop&#41;&#58; point Mac downloads and recovery help to Beta 2 ([19543a9](https://github.com/connectedloops/safeparts/commit/19543a97dde760076724327f345ce46ab77ae406))
 - docs&#40;agents&#41;&#58; allow checked&#45;in Playwright suites for local verification ([5eeea2a](https://github.com/connectedloops/safeparts/commit/5eeea2a4e3dc9553155ab94bf2de053c207a9f6b))
 - docs&#40;dev&#41;&#58; distinguish protected reinspection from initial Qt admission ([52aa3aa](https://github.com/connectedloops/safeparts/commit/52aa3aa575ce77008dd9ddfa36ce49c23b7409e1))
 - docs&#40;help&#41;&#58; explain passphrase and mnemonic recovery in both languages ([efbb6f4](https://github.com/connectedloops/safeparts/commit/efbb6f4381caa39e00cf7bdb1fcb4d82c96a9e96))
