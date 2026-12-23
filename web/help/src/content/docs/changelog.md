@@ -17,6 +17,7 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Features
 
+- feat&#40;bridge&#41;&#58; refresh accepted protected metadata without resending shares ([86eaba5](https://github.com/connectedloops/safeparts/commit/86eaba5af30462faf724b05a857ffb86d9675f92))
 - feat&#40;desktop&#41;&#58; route File commands to the current operation ([e0534b4](https://github.com/connectedloops/safeparts/commit/e0534b459be0700af8b6db0eb32bec5d35b7bf1e))
 - feat&#40;desktop&#41;&#58; fit both workspaces and reveal results at the point of use ([4739dad](https://github.com/connectedloops/safeparts/commit/4739dad3421207391c2c3869ecd72f921761f604))
 - feat&#40;desktop&#41;&#58; confirm successful copies on the initiating button ([1db7469](https://github.com/connectedloops/safeparts/commit/1db7469eb9e08be9dba3279254d464c01e170b76))
@@ -45,6 +46,24 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Fixes
 
+- fix&#40;dx&#41;&#58; keep the Chromium gate headless when PWDEBUG is set ([ea216af](https://github.com/connectedloops/safeparts/commit/ea216afff3119a1918d28ceb24d317d18b320371))
+- fix&#40;dx&#41;&#58; check local Chromium before running the safety gate ([1a91aca](https://github.com/connectedloops/safeparts/commit/1a91acacfc9d9d57cb84805267f55fddc90782be))
+- fix&#40;scan&#41;&#58; verify every locked Cargo identity before claiming coverage ([1d463d3](https://github.com/connectedloops/safeparts/commit/1d463d35ec40592c80a6256938d057e13fd08e05))
+- fix&#40;audit&#41;&#58; reject unsuccessful or incomplete cargo&#45;audit reports ([877b528](https://github.com/connectedloops/safeparts/commit/877b5284e06fcadfb64c477d495ff6b31d96e484))
+- fix&#40;desktop&#41;&#58; reject excessive recovery edits before changing accepted text ([93d9445](https://github.com/connectedloops/safeparts/commit/93d94456b251fb7d29f4bf188beb932835e0cee4))
+- fix&#40;desktop&#41;&#58; refresh protected shares on passphrase edits without retransmission ([d4242fe](https://github.com/connectedloops/safeparts/commit/d4242fe1c8b12508321280ab4c1e9639c341b083))
+- fix&#40;bridge&#41;&#58; reuse only exact protected recovery repeats at capacity ([3d92c3d](https://github.com/connectedloops/safeparts/commit/3d92c3dbfb5f01610e45def61523b698e3a946a5))
+- fix&#40;core&#41;&#58; bound BIP&#45;39 frame validation on malformed input ([4c238ea](https://github.com/connectedloops/safeparts/commit/4c238eab01cca6abfe9f51ca20a74b1a56b72cb8))
+- fix&#40;web&#41;&#58; prevent invisible line breaks in new passphrases ([f7ad2e0](https://github.com/connectedloops/safeparts/commit/f7ad2e08dac066b3e5b6a2cb000325c5a1466f13))
+- fix&#40;desktop&#41;&#58; preserve exact editor input across paste and edits ([5836ef8](https://github.com/connectedloops/safeparts/commit/5836ef833a49feb349563a4994a1819207f5c9fd))
+- fix&#40;core&#41;&#58; use strict mnemonic framing for CLI and wrapped input ([393fd39](https://github.com/connectedloops/safeparts/commit/393fd39f84a6b2b9933686307453c2647f69ecb0))
+- fix&#40;desktop&#41;&#58; ignore secondary clicks on the mode selector ([f0b2f9d](https://github.com/connectedloops/safeparts/commit/f0b2f9d562435451e127b187d5eadd02dd47e861))
+- fix&#40;cli&#41;&#58; reject explicitly empty passphrases when splitting ([5028fb4](https://github.com/connectedloops/safeparts/commit/5028fb4ca934adf9bbc928abec5989f0bbca1c1b))
+- fix&#40;deploy&#41;&#58; preserve unrelated files during artifact preparation ([667b344](https://github.com/connectedloops/safeparts/commit/667b344140af7d95c5c2247436b9a777b7962d2d))
+- fix&#40;web&#41;&#58; preserve the recovery threshold during count edits ([6e45000](https://github.com/connectedloops/safeparts/commit/6e4500059fe7a5a3efdfe35bd14d9a3c51fdde8a))
+- fix&#40;wasm&#41;&#58; validate JavaScript split counts before narrowing ([399ad5e](https://github.com/connectedloops/safeparts/commit/399ad5ea48efee399e13aeeb314c90db215234ca))
+- fix&#40;desktop&#41;&#58; verify private file modes before saving ([5569134](https://github.com/connectedloops/safeparts/commit/5569134952a571776a3657b6590d3184862f11fe))
+- fix&#40;cli&#41;&#58; propagate stdout flush failures for split and combine ([6fd29bc](https://github.com/connectedloops/safeparts/commit/6fd29bc0d80d43933ed863047f5c96b5532f7e97))
 - fix&#40;changelog&#41;&#58; list published Mac betas separately from main history ([bb62da2](https://github.com/connectedloops/safeparts/commit/bb62da2dd2f961a811fa172613c93802207d639c))
 - fix&#40;ci&#41;&#58; require Rust checks for active desktop changes ([09971eb](https://github.com/connectedloops/safeparts/commit/09971eb1aae5b85110fd5ea1a46370170c1a3aa7))
 - fix&#40;help&#41;&#58; distinguish the Mac beta from retired desktop apps ([a2ea715](https://github.com/connectedloops/safeparts/commit/a2ea7154801c230c87a7d511a7a4c435516c7b33))
@@ -160,6 +179,10 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Documentation
 
+- docs&#40;agents&#41;&#58; allow checked&#45;in Playwright suites for local verification ([5eeea2a](https://github.com/connectedloops/safeparts/commit/5eeea2a4e3dc9553155ab94bf2de053c207a9f6b))
+- docs&#40;dev&#41;&#58; distinguish protected reinspection from initial Qt admission ([52aa3aa](https://github.com/connectedloops/safeparts/commit/52aa3aa575ce77008dd9ddfa36ce49c23b7409e1))
+- docs&#40;help&#41;&#58; explain passphrase and mnemonic recovery in both languages ([efbb6f4](https://github.com/connectedloops/safeparts/commit/efbb6f4381caa39e00cf7bdb1fcb4d82c96a9e96))
+- docs&#58; explain Split limits and output safety checks ([f82384e](https://github.com/connectedloops/safeparts/commit/f82384e1c2ed7b0f4cea3088fe0b280c356035ec))
 - docs&#40;dx&#41;&#58; distinguish Rust bridge checks from local Qt tasks ([823745c](https://github.com/connectedloops/safeparts/commit/823745cf086fb1c664d026f1213f7822d50acb17))
 - docs&#40;help&#41;&#58; clarify Mac file limits and stable terminal downloads ([1a7b1c0](https://github.com/connectedloops/safeparts/commit/1a7b1c0fdd95c19eb2aa83bf485fd847a48403db))
 - docs&#40;agents&#41;&#58; route desktop work to the Qt app and Rust bridge ([d402c67](https://github.com/connectedloops/safeparts/commit/d402c674969b005dd5dcc68e8ef1a2ef014d7ce7))
@@ -217,6 +240,9 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Tests
 
+- test&#40;desktop&#41;&#58; check permissions on share and recovery saves ([03c022b](https://github.com/connectedloops/safeparts/commit/03c022b5ef0244d18fd8f577917fa5c706131db3))
+- test&#40;web&#41;&#58; fail count regressions on the first attempt ([a227e96](https://github.com/connectedloops/safeparts/commit/a227e962447aa420123a7e4493f708447c70a4f5))
+- test&#40;cli&#41;&#58; cover short writes and both closed stdout paths ([5d47597](https://github.com/connectedloops/safeparts/commit/5d4759756cdbcdc75ec2f37d799177165057fe93))
 - test&#40;desktop&#41;&#58; verify editor focus across window resizing ([1e4f505](https://github.com/connectedloops/safeparts/commit/1e4f50580ec86e956a0503851b4fd9d28ac5c1fe))
 - test&#40;desktop&#41;&#58; dismiss dialogs and menus before assertions ([39ba687](https://github.com/connectedloops/safeparts/commit/39ba687cc290eec4f804708aa58711f4bc25ec47))
 - test&#40;desktop&#41;&#58; match Recovery paste line endings to production ([975ee71](https://github.com/connectedloops/safeparts/commit/975ee71cae078cf8ad5299c333b13225a8f88a01))
@@ -247,10 +273,15 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Build
 
+- build&#40;desktop&#41;&#58; identify the second Mac beta as build 2 ([b074e2c](https://github.com/connectedloops/safeparts/commit/b074e2cca8479fd42c50137cf7f4e22dbfb2a6fe))
+- build&#40;web&#41;&#58; reject component files outside the Vite module graph ([ea382bd](https://github.com/connectedloops/safeparts/commit/ea382bdbe320e0fff0bdb2c6a23bcd5b913e79f4))
 - build&#40;security&#41;&#58; add reproducible scoped dependency reports ([6e3d748](https://github.com/connectedloops/safeparts/commit/6e3d7486e453f3c37786c287290f26b78683981f))
 
 ### Automation
 
+- ci&#58; run dependency fixtures and extend local recovery safety checks ([6b43998](https://github.com/connectedloops/safeparts/commit/6b4399843086cd38f687b8da932df72d86376172))
+- ci&#58; exercise protected recovery capacity and Qt editor regressions ([9273eb4](https://github.com/connectedloops/safeparts/commit/9273eb430377a0640e1ea2734ec4745b46cb5f25))
+- ci&#58; require native Mac file checks and add focused safety verification ([b1f57c8](https://github.com/connectedloops/safeparts/commit/b1f57c892b9cd350296521d95af8823c983b111c))
 - ci&#58; remove the weekly RustSec audit schedule ([648bd62](https://github.com/connectedloops/safeparts/commit/648bd62be66a1ee9a6eeaacfeaec05e47e13f358))
 - ci&#58; install actionlint from checked release ([13086d9](https://github.com/connectedloops/safeparts/commit/13086d902696726301351b3a672fb600631291ed))
 - ci&#58; bound deployment diagnostics ([eef4d02](https://github.com/connectedloops/safeparts/commit/eef4d02f0d1ee8da20fc149191b6f833a885d584))
@@ -269,6 +300,7 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Maintenance
 
+- chore&#40;web&#41;&#58; remove unused Evervault card ([8b92492](https://github.com/connectedloops/safeparts/commit/8b924925f9c1821570e4b27e1ec2f53002d72e76))
 - chore&#40;github&#41;&#58; list the Mac desktop beta in issue templates ([fc9863e](https://github.com/connectedloops/safeparts/commit/fc9863e59ecbaf6f123e6e6c2bfc5a842ad17ba2))
 - chore&#40;automation&#41;&#58; retire desktop workloads and releases &#40;&#35;97&#41; ([e1bbac6](https://github.com/connectedloops/safeparts/commit/e1bbac6b2ba0a57de458438f50004da7fe4034b6))
 
