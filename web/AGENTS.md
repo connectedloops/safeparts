@@ -7,7 +7,7 @@ Owns the Vite + React browser UI, web packaging, WASM build integration, and loc
 ## Ownership
 
 - `src/`: React application, components, hooks, i18n, styles, and generated WASM package boundary.
-- `scripts/`: WASM helpers, combined static-site build, and deployment artifact verification.
+- `scripts/`: WASM helpers, component reachability tests, combined static-site build, and deployment artifact verification.
 - `tests/`: Playwright/axe browser tests and Docker runtime smoke coverage.
 - `help/`: Astro + Starlight documentation site; see its child AGENTS.md.
 - `Dockerfile`, `docker/`, `nginx.conf`, `public/`, `cloudflare-worker.ts`, and package config for static deployment.
@@ -34,7 +34,7 @@ Owns the Vite + React browser UI, web packaging, WASM build integration, and loc
 - Build WASM: `bun run build:wasm`
 - Test WASM browser bindings: `bun run test:wasm`
 - Type check: `bun run typecheck`
-- Build app only: `bun run build`
+- Build app only: `bun run build`. Production Vite builds reject `.tsx` files directly or recursively under `src/components/` that the app never imports. Lazy imports count.
 - Build and verify the combined app/help artifact: `bash scripts/build-site.sh`
 - Dev server: `bun run dev`
 - Existing test scripts: `bun run test:e2e:smoke`, `bun run test:e2e:full`, `bun run test:container`
@@ -43,6 +43,6 @@ Owns the Vite + React browser UI, web packaging, WASM build integration, and loc
 ## Child DOX Index
 
 - `src/`: React browser app source and generated WASM package boundary.
-- `scripts/`: WASM helpers, combined static-site build, and deployment artifact verification.
+- `scripts/`: WASM helpers, component reachability tests, combined static-site build, and deployment artifact verification.
 - `tests/`: Playwright/axe browser and docs tests plus Docker runtime smoke coverage.
 - `help/`: Astro/Starlight help documentation site deployed under `/help/`.
