@@ -76,6 +76,8 @@ description = "Check core, CLI, bridge, dependency fixtures, deployment, and web
 shell = "bash -c"
 run = '''
 set -euo pipefail
+export SELENIUM_REMOTE_URL= PW_TEST_CONNECT_WS_ENDPOINT=
+python3 scripts/dev/doctor.py --require-chromium
 cargo test -p safeparts --all-features
 cargo test -p safeparts_core --test mnemonic_input
 cargo test --release -p safeparts_desktop_bridge --features capacity-test-hooks --test operation \
@@ -110,6 +112,7 @@ description = "Reject mutable release inputs, Rust CI compiler drift, and excess
 run = [
   "python3 scripts/dev/test_retirement.py",
   "python3 scripts/dev/test_ci_triggers.py",
+  "python3 scripts/dev/test_doctor.py",
   "python3 scripts/dev/test_rust_coverage.py",
   "python3 scripts/dev/test_rustsec_audit.py",
   "python3 scripts/dev/test_dependency_scan.py",

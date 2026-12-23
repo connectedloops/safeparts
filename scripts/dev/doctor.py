@@ -3,10 +3,10 @@
 
 from __future__ import annotations
 
+import argparse
 import os
 import shutil
 import subprocess
-import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -114,6 +114,37 @@ def check_js(report: Report) -> None:
             report.error(f"unexpected non-Bun lockfile: {path.relative_to(REPO_ROOT)}")
 
 
+def check_chromium(report: Report, *, required: bool = False) -> None:
+    log = report.error if required else report.warn
+    install = "`(cd web && bun run test:a11y:install)`"
+    web = REPO_ROOT / "web"
+    if not (web / "node_modules/@playwright/test").is_dir():
+        log(f"Playwright missing in web/; run `mise run setup` then {install}")
+        return
+
+    probe = """
+        const { chromium } = require('./node_modules/@playwright/test');
+        chromium.launch({ headless: true, timeout: 10000 })
+            .then(browser => browser.close())
+            .catch(() => { process.exitCode = 1; });
+    """
+    env = {**os.environ, "SELENIUM_REMOTE_URL": "", "PW_TEST_CONNECT_WS_ENDPOINT": ""}
+    if not required:
+        # Keep doctor from refreshing Playwright's DEPENDENCIES_VALIDATED cache marker.
+        env["PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS"] = "1"
+    try:
+        subprocess.run(
+            ["node", "-e", probe], cwd=web, env=env, timeout=15, check=True,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        log(f"Cannot start Node for Playwright; run `mise install` then {install}")
+    except subprocess.SubprocessError:
+        log(f"Playwright headless Chromium unavailable; run {install}")
+    else:
+        report.ok("Playwright headless Chromium launched and closed")
+
+
 def check_wasm_tools(report: Report) -> None:
     check_command(report, "wasm-pack", ["wasm-pack", "--version"], expected="0.15.0")
     check_command(report, "wasm-bindgen", ["wasm-bindgen", "--version"], expected="0.2.108")
@@ -126,12 +157,20 @@ def check_wasm_tools(report: Report) -> None:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--require-chromium", action="store_true", help="only check Chromium and fail if unavailable")
+    args = parser.parse_args()
     os.chdir(REPO_ROOT)
     report = Report()
+    if args.require_chromium:
+        check_chromium(report, required=True)
+        return int(bool(report.errors))
+
     print(f"Safeparts doctor: {REPO_ROOT}")
 
     check_rust(report)
     check_js(report)
+    check_chromium(report)
     check_wasm_tools(report)
 
     print()
