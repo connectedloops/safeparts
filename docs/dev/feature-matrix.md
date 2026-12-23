@@ -50,7 +50,7 @@ For the Qt app and CXX bridge, see [Mac desktop beta](#mac-desktop-beta) below. 
 
 ## Mac desktop beta
 
-[Safeparts Desktop for Mac 0.1.0 Beta 1](surfaces/release.md#mac-desktop-beta) is a public Apple silicon prerelease. Split defaults to 2 of 3, Words and no passphrase. Combine defaults to Auto. The [English](https://safeparts.netlify.app/help/desktop/) and [Arabic](https://safeparts.netlify.app/help/ar/desktop/) guides also cover recovery from older apps.
+[Safeparts Desktop for Mac 0.1.0 Beta 2](surfaces/release.md#mac-desktop-beta) is a public Apple silicon prerelease. Split defaults to 2 of 3, Words and no passphrase. Combine defaults to Auto. The [English](https://safeparts.netlify.app/help/desktop/) and [Arabic](https://safeparts.netlify.app/help/ar/desktop/) guides also cover recovery from older apps.
 
 Linux Rust CI runs the bridge policy guard, workspace tests and an isolated protected recovery test. The native macOS job tests `desktop-file-io` and `desktop-paste-admission` without building the Qt app. The [local Qt checks](verification.md#mac-desktop-beta) below cover development builds, not every workflow in the published ZIP. The accepted visual source is [issue 140 comment 5747267572](https://github.com/connectedloops/safeparts/issues/140#issuecomment-5747267572); the historical throwaway fixture remains on `prototype/desktop-reference-ui` at `874c5e7` and is not production source.
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Owns the Qt Widgets Mac app for text and exact-byte files, plus local Apple silicon bundle checks. [0.1.0 Beta 1](../../docs/dev/surfaces/release.md#mac-desktop-beta) is a public prerelease. Keep the published ZIP and [library source links](../../docs/dev/desktop-macos-license-material.md#published-beta) separate from local staging, license inventories and qualification evidence. Printing remains deferred, not passed.
+Owns the Qt Widgets Mac app for text and exact-byte files, plus local Apple silicon bundle checks. [0.1.0 Beta 2](../../docs/dev/surfaces/release.md#mac-desktop-beta) is a public prerelease. Keep the published ZIP and [library source links](../../docs/dev/desktop-macos-license-material.md#published-beta) separate from local staging, license inventories and qualification evidence. Printing remains deferred, not passed.
 
 ## Ownership
 
