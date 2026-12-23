@@ -83,7 +83,7 @@ Default section order:
 ## User Preferences
 
 - Keep `rustsec.yml` unscheduled. Run it on every pull request, path-filtered pushes to `main`, and manual dispatch.
-- Prefer Stagehand-style local browser automation over Playwright defaults for developer env/task setup.
+- For exploratory or manual browser work, use isolated local Stagehand via the `browser` skill / `browse` CLI (`browse env local`). Use ad hoc Playwright only on explicit user request.
 - Always use GPT 6.3 Astra (`openai-codex/gpt-6.3-astra`) for agent and subagent work. Choose thinking effort to fit the task rather than fixing it at low; report an unavailable model instead of silently substituting another.
 - Delegate implementation, test execution, and independent review to subagents. The parent agent supervises, reviews diffs, results, and evidence, and requires corrections before acceptance; final acceptance and publication remain under parent control.
 - Treat desktop printing issues #144-#146 as deferred: keep them open but unready and resume them only on explicit owner instruction.
@@ -158,7 +158,7 @@ Use the single-context domain model in `CONTEXT.md` and relevant records under `
 - CI workflows (source of truth): `.github/workflows/rust-ci.yml`, `.github/workflows/rustsec.yml`, `.github/workflows/web-ci.yml`, `.github/workflows/release.yml`
 - Dependency audit policy: `rustsec-policy.toml`; run `mise run audit`, and record owner, exposure, upstream constraint, and review date for every exception.
 - Local dependency reports: `mise run security:scan`; scope, freshness, fail-closed exits and the separately invoked retired-source inventory are owned by `docs/dev/dependency-scans.md` and `scripts/dev/dependency_scan.py`. Preserve the independent RustSec audit.
-- For browser-based Web UI checks, use the `browser` skill / `browse` CLI in local mode (`browse env local`) instead of Playwright. Do not use Playwright for local smoke testing unless the user explicitly asks for it.
+- Agents may run existing repository Playwright regression suites locally (including checked-in smoke/CI tests and `mise run verify:safety`) and the required pinned headless Chromium preflight without asking. Honor narrower user instructions. For all browser checks, use synthetic inputs and fresh isolated local sessions only. Never use remote browsers, existing sessions or the system clipboard.
 
 ## Standards (do not change)
 

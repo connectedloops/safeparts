@@ -129,9 +129,8 @@ Tauri, SwiftUI, WinUI, and dedicated UniFFI source and tests remain reference on
 ## Web tests (Playwright + axe a11y)
 
 - Tests live under `web/tests/`; follow that subtree's contract.
-- Run suites against an external server with `PLAYWRIGHT_BASE_URL`. Built-site checks use a plain static server, not Vite preview's `/help` proxy or retired desktop servers. See `docs/dev/verification.md`.
-- Manual browser checks use the browser skill / `browse` CLI in local mode rather than Playwright defaults.
-- Install browser (from `web/`): `bun run test:a11y:install`
+- Set `PLAYWRIGHT_BASE_URL` for a separately started local server. Built-site checks use a plain static server, not Vite preview's `/help` proxy or retired desktop servers. See `docs/dev/verification.md`.
+- Unless the user narrows the task, agents may run existing local Playwright suites, `verify:safety` and the pinned headless browser preflight without asking. Follow the [isolation rules](../../AGENTS.md#checks-mirrors-ci). For manual or exploratory checks use isolated local Stagehand (`browse env local`); ad hoc Playwright requires an explicit user request.
 - Smoke suite (from `web/`): `bun run test:e2e:smoke`
 - Full suite (from `web/`): `bun run test:e2e:full`
 - Legacy/all-tests alias (from `web/`): `bun run test:a11y`

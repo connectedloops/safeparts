@@ -14,9 +14,8 @@ Owns browser smoke, end-to-end, docs route, and accessibility tests for the supp
 
 ## Local Contracts
 
-- Tests may use Playwright because CI owns these suites.
-- For manual browser smoke work, prefer the project browser skill or `browse` CLI unless the user asks for Playwright.
-- Keep test fixtures synthetic. Do not paste real secrets or real shares into tests.
+- Agents may run checked-in Playwright smoke and CI suites locally without prompting under the [root browser policy](../../AGENTS.md#checks-mirrors-ci). Manual smoke checks use isolated local Stagehand (`browse env local`) unless the user explicitly requests ad hoc Playwright.
+- Use synthetic fixtures and a mock or browser-isolated clipboard. Never access the system clipboard.
 - Sensitive-input coverage inspects live effective spellchecking and writing-assistance attributes in English and Arabic, including added Recovery-share fields, and checks exact input/paste content and Share encoding detection with synthetic data.
 - `passphrase-line-breaks.e2e.spec.ts` uses a mock clipboard and native paste events with real WASM, zero retries, and both languages. Cover rejection in both Split fields, shortcut gating, output invalidation, and exact recovery of legacy multiline passphrases through Combine.
 - Active suites require only web/help servers. Retained desktop tests are not smoke/full verification or web parity requirements.
@@ -30,7 +29,7 @@ Owns browser smoke, end-to-end, docs route, and accessibility tests for the supp
 - Follow `docs/dev/surfaces/web.md` and `docs/agents/conventions.md`.
 - Prefer stable role/label selectors over brittle DOM snapshots.
 - Add tests for stable workflows, not temporary UI experiments.
-- Verify output with browser Selection and clipboard writes, not hidden DOM copies. `readable-output.e2e.spec.ts` covers exact selection, state-backed copy, Unicode/whitespace, English/Arabic, motion preferences, and bounded DOM size for a synthetic 4 KiB Secret.
+- Verify output with browser Selection and isolated clipboard writes, not hidden DOM copies. `readable-output.e2e.spec.ts` covers exact selection, state-backed copy, Unicode/whitespace, English/Arabic, motion preferences, and bounded DOM size for a synthetic 4 KiB Secret.
 - Split tests open the single Advanced disclosure through its summary before interacting with hidden controls. `split-result-lifetime.e2e.spec.ts` covers visible basic count inputs and their result invalidation while Advanced is closed, initial closure, keyboard opening, retained hidden settings, original bilingual wording, inline mismatch placement beneath confirmation, disabled Split while a mismatch is hidden, and output preservation across disclosure toggles.
 - `split-touch-focus.e2e.spec.ts` covers count editing on both pointer types. Wait for deferred touch focus, then type one digit at a time; bulk replacement alone masks intermediate threshold changes. Check generated `k` and `n` with real WASM `inspect_share`, invalid drafts, shortcut gating, steppers, result invalidation, focus safety, and both languages.
 
