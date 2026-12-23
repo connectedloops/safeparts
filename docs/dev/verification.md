@@ -151,6 +151,8 @@ bash web/scripts/build-site.sh
 
 This builds WASM, type-checks the app, builds Vite, then builds English and Arabic help. It fails if any build fails or if `web/dist/index.html`, `web/dist/help/index.html`, or `web/dist/help/ar/index.html` is missing or empty. `mise run verify` uses this combined task rather than running the app and help builds as siblings.
 
+The production Vite build rejects any `.tsx` file under `web/src/components/` that the app never imports, including files directly in that directory and in `ui/`. Lazy imports count. The check covers whole files, not unused exports.
+
 ### Output semantics
 
 | Command | Output |

@@ -9,6 +9,7 @@ Owns web-specific helper scripts.
 - `build-site.sh`: builds WASM, type-checks, builds the app, then help; fails unless `index.html`, `help/index.html`, and `help/ar/index.html` under `web/dist/` are nonempty files.
 - `build-wasm.sh`: builds `crates/safeparts_wasm` into the generated browser package under `web/src/wasm_pkg/`.
 - `test-wasm.sh`: runs the WASM binding suite in headless Chrome; set `CHROMEDRIVER` when automatic driver selection does not match the installed browser.
+- `test-component-coverage.mjs`: exercises the production Vite config in a temporary project. Keep fixtures out of `web/src/` and build in memory.
 - `deploy-artifact.py`: prepares and verifies commit, tool-version, manifest, and served-byte evidence for the shared provider artifact.
 
 ## Local Contracts
@@ -30,6 +31,7 @@ Owns web-specific helper scripts.
 - From the repository root: `bash web/scripts/build-site.sh`
 - `cd web && bun run build:wasm`
 - `cd web && bun run test:wasm`
+- From the repository root: `node web/scripts/test-component-coverage.mjs`
 - `cd web && bun run typecheck`
 - From `web/`: `python3 ../scripts/dev/test_web_deploy.py`
 - `mise run dx:verify` when generated artifact policy changes

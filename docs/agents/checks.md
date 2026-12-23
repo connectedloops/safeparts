@@ -113,7 +113,7 @@ Tauri, SwiftUI, WinUI, and dedicated UniFFI source and tests remain reference on
 
 - Dev server (from `web/`): `bun run dev`
 - Type check (from `web/`): `bun run typecheck`
-- Production build (from `web/`): `bun run build`
+- Production build (from `web/`): `bun run build`. Vite rejects orphaned `web/src/components/**/*.tsx` files, including direct children. Lazy imports count toward reachability.
 
 **Notes**
 

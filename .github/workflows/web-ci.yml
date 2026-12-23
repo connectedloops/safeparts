@@ -136,6 +136,10 @@ jobs:
         run: bun run typecheck
         working-directory: web
 
+      - name: Test Vite component coverage
+        run: node scripts/test-component-coverage.mjs
+        working-directory: web
+
       - name: Build Web application
         run: bun run build
         working-directory: web
