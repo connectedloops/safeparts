@@ -22,6 +22,7 @@ jobs:
         run: |
           python3 scripts/dev/test_retirement.py
           python3 scripts/dev/test_ci_triggers.py
+          python3 scripts/dev/test_doctor.py
           python3 scripts/dev/test_rust_coverage.py
           python3 scripts/dev/test_rustsec_audit.py
           python3 scripts/dev/test_dependency_scan.py

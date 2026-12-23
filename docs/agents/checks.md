@@ -11,7 +11,7 @@ The Rust workspace includes the desktop CXX bridge. The `v*` release workflow pu
 
 ## Shortcut tasks
 
-- Environment doctor: `mise run doctor`
+- Environment doctor: `mise run doctor` warns if Playwright’s pinned headless Chromium cannot start. `mise run verify:safety` stops before expensive work in that case. Neither installs a browser. To install the pinned browser explicitly, run `(cd web && bun run test:a11y:install)`.
 - DX structure checks: `mise run dx:verify`
 - Rust gate: `mise run verify:rust`
 - Developer safety checks: `mise run verify:safety` runs CLI, core mnemonic input, isolated bridge, RustSec classifier, dependency scan fixture and deployment tests, rebuilds WASM and runs focused Split and passphrase specs in Playwright. On macOS it also runs the [focused Qt checks](#qt-mac-app). This is separate from `verify`. Follow the [local browser policy](../../AGENTS.md#checks-mirrors-ci) before running it as an agent.

@@ -12,13 +12,15 @@ mise run verify:safety   # focused Rust, deployment and web checks, plus Qt on m
 mise run verify          # local aggregate gate (scope below)
 ```
 
-Install the [browser prerequisites](#built-site-browser-suite) before running `mise run verify:safety`. It covers:
+Install the web packages first with `mise run setup`. If the Playwright version installed in `web/` can't launch its pinned Chromium headlessly, `mise run doctor` warns and `mise run verify:safety` stops before builds or tests. Neither check installs anything or calls `npx`. To install the matching browser, run `(cd web && bun run test:a11y:install)`.
+
+Once Chromium launches, `mise run verify:safety` covers:
 
 - CLI and deployment tests, offline RustSec and dependency scan fixtures, core `mnemonic_input`, and an isolated Rust bridge release test for protected reinspection at the 160 MiB retained-input limit.
-- A WASM rebuild and three browser specs without retries: `split-touch-focus`, `split-parameters` and `passphrase-line-breaks`. Playwright runs the automated suites for developers and CI. Use local Stagehand for manual checks.
+- A WASM rebuild and three browser specs without retries: `split-touch-focus`, `split-parameters` and `passphrase-line-breaks`.
 - On [macOS](#mac-desktop-beta), `desktop-file-io`, `desktop-paste-admission` and four local offscreen `desktop-actions` checks. Secondary clicks preserve input, passphrase edits reuse accepted shares, and the last two checks cover the combined input limit for editor changes and multi-file loads.
 
-`mise run verify` runs exactly these task groups from `mise.toml`:
+`mise run verify` is separate from `verify:safety` and runs only these task groups from `mise.toml`:
 
 | Included group | Checks |
 | --- | --- |
@@ -204,7 +206,7 @@ Stop the server with Ctrl+C afterward. Use a plain static server: Vite preview i
 
 Use the [Web artifact deployment guide](../deployment/web-artifact.md) to prepare and dry-run the same credential-free provider package. Keep the site and evidence directories separate. `prepare` rejects overlapping paths before changing either directory and never deletes directories recursively.
 
-Use local browser automation through the project browser skill or `browse` CLI for manual web smoke checks. Playwright remains the CI test runner and should not be the default manual browser tool unless a task asks for it.
+For manual exploration, use local Stagehand (`browse env local`). Agents may run the repository's Playwright suites and Chromium preflight locally. Use fresh, isolated sessions and synthetic inputs for all browser checks. Keep the system clipboard untouched.
 
 For Docker self-hosting, run the clean build and offline runtime smoke from the repository root:
 
