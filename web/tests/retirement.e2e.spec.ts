@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
-const macRelease = 'https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.1'
-const macZip = 'Safeparts-Desktop-0.1.0-beta.1-macos-arm64.zip'
+const macRelease = 'https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.2'
+const macZip = 'Safeparts-Desktop-0.1.0-beta.2-macos-arm64.zip'
 const interfaces = ['web-ui', 'desktop', 'cli', 'tui']
 
 for (const locale of ['', 'ar/']) {
@@ -48,7 +48,7 @@ for (const locale of ['', 'ar/']) {
     expect(response?.status()).toBe(200)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(macTitle)
     const main = page.locator('main')
-    await expect(main.locator(`a[href="${macRelease}"]`)).toHaveText('Safeparts Desktop for Mac 0.1.0 Beta 1')
+    await expect(main.locator(`a[href="${macRelease}"]`)).toHaveText('Safeparts Desktop for Mac 0.1.0 Beta 2')
     await expect(main.locator('a[href="../build-and-run/#mac-beta"]')).toBeVisible()
     await expect(main).toContainText(locale ? 'Apple silicon فقط' : 'Apple silicon only')
     await expect(main).toContainText('macOS 15.5')

@@ -22,7 +22,7 @@ The project ships as a single repo with multiple deliverables:
 - Web UI (Vite + React): `web/`
 - Help website (Astro Starlight, i18n): `web/help/`
 
-CLI/TUI archives support Linux, macOS, and Windows. The [public Mac beta](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.1)
+CLI/TUI archives support Linux, macOS, and Windows. The [public Mac beta](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.2)
 is a separate Apple silicon prerelease. Tauri, native SwiftUI macOS,
 native WinUI Windows, and their dedicated UniFFI bridge are retired. Their source
 remains dormant reference outside supported builds, tests, packaging, and feature
@@ -163,7 +163,7 @@ Local-first:
 Portability:
 
 - The core and terminal tools support Linux, macOS, and Windows.
-- Mac 0.1.0 Beta 1 targets macOS 15.5 on Apple silicon and is not notarized. Testing on a development Mac does not establish clean-install, offline, minimum-version or Gatekeeper behavior.
+- Mac 0.1.0 Beta 2 targets macOS 15.5 on Apple silicon and is not notarized. Testing on a development Mac does not establish clean-install, offline, minimum-version or Gatekeeper behavior.
 - Web and docs build into a single static bundle for easy self-hosting.
 
 ---

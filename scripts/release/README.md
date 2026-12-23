@@ -2,7 +2,7 @@
 
 Safeparts publishes archives containing `safeparts` and `safeparts-tui` for Linux, Windows, Intel macOS, and Apple Silicon macOS. The web UI and help are deployed separately.
 
-The [public Mac beta](../../docs/dev/surfaces/release.md#mac-desktop-beta) is a separate Qt app. Neither these scripts nor the `v*` release workflow builds or publishes it. `desktop-macos-v0.1.0-beta.1` does not match `v*`. Keep the retired Tauri, SwiftUI, WinUI and UniFFI sources out of release builds and leave historical assets unchanged.
+The [public Mac beta](../../docs/dev/surfaces/release.md#mac-desktop-beta) is a separate Qt app. Neither these scripts nor the `v*` release workflow builds or publishes it. `desktop-macos-v0.1.0-beta.2` does not match `v*`. Keep the retired Tauri, SwiftUI, WinUI and UniFFI sources out of release builds and leave historical assets unchanged.
 
 ## Release workflow controls
 

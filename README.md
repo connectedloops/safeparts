@@ -6,7 +6,7 @@
 
 Safeparts splits a secret into recovery shares. With a 2-of-3 setup, any two distinct, valid shares from the same split can recover it. If you enable passphrase protection, you also need the original passphrase.
 
-- [Safeparts Desktop for Mac 0.1.0 Beta 1](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.1): split and recover notes or files on Apple silicon. [Try the Mac app](#mac-app-beta).
+- [Safeparts Desktop for Mac 0.1.0 Beta 2](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.2): split and recover notes or files on Apple silicon. [Try the Mac app](#mac-app-beta).
 - [Web app](https://safeparts.netlify.app): work with text locally in your browser.
 - [Stable terminal downloads](https://github.com/connectedloops/safeparts/releases/latest): CLI and TUI for Linux, macOS, and Windows.
 - Integration APIs: [Rust library](#rust-library) and [WASM bindings](docs/dev/surfaces/wasm.md).
@@ -30,9 +30,9 @@ Common starting points are 2 of 3 for personal recovery and 3 of 5 for teams. Pi
 
 ### Mac app (beta)
 
-[Download the Mac ZIP](https://github.com/connectedloops/safeparts/releases/download/desktop-macos-v0.1.0-beta.1/Safeparts-Desktop-0.1.0-beta.1-macos-arm64.zip) for Apple silicon. The build targets macOS 15.5 or later. Apple hasn't notarized it, so macOS may ask for approval or block launch. Testing covered a development Mac only. We haven't verified a clean install, offline use, the minimum macOS version or Gatekeeper behavior after download.
+[Download the Mac ZIP](https://github.com/connectedloops/safeparts/releases/download/desktop-macos-v0.1.0-beta.2/Safeparts-Desktop-0.1.0-beta.2-macos-arm64.zip) for Apple silicon. The build targets macOS 15.5 or later. Apple hasn't notarized it, so macOS may ask for approval or block launch. Testing covered a development Mac only. We haven't verified a clean install, offline use, the minimum macOS version or Gatekeeper behavior after download.
 
-1. Compare the ZIP's SHA-256 with `SHA256SUMS.txt` on the [beta release page](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.1). Unzip it and move `Safeparts.app` to Applications.
+1. Compare the ZIP's SHA-256 with `SHA256SUMS.txt` on the [beta release page](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.2). Unzip it and move `Safeparts.app` to Applications.
 2. In **Split**, enter a sample note. Keep the defaults: 2 of 3, Words, no passphrase. Split the note and save each share to a separate file before switching modes.
 3. In **Combine**, leave the format on Auto, load any two of those files and check that you recover the note.
 
@@ -151,4 +151,4 @@ Safeparts was created by [Mustafa Mohsen](https://github.com/mustafamohsen) and 
 
 ## License
 
-Safeparts uses the [MIT license](LICENSE). The Mac ZIP includes `Third-Party-Licenses.txt` alongside the app. The [beta release notes](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.1) link to library sources and describe how to replace shared libraries. We haven't tested a modified library build.
+Safeparts uses the [MIT license](LICENSE). The Mac ZIP includes `Third-Party-Licenses.txt` alongside the app. The [beta release notes](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.2) link to library sources and describe how to replace shared libraries. We haven't tested a modified library build.

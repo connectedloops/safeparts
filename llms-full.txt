@@ -21,7 +21,7 @@ If you only read one section, read "Non-negotiable safety rules".
 - Rust library for integration: `safeparts_core` (`crates/safeparts_core/`)
 - CLI: `safeparts` (`crates/safeparts/`)
 - TUI: `safeparts-tui` (`crates/safeparts_tui/`) + `safeparts tui` launcher
-- [Safeparts Desktop for Mac 0.1.0 Beta 1](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.1): Qt Widgets, Apple silicon only
+- [Safeparts Desktop for Mac 0.1.0 Beta 2](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.2): Qt Widgets, Apple silicon only
 - WASM bindings: `safeparts_wasm` (`crates/safeparts_wasm/`)
 - Web UI: `web/` (Vite + React; split/combine runs locally in the browser via WASM)
 - Help site: `web/help/` (Astro + Starlight; served under `/help/` and built into `web/dist/help/`)
