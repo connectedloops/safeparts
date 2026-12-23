@@ -8,6 +8,7 @@ Historical entries describe support at the time of each change, not current inst
 
 ## Desktop prereleases
 
+- [Safeparts Desktop for Mac 0&#46;1&#46;0 Beta 2 (desktop&#45;macos&#45;v0&#46;1&#46;0&#45;beta&#46;2)](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.2) (2026-12-23)
 - [Safeparts Desktop for Mac 0&#46;1&#46;0 Beta 1 (desktop&#45;macos&#45;v0&#46;1&#46;0&#45;beta&#46;1)](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.1) (2026-12-15)
 
 ## Unreleased
