@@ -3,7 +3,21 @@ param([Parameter(Mandatory)][string] $AppDir)
 
 $ErrorActionPreference = 'Stop'
 $app = (Get-Item -LiteralPath $AppDir).FullName
-$start = [Diagnostics.ProcessStartInfo]::new("$app\Safeparts.exe")
+# A successful launch under x64 emulation does not validate an ARM64 build.
+$expected = switch ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture) {
+    'X64'   { 'Amd64' }
+    'Arm64' { 'Arm64' }
+    default { throw 'Run this smoke check on Windows x64 or ARM64.' }
+}
+$exe = "$app\Safeparts.exe"
+$pe = [System.Reflection.PortableExecutable.PEReader]::new([IO.File]::OpenRead($exe))
+try {
+    $machine = $pe.PEHeaders.CoffHeader.Machine.ToString()
+    if ($machine -ne $expected) { throw "Expected a native $expected executable, found $machine." }
+} finally {
+    $pe.Dispose()
+}
+$start = [Diagnostics.ProcessStartInfo]::new($exe)
 $start.UseShellExecute = $false
 $start.WorkingDirectory = [Environment]::SystemDirectory
 $start.Environment['PATH'] = [Environment]::SystemDirectory
@@ -42,4 +56,4 @@ try {
     }
     $process.Dispose()
 }
-Write-Host 'Staged launch, native platform, local Qt/MSVC modules and normal exit passed.'
+Write-Host "Native $machine staged launch, local Qt/MSVC modules and normal exit passed."
