@@ -913,7 +913,15 @@ QWidget *DesktopWindow::buildRecoverPage() {
     auto *resultLayout = new QVBoxLayout(recoveryResult_);
     resultLayout->setSizeConstraint(QLayout::SetMinAndMaxSize);
     resultLayout->setContentsMargins(20, 12, 20, 16);
+#ifdef Q_OS_WIN
+    // Qt's Windows Copy truncates at NUL. Map selections back to the exact recovered text.
+    recoveredDisplay_ = new ExactTextEdit(nullptr, kMaximumSecretBytes, false, false);
+    connect(recoveredDisplay_, &ExactTextEdit::inputRejected, this, [this](int) {
+        recoveryStatus_->setText(QStringLiteral("Selection could not be copied."));
+    });
+#else
     recoveredDisplay_ = new QPlainTextEdit;
+#endif
     recoveredDisplay_->setObjectName(QStringLiteral("recoveredText"));
     recoveredDisplay_->setAccessibleName(QStringLiteral("Recovered secret"));
     recoveredDisplay_->setReadOnly(true);
@@ -1246,6 +1254,14 @@ void DesktopWindow::clearRecoveryFields() {
     renumberRecoveryFields();
 }
 
+void DesktopWindow::clearRecoveredDisplay() {
+#ifdef Q_OS_WIN
+    recoveredDisplay_->clearExact();
+#else
+    recoveredDisplay_->clear();
+#endif
+}
+
 void DesktopWindow::recoverySharesChanged(ExactTextEdit::Change change) {
     recoveryProtected_ = false;
     recoveryInputChanged(change);
@@ -1260,7 +1276,7 @@ void DesktopWindow::recoveryInputChanged(ExactTextEdit::Change change) {
     if (!recoveryResult_->isHidden()) {
         copyRecovered_->resetFeedback();
         recoveryResult_->hide();
-        recoveredDisplay_->clear();
+        clearRecoveredDisplay();
     }
     recoverButton_->setEnabled(false);
     pending_ = Pending::Inspect;
@@ -1336,7 +1352,7 @@ void DesktopWindow::recover() {
     passphraseBytes.fill(0);
     copyRecovered_->resetFeedback();
     recoveryResult_->hide();
-    recoveredDisplay_->clear();
+    clearRecoveredDisplay();
     pending_ = Pending::Recover;
     setBusy(true);
     recoveryStatus_->clear();
@@ -1527,20 +1543,27 @@ void DesktopWindow::bytesFinished(quint64 generation, int status, SecureByteBuff
     } else if (purpose == kRecoveredDisplayPurpose) {
         if (!allocationPolicy_->allow(DesktopAllocationBoundary::RecoveredPresentation)) {
             recoveryResult_->hide();
-            recoveredDisplay_->clear();
+            clearRecoveredDisplay();
             recoverButton_->setEnabled(true);
             recoveryStatus_->setText(QStringLiteral("Operation could not reserve memory."));
             clearPendingExport();
             pending_ = Pending::None;
             return;
         }
+#ifdef Q_OS_WIN
+        const bool validUtf8 = bytes.view().isValidUtf8()
+                               && recoveredDisplay_->setExactUtf8(bytes.view(), true);
+#else
         const bool validUtf8 = bytes.view().isValidUtf8();
+#endif
         recoveredDisplay_->setVisible(validUtf8);
         copyRecovered_->setVisible(validUtf8);
+#ifndef Q_OS_WIN
         if (validUtf8)
             recoveredDisplay_->setPlainText(QString::fromUtf8(bytes.view()));
-        else
-            recoveredDisplay_->clear();
+#endif
+        if (!validUtf8)
+            clearRecoveredDisplay();
         saveRecovered_->show();
         recoveryResult_->show();
         revealAfterLayout(recoveryResult_);
@@ -1628,7 +1651,7 @@ void DesktopWindow::clearVisibleState() {
     if (recoveryResult_ != nullptr)
         recoveryResult_->hide();
     if (recoveredDisplay_ != nullptr) {
-        recoveredDisplay_->clear();
+        clearRecoveredDisplay();
         recoveredDisplay_->show();
     }
     if (copyRecovered_ != nullptr) {

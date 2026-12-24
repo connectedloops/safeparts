@@ -110,6 +110,7 @@ private:
     void removeRecoveryField(ExactTextEdit *editor);
     void renumberRecoveryFields();
     void clearRecoveryFields();
+    void clearRecoveredDisplay();
     void recoverySharesChanged(ExactTextEdit::Change change = ExactTextEdit::Change::Replacement);
     void recoveryInputChanged(ExactTextEdit::Change change);
     void synchronizeRecoveryFields();
@@ -176,7 +177,11 @@ private:
     QPushButton *loadRecoveryFilesButton_ = nullptr;
     QPushButton *recoverButton_ = nullptr;
     QWidget *recoveryResult_ = nullptr;
+#ifdef Q_OS_WIN
+    ExactTextEdit *recoveredDisplay_ = nullptr;
+#else
     QPlainTextEdit *recoveredDisplay_ = nullptr;
+#endif
     CopyButton *copyRecovered_ = nullptr;
     QPushButton *saveRecovered_ = nullptr;
 

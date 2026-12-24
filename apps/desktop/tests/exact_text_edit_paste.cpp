@@ -184,6 +184,24 @@ private slots:
         QCOMPARE(copiedBytes, QByteArray("one\r\ntwo"));
     }
 
+    void readOnlyRecoveryCopiesThroughEmbeddedNul() {
+        ExactTextEdit editor(nullptr, 1024, false, false);
+        editor.setReadOnly(true);
+        const QByteArray bytes("head\r\nNUL\0tail", 14);
+        QVERIFY(editor.setExactUtf8(bytes, true));
+        QCOMPARE(editor.textCursor().position(), 0);
+        editor.moveCursor(QTextCursor::NextBlock);
+        editor.moveCursor(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
+        QTest::keySequence(&editor, QKeySequence::Copy);
+        QCOMPARE(copiedBytes, QByteArray("NUL\0tail", 8));
+        QTest::keySequence(&editor, QKeySequence::Cut);
+        QTest::keyClick(&editor, Qt::Key_Delete);
+        QCOMPARE(editor.exactUtf8(), bytes);
+        editor.selectAll();
+        QTest::keySequence(&editor, QKeySequence::Copy);
+        QCOMPARE(copiedBytes, bytes);
+    }
+
     void failedCutKeepsSelectionForRetry() {
         ExactTextEdit editor;
         editor.show();
