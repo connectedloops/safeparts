@@ -30,7 +30,7 @@ For the full Qt action tests, run `./apps/desktop/scripts/build_windows.ps1 -Des
 
 ## Check the staged app
 
-1. Enter a test note. Leave the default at 2 of 3 and Words. Select **Split** and save two different shares to new files on NTFS. Use a new filename if Windows cannot verify private access to an existing file. A failed write can leave a partial file.
+1. Enter a test note. Leave the default at 2 of 3 and Words. Select **Split** and save two different shares to new files on NTFS. If Save fails, choose a fresh filename in a local folder without links or junctions. Safeparts checks for private access before overwriting. A failed save can leave an empty or partial file.
 2. Switch to **Combine** (`Ctrl+2`). This clears the Split session. Select **Load share files**, choose both files and leave the format on Auto. Confirm that the app waits until you press **Combine** (`Ctrl+Enter`) and then shows the original note.
 3. Select **Start over** and switch to **Split** (`Ctrl+1`). Choose a small synthetic binary file, enable **Protect with passphrase**, then repeat the round trip. Try a wrong passphrase before the right one. Save the recovered bytes to a new file and compare both files with `Get-FileHash`. Copy is for text only.
 4. Close and reopen the app. Check that it starts empty. Saved files and the clipboard are separate from app state.

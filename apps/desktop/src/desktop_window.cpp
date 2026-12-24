@@ -118,7 +118,7 @@ QString saveStatus(FileIo::Status status) {
         return QStringLiteral("Saved.");
     if (status == FileIo::Status::OpenFailed) {
 #ifdef Q_OS_WIN
-        return QStringLiteral("File could not be saved. Try a new filename in a private folder on NTFS.");
+        return QStringLiteral("File could not be saved. An empty file may remain. Try a new filename on NTFS.");
 #else
         return QStringLiteral("File could not be saved. Choose another location.");
 #endif
