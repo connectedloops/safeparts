@@ -10,6 +10,24 @@
 #include <memory>
 #include <utility>
 
+#ifdef Q_OS_WIN
+#include <QDir>
+#include <QScopeGuard>
+
+#include <windows.h>
+#include <aclapi.h>
+#include <sddl.h>
+
+static QByteArray fileSecurity(const std::wstring &path) {
+    constexpr DWORD requested = OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION;
+    DWORD size = 0;
+    GetFileSecurityW(path.c_str(), requested, nullptr, 0, &size);
+    QByteArray descriptor(size, '\0');
+    if (!size || !GetFileSecurityW(path.c_str(), requested, descriptor.data(), size, &size))
+        return {};
+    return descriptor;
+}
+#else
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -21,6 +39,7 @@ static void exportInChild(const QString &path, mode_t mask, FileIo::Status expec
     QCOMPARE(child.exitStatus(), QProcess::NormalExit);
     QCOMPARE(child.exitCode(), static_cast<int>(expected));
 }
+#endif
 
 struct ReadTrace final {
     char *allocation = nullptr;
@@ -213,6 +232,144 @@ private slots:
                  FileIo::Status::CloseFailed);
     }
 
+#ifdef Q_OS_WIN
+    void exports_have_one_protected_user_grant() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString path = directory.filePath(QStringLiteral("export.bin"));
+        const auto name = QDir::toNativeSeparators(path).toStdWString();
+        FileIo io;
+        QCOMPARE(io.writeDirect(path, SecureByteBuffer::take(QByteArray("original"))), FileIo::Status::Ok);
+        auto descriptor = fileSecurity(name);
+        QVERIFY(!descriptor.isEmpty());
+        SE_TOKEN_USER token{};
+        DWORD size = 0;
+        QVERIFY(GetTokenInformation(GetCurrentProcessToken(), TokenUser, &token, sizeof(token), &size));
+        BOOL defaulted = FALSE;
+        PSID owner = nullptr;
+        QVERIFY(GetSecurityDescriptorOwner(descriptor.data(), &owner, &defaulted));
+        QVERIFY(owner && EqualSid(owner, token.User.Sid));
+        SECURITY_DESCRIPTOR_CONTROL control = 0;
+        DWORD revision = 0;
+        QVERIFY(GetSecurityDescriptorControl(descriptor.data(), &control, &revision));
+        QVERIFY(control & SE_DACL_PROTECTED);
+        BOOL present = FALSE;
+        PACL acl = nullptr;
+        QVERIFY(GetSecurityDescriptorDacl(descriptor.data(), &present, &acl, &defaulted));
+        QVERIFY(present && acl && acl->AceCount == 1);
+        void *entry = nullptr;
+        QVERIFY(GetAce(acl, 0, &entry));
+        auto *allow = static_cast<ACCESS_ALLOWED_ACE *>(entry);
+        QVERIFY(allow->Header.AceType == ACCESS_ALLOWED_ACE_TYPE && allow->Header.AceFlags == 0);
+        QVERIFY(EqualSid(&allow->SidStart, owner));
+        QVERIFY((allow->Mask & FILE_GENERIC_READ) == FILE_GENERIC_READ);
+        QVERIFY((allow->Mask & FILE_GENERIC_WRITE) == FILE_GENERIC_WRITE);
+
+        QCOMPARE(io.writeDirect(path, SecureByteBuffer::take(QByteArray("new"))), FileIo::Status::Ok);
+        QCOMPARE(fileSecurity(name), descriptor);
+        QFile output(path);
+        QVERIFY(output.open(QIODevice::ReadOnly));
+        QCOMPARE(output.readAll(), QByteArray("new"));
+    }
+
+    void exports_reject_unsafe_acl_without_repair_or_truncation_data() {
+        QTest::addColumn<bool>("allowInheritance");
+        QTest::newRow("protected-world-access") << false;
+        QTest::newRow("unprotected-owner-grant") << true;
+    }
+
+    void exports_reject_unsafe_acl_without_repair_or_truncation() {
+        QFETCH(bool, allowInheritance);
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString path = directory.filePath(QStringLiteral("existing.bin"));
+        auto name = QDir::toNativeSeparators(path).toStdWString();
+        FileIo io;
+        QCOMPARE(io.writeDirect(path, SecureByteBuffer::take(QByteArray("original"))), FileIo::Status::Ok);
+        auto original = fileSecurity(name);
+        QVERIFY(!original.isEmpty());
+        PSECURITY_DESCRIPTOR world = nullptr;
+        QVERIFY(ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            L"D:P(A;;FA;;;WD)", SDDL_REVISION_1, &world, nullptr));
+        const auto cleanup = qScopeGuard([world] { LocalFree(world); });
+        BOOL present = FALSE, defaulted = FALSE;
+        PACL acl = nullptr;
+        QVERIFY(GetSecurityDescriptorDacl(allowInheritance ? original.data() : world,
+                                          &present, &acl, &defaulted));
+        QVERIFY(present && acl);
+        const DWORD protection = allowInheritance ? UNPROTECTED_DACL_SECURITY_INFORMATION
+                                                  : PROTECTED_DACL_SECURITY_INFORMATION;
+        QCOMPARE(SetNamedSecurityInfoW(name.data(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION | protection,
+                                       nullptr, nullptr, acl, nullptr), DWORD(ERROR_SUCCESS));
+        const auto before = fileSecurity(name);
+        QVERIFY(!before.isEmpty());
+        QVERIFY(before != original);
+        QCOMPARE(io.writeDirect(path, SecureByteBuffer{}), FileIo::Status::OpenFailed);
+        QCOMPARE(fileSecurity(name), before);
+        QFile output(path);
+        QVERIFY(output.open(QIODevice::ReadOnly));
+        QCOMPARE(output.readAll(), QByteArray("original"));
+    }
+
+    void exports_reject_hard_links() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString target = directory.filePath(QStringLiteral("target"));
+        const QString link = directory.filePath(QStringLiteral("link"));
+        FileIo io;
+        QCOMPARE(io.writeDirect(target, SecureByteBuffer::take(QByteArray("original"))), FileIo::Status::Ok);
+        QVERIFY(CreateHardLinkW(QDir::toNativeSeparators(link).toStdWString().c_str(),
+                                QDir::toNativeSeparators(target).toStdWString().c_str(), nullptr));
+        QCOMPARE(io.writeDirect(link, SecureByteBuffer{}), FileIo::Status::OpenFailed);
+        QCOMPARE(io.writeDirect(target, SecureByteBuffer{}), FileIo::Status::OpenFailed);
+        QFile output(target);
+        QVERIFY(output.open(QIODevice::ReadOnly));
+        QCOMPARE(output.readAll(), QByteArray("original"));
+    }
+
+    void files_reject_final_reparse_points() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString target = directory.filePath(QStringLiteral("target"));
+        const QString link = directory.filePath(QStringLiteral("link"));
+        FileIo io;
+        QCOMPARE(io.writeDirect(target, SecureByteBuffer::take(QByteArray("original"))), FileIo::Status::Ok);
+        const auto name = QDir::toNativeSeparators(link).toStdWString();
+        const auto source = QDir::toNativeSeparators(target).toStdWString();
+        if (!CreateSymbolicLinkW(name.c_str(), source.c_str(), SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE)) {
+            if (GetLastError() == ERROR_PRIVILEGE_NOT_HELD)
+                QSKIP("Creating a test symlink requires Developer Mode or symlink privilege");
+            QFAIL("Could not create a file symlink");
+        }
+        QCOMPARE(io.readBounded(link, 8).status, FileIo::Status::OpenFailed);
+        QCOMPARE(io.writeDirect(link, SecureByteBuffer{}), FileIo::Status::OpenFailed);
+        QFile output(target);
+        QVERIFY(output.open(QIODevice::ReadOnly));
+        QCOMPARE(output.readAll(), QByteArray("original"));
+    }
+
+    void files_reject_streams_devices_and_ambiguous_names() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString path = directory.filePath(QStringLiteral("target"));
+        FileIo io;
+        QCOMPARE(io.writeDirect(path, SecureByteBuffer::take(QByteArray("original"))), FileIo::Status::Ok);
+        const QStringList rejected = {
+            path + QStringLiteral(":stream"), path + QStringLiteral("::$DATA"),
+            path + QStringLiteral("\0suffix"), path + QStringLiteral("."), path + QStringLiteral(" "),
+            QStringLiteral("\\\\.\\") + path, QStringLiteral("\\\\?\\") + path,
+            directory.filePath(QStringLiteral("NuL.txt")), directory.filePath(QStringLiteral("LPT\u00b9")),
+            directory.path(),
+        };
+        for (const auto &name : rejected) {
+            QCOMPARE(io.writeDirect(name, SecureByteBuffer{}), FileIo::Status::OpenFailed);
+            QCOMPARE(io.readBounded(name, 8).status, FileIo::Status::OpenFailed);
+        }
+        QFile output(path);
+        QVERIFY(output.open(QIODevice::ReadOnly));
+        QCOMPARE(output.readAll(), QByteArray("original"));
+    }
+#else
     void exports_are_private_regardless_of_umask_data() {
         QTest::addColumn<int>("mask");
         QTest::newRow("000") << 0000;
@@ -286,14 +443,18 @@ private slots:
         QCOMPARE(::mkfifo(QFile::encodeName(path).constData(), 0600), 0);
         exportInChild(path, 0, FileIo::Status::OpenFailed);
     }
+#endif
 
     void production_adapter_reads_and_writes_exact_selected_path() {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
-        const QString path = directory.filePath(QStringLiteral("exact.bin"));
+        const QString path = directory.filePath(QStringLiteral("exact-\u2603-\U0001f512.bin"));
         const QByteArray expected("\0\xff\r\n", 4);
         FileIo io;
         QCOMPARE(io.writeDirect(path, SecureByteBuffer::take(QByteArray(expected))), FileIo::Status::Ok);
+        const auto overLimit = io.readBounded(path, expected.size() - 1);
+        QCOMPARE(overLimit.status, FileIo::Status::TooLarge);
+        QVERIFY(overLimit.bytes.isEmpty());
         const auto read = io.readBounded(path, expected.size());
         QCOMPARE(read.status, FileIo::Status::Ok);
         QCOMPARE(QByteArray(read.bytes.data(), read.bytes.size()), expected);
