@@ -43,4 +43,6 @@ The icon comes from the active web artwork. To regenerate it with ImageMagick, r
 
 [Windows CI](../../.github/workflows/desktop-windows.yml) and the local smoke test are development checks. Neither establishes a minimum OS version or a clean offline install. Record native results separately for x64 and ARM64 against [issue 148](https://github.com/connectedloops/safeparts/issues/148) and the [desktop acceptance checklist](https://github.com/connectedloops/safeparts/issues/136#issuecomment-5740929624). Include the commit, kit and OS versions, CPU, exact commands and outcomes. Keep sensitive content out of evidence.
 
+Windows may materialize another process's entire clipboard payload during `GetClipboardData`, before the app can measure it. The 16 MiB paste limit bounds the UTF-8 conversion, not that OS allocation. Before accepting Windows Paste, measure peak working set and private commit with oversized and delayed-rendered text from a separate synthetic clipboard owner. Confirm that rejection preserves the current selection and results. The Mac clipboard exception does not cover Windows.
+
 Do not distribute the staged folder. Native workflow and accessibility checks, capacity measurements, network and storage traces, clean-host use, dependency and license review, corresponding sources and library replacement checks remain open. Printing is deferred.
