@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.21)
-project(safeparts_desktop LANGUAGES CXX OBJCXX)
+project(safeparts_desktop LANGUAGES CXX)
+if(APPLE)
+  enable_language(OBJCXX)
+endif()
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -11,12 +14,21 @@ if(APPLE AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
   set(CMAKE_OSX_DEPLOYMENT_TARGET "15.5" CACHE STRING "Development-host deployment target" FORCE)
 endif()
 
-find_package(Qt6 6.9 REQUIRED COMPONENTS Widgets Test)
-# Keep headers aligned with the selected Qt package when another Qt installation
-# exists in the compiler's implicit /usr/local include search path.
-get_filename_component(QT_SELECTED_PREFIX "${Qt6_DIR}/../../.." ABSOLUTE)
-include_directories(BEFORE "${QT_SELECTED_PREFIX}/include")
-add_compile_options("-I${QT_SELECTED_PREFIX}/include")
+if(WIN32)
+  if(NOT MSVC OR NOT MSVC_CXX_ARCHITECTURE_ID MATCHES "^(x64|ARM64)$")
+    message(FATAL_ERROR "Use native MSVC x64 or ARM64")
+  endif()
+  find_package(Qt6 6.9.1 EXACT REQUIRED COMPONENTS Widgets Test)
+  add_compile_definitions(NOMINMAX)
+  add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:/utf-8;/Zc:__cplusplus;/permissive->")
+else()
+  find_package(Qt6 6.9 REQUIRED COMPONENTS Widgets Test)
+  # Keep headers aligned with the selected Qt package when another Qt installation
+  # exists in the compiler's implicit /usr/local include search path.
+  get_filename_component(QT_SELECTED_PREFIX "${Qt6_DIR}/../../.." ABSOLUTE)
+  include_directories(BEFORE "${QT_SELECTED_PREFIX}/include")
+  add_compile_options("-I${QT_SELECTED_PREFIX}/include" -Wall -Wextra -Wpedantic -Werror)
+endif()
 
 get_filename_component(REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 set(DESKTOP_GENERATED_DIR "${CMAKE_BINARY_DIR}/generated" CACHE PATH "Generated CXX bridge directory")
@@ -25,19 +37,28 @@ set(BRIDGE_SOURCE "${REPO_ROOT}/crates/safeparts_desktop_bridge/src/bridge.rs")
 set(DESKTOP_RUST_TARGET_DIR "${REPO_ROOT}/target" CACHE PATH "Cargo target directory for the desktop bridge")
 set(RUST_LIBRARY "${DESKTOP_RUST_TARGET_DIR}/release/${CMAKE_STATIC_LIBRARY_PREFIX}safeparts_desktop_bridge${CMAKE_STATIC_LIBRARY_SUFFIX}")
 
+if(WIN32)
+  set(BRIDGE_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/scripts/generate_bridge_windows.cmake")
+  set(GENERATE_BRIDGE "${CMAKE_COMMAND}" "-DOUTPUT_DIR=${GENERATED_DIR}" -P "${BRIDGE_SCRIPT}")
+  set(CARGO_COMMAND cargo)
+else()
+  set(BRIDGE_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/scripts/generate_bridge.sh")
+  set(GENERATE_BRIDGE "${BRIDGE_SCRIPT}" "${REPO_ROOT}" "${GENERATED_DIR}")
+  set(CARGO_COMMAND "MACOSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}" mise exec -- cargo)
+endif()
 add_custom_command(
   OUTPUT "${GENERATED_DIR}/bridge.rs.cc" "${GENERATED_DIR}/bridge.rs.h" "${GENERATED_DIR}/rust/cxx.h"
-  COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/scripts/generate_bridge.sh" "${REPO_ROOT}" "${GENERATED_DIR}"
-  DEPENDS "${BRIDGE_SOURCE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/generate_bridge.sh" "${REPO_ROOT}/Cargo.lock"
+  COMMAND ${GENERATE_BRIDGE}
+  WORKING_DIRECTORY "${REPO_ROOT}"
+  DEPENDS "${BRIDGE_SOURCE}" "${BRIDGE_SCRIPT}" "${REPO_ROOT}/Cargo.lock"
   VERBATIM
 )
 add_custom_target(desktop-bridge-generated DEPENDS
   "${GENERATED_DIR}/bridge.rs.cc" "${GENERATED_DIR}/bridge.rs.h" "${GENERATED_DIR}/rust/cxx.h")
 
 add_custom_target(desktop-rust ALL
-  COMMAND ${CMAKE_COMMAND} -E env MACOSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}
-          CARGO_TARGET_DIR=${DESKTOP_RUST_TARGET_DIR}
-          mise exec -- cargo build --release --locked -p safeparts_desktop_bridge
+  COMMAND ${CMAKE_COMMAND} -E env "CARGO_TARGET_DIR=${DESKTOP_RUST_TARGET_DIR}"
+          ${CARGO_COMMAND} build --release --locked -p safeparts_desktop_bridge
   WORKING_DIRECTORY "${REPO_ROOT}"
   BYPRODUCTS "${RUST_LIBRARY}"
   VERBATIM
@@ -46,11 +67,14 @@ add_dependencies(desktop-rust desktop-bridge-generated)
 add_library(safeparts-rust STATIC IMPORTED GLOBAL)
 set_target_properties(safeparts-rust PROPERTIES IMPORTED_LOCATION "${RUST_LIBRARY}")
 add_dependencies(safeparts-rust desktop-rust)
+if(WIN32)
+  # Rust std and getrandom native dependencies also apply to the standalone CXX contract.
+  target_link_libraries(safeparts-rust INTERFACE advapi32 bcrypt ntdll synchronization userenv ws2_32)
+endif()
 
 add_library(desktop-ui STATIC
   src/allocation_policy.cpp
   src/allocation_policy.h
-  src/clipboard_write.cpp
   src/desktop_window.cpp
   src/desktop_window.h
   src/exact_text_edit.cpp
@@ -65,21 +89,29 @@ add_library(desktop-ui STATIC
   src/segmented_share_view.h
   "${GENERATED_DIR}/bridge.rs.cc"
 )
-if(APPLE)
-  target_sources(desktop-ui PRIVATE src/clipboard_mac.mm)
+if(WIN32)
+  target_sources(desktop-ui PRIVATE src/clipboard_windows.cpp)
+  target_link_libraries(desktop-ui PRIVATE advapi32 user32)
+elseif(APPLE)
+  target_sources(desktop-ui PRIVATE src/clipboard_write.cpp src/clipboard_mac.mm)
   target_link_libraries(desktop-ui PRIVATE "-framework AppKit")
 else()
-  target_sources(desktop-ui PRIVATE src/clipboard_qt.cpp)
+  target_sources(desktop-ui PRIVATE src/clipboard_write.cpp src/clipboard_qt.cpp)
 endif()
 add_dependencies(desktop-ui desktop-rust)
 target_include_directories(desktop-ui PUBLIC src "${GENERATED_DIR}")
 set_target_properties(desktop-ui PROPERTIES NO_SYSTEM_FROM_IMPORTED ON)
 target_link_libraries(desktop-ui PUBLIC Qt6::Widgets safeparts-rust)
-target_compile_options(desktop-ui PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
 if(APPLE)
   set_source_files_properties(resources/Safeparts.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
   add_executable(safeparts-desktop MACOSX_BUNDLE src/main.cpp resources/Safeparts.icns)
+elseif(WIN32)
+  set_source_files_properties(resources/Safeparts.rc PROPERTIES
+    OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/resources/Safeparts.ico")
+  # Qt6::Core supplies Qt's WinMain for WIN32 executables.
+  add_executable(safeparts-desktop WIN32 src/main.cpp resources/Safeparts.rc)
+  target_include_directories(safeparts-desktop PRIVATE resources)
 else()
   add_executable(safeparts-desktop src/main.cpp)
 endif()
@@ -93,22 +125,22 @@ set_target_properties(safeparts-desktop PROPERTIES
   MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/resources/Info.plist.in"
 )
 target_link_libraries(safeparts-desktop PRIVATE desktop-ui)
-target_compile_options(safeparts-desktop PRIVATE -Wall -Wextra -Wpedantic -Werror)
 if(APPLE)
   install(TARGETS safeparts-desktop BUNDLE DESTINATION . COMPONENT desktop)
 endif()
 
 include(CTest)
 if(BUILD_TESTING)
-  find_package(Python3 REQUIRED COMPONENTS Interpreter)
-  add_test(NAME desktop-package-safety
-    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/package_macos_test.py")
+  if(APPLE)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME desktop-package-safety
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/package_macos_test.py")
+  endif()
 
   add_executable(desktop-bridge-contract tests/bridge_contract.cpp "${GENERATED_DIR}/bridge.rs.cc")
   add_dependencies(desktop-bridge-contract desktop-rust)
   target_include_directories(desktop-bridge-contract PRIVATE "${GENERATED_DIR}")
   target_link_libraries(desktop-bridge-contract PRIVATE safeparts-rust)
-  target_compile_options(desktop-bridge-contract PRIVATE -Wall -Wextra -Wpedantic -Werror)
   target_compile_definitions(desktop-bridge-contract PRIVATE SAFEPARTS_REPO_ROOT="${REPO_ROOT}")
   add_test(NAME desktop-bridge-contract COMMAND desktop-bridge-contract)
 
@@ -116,8 +148,12 @@ if(BUILD_TESTING)
   set_target_properties(desktop-file-io PROPERTIES NO_SYSTEM_FROM_IMPORTED ON)
   target_include_directories(desktop-file-io PRIVATE src)
   target_link_libraries(desktop-file-io PRIVATE Qt6::Test)
-  target_compile_options(desktop-file-io PRIVATE -Wall -Wextra -Wpedantic -Werror
-    -Wno-c++20-attribute-extensions -Wno-variadic-macro-arguments-omitted)
+  if(WIN32)
+    target_link_libraries(desktop-file-io PRIVATE advapi32)
+  else()
+    target_compile_options(desktop-file-io PRIVATE
+      -Wno-c++20-attribute-extensions -Wno-variadic-macro-arguments-omitted)
+  endif()
   add_test(NAME desktop-file-io COMMAND desktop-file-io)
 
   add_executable(desktop-paste-admission
@@ -127,7 +163,6 @@ if(BUILD_TESTING)
   set_target_properties(desktop-paste-admission PROPERTIES NO_SYSTEM_FROM_IMPORTED ON)
   target_include_directories(desktop-paste-admission PRIVATE src)
   target_link_libraries(desktop-paste-admission PRIVATE Qt6::Widgets Qt6::Test)
-  target_compile_options(desktop-paste-admission PRIVATE -Wall -Wextra -Wpedantic -Werror)
   add_test(NAME desktop-paste-admission COMMAND desktop-paste-admission)
   set_tests_properties(desktop-paste-admission PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
@@ -137,8 +172,18 @@ if(BUILD_TESTING)
   endif()
   set_target_properties(desktop-actions PROPERTIES NO_SYSTEM_FROM_IMPORTED ON)
   target_link_libraries(desktop-actions PRIVATE desktop-ui Qt6::Test)
-  target_compile_options(desktop-actions PRIVATE -Wall -Wextra -Wpedantic -Werror)
   target_compile_definitions(desktop-actions PRIVATE SAFEPARTS_REPO_ROOT="${REPO_ROOT}")
-  add_test(NAME desktop-actions COMMAND desktop-actions)
-  set_tests_properties(desktop-actions PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=cocoa")
+  if(WIN32)
+    add_test(NAME desktop-file-roundtrip COMMAND desktop-actions fileCommandsUseOnlyTheCurrentOperation)
+    set_tests_properties(desktop-file-roundtrip PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    option(DESKTOP_ACTIONS_TEST "Run native Windows UI tests that overwrite the clipboard" OFF)
+  endif()
+  if(NOT WIN32 OR DESKTOP_ACTIONS_TEST)
+    add_test(NAME desktop-actions COMMAND desktop-actions)
+    if(WIN32)
+      set_tests_properties(desktop-actions PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+    elseif(APPLE)
+      set_tests_properties(desktop-actions PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=cocoa")
+    endif()
+  endif()
 endif()
