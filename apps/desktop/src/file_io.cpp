@@ -61,12 +61,39 @@ std::wstring nativeFilePath(const QString &path) {
 
 constexpr DWORD kOwnerReadWrite = FILE_GENERIC_READ | FILE_GENERIC_WRITE;
 
-bool privateFile(HANDLE file, PSID user) {
+// Expand 8.3 components (common in TEMP) without substituting the handle's resolved destination.
+std::wstring longDirectoryName(const std::wstring &path) {
+    const DWORD capacity = GetLongPathNameW(path.c_str(), nullptr, 0);
+    if (!capacity)
+        return {};
+    std::wstring name(capacity, L'\0');
+    const DWORD size = GetLongPathNameW(path.c_str(), name.data(), capacity);
+    if (!size || size >= capacity)
+        return {};
+    name.resize(size);
+    if (name.back() == L'\\')
+        name.pop_back();
+    return name;
+}
+
+bool matchesExportPath(HANDLE handle, const std::wstring &expected) {
     DWORD flags = 0;
-    if (!GetVolumeInformationByHandleW(file, nullptr, 0, nullptr, nullptr, &flags, nullptr, 0)
+    if (!GetVolumeInformationByHandleW(handle, nullptr, 0, nullptr, nullptr, &flags, nullptr, 0)
         || !(flags & FILE_PERSISTENT_ACLS))
         return false;
+    // Allow a trailing separator on a drive or UNC share root, but no longer resolved path.
+    std::wstring resolved(expected.size() + 2, L'\0');
+    const DWORD size = GetFinalPathNameByHandleW(handle, resolved.data(), static_cast<DWORD>(resolved.size()),
+                                                 FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+    if (!size || size >= resolved.size())
+        return false;
+    resolved.resize(size);
+    if (resolved.back() == L'\\')
+        resolved.pop_back();
+    return CompareStringOrdinal(resolved.c_str(), -1, expected.c_str(), -1, TRUE) == CSTR_EQUAL;
+}
 
+bool privateFile(HANDLE file, PSID user) {
     PSID owner = nullptr;
     PACL acl = nullptr;
     PSECURITY_DESCRIPTOR descriptor = nullptr;
@@ -111,9 +138,32 @@ public:
             || !SetSecurityDescriptorDacl(&descriptor, TRUE, acl, FALSE)
             || !SetSecurityDescriptorControl(&descriptor, SE_DACL_PROTECTED, SE_DACL_PROTECTED))
             return false;
-        // OPEN_ALWAYS applies the descriptor only on creation. Verify both cases before truncation.
+        // Check the parent before OPEN_ALWAYS can create anything. Keep it open without delete sharing.
+        const auto slash = path_.rfind(L'\\');
+        if (slash == std::wstring::npos)
+            return false;
+        const auto directory = path_.substr(0, path_[slash - 1] == L':' ? slash + 1 : slash);
+        const HANDLE parent = CreateFileW(directory.c_str(), FILE_READ_ATTRIBUTES,
+                                          FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
+                                          FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT
+                                              | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION,
+                                          nullptr);
+        if (parent == INVALID_HANDLE_VALUE)
+            return false;
+        const auto closeParent = qScopeGuard([parent] { CloseHandle(parent); });
+        BY_HANDLE_FILE_INFORMATION info{};
+        if (GetFileType(parent) != FILE_TYPE_DISK || !GetFileInformationByHandle(parent, &info)
+            || !(info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+            || (info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT))
+            return false;
+        const auto expected = longDirectoryName(directory);
+        if (expected.empty() || !matchesExportPath(parent, expected))
+            return false;
+
+        // A different ancestor can still change. Verify the actual file before truncating either case.
         SECURITY_ATTRIBUTES attributes{sizeof(SECURITY_ATTRIBUTES), &descriptor, FALSE};
-        return open(&attributes) && privateFile(file_, user) && SetEndOfFile(file_);
+        return open(&attributes) && privateFile(file_, user)
+               && matchesExportPath(file_, expected + path_.substr(slash)) && SetEndOfFile(file_);
     }
     qint64 read(char *data, qint64 maximum) override {
         DWORD count = 0;
