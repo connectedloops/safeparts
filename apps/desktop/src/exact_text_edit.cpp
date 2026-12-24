@@ -133,16 +133,13 @@ void ExactTextEdit::keyPressEvent(QKeyEvent *event) {
         return;
     }
     if (event->matches(QKeySequence::Copy)) {
-        if (!masked_)
-            copySelection();
+        copySelection();
         event->accept();
         return;
     }
     if (event->matches(QKeySequence::Cut)) {
-        if (!masked_ && textCursor().hasSelection()) {
-            copySelection();
+        if (!isReadOnly() && copySelection())
             removeSelectionOrCharacter(false);
-        }
         event->accept();
         return;
     }
@@ -218,11 +215,11 @@ void ExactTextEdit::contextMenuEvent(QContextMenuEvent *event) {
     }
     QMenu menu(this);
     QAction *cut = menu.addAction(tr("Cut"), this, [this] {
-        copySelection();
-        removeSelectionOrCharacter(false);
+        if (!isReadOnly() && copySelection())
+            removeSelectionOrCharacter(false);
     });
     cut->setObjectName(QStringLiteral("exactCutAction"));
-    cut->setEnabled(textCursor().hasSelection());
+    cut->setEnabled(!isReadOnly() && textCursor().hasSelection());
     QAction *copy = menu.addAction(tr("Copy"), this, [this] { copySelection(); });
     copy->setEnabled(textCursor().hasSelection());
     QAction *paste = menu.addAction(tr("Paste"), this, [this] { pasteFromClipboard(); });
@@ -336,15 +333,20 @@ void ExactTextEdit::renderAt(int position, QTextCursor cursor, const QString &ad
     setTextCursor(cursor);
 }
 
-void ExactTextEdit::copySelection() const {
-    if (masked_)
-        return;
+bool ExactTextEdit::copySelection() {
     const QTextCursor cursor = textCursor();
-    if (!cursor.hasSelection())
-        return;
+    if (masked_ || !cursor.hasSelection())
+        return false;
     const int start = exactPosition(cursor.selectionStart());
     const int end = exactPosition(cursor.selectionEnd());
     const auto selection = QStringView(exact_).mid(start, end - start);
-    if (selection.isValidUtf16())
-        writeClipboardUtf8(selection.toUtf8());
+    if (!selection.isValidUtf16()) {
+        emit inputRejected(static_cast<int>(ClipboardRead::Status::InvalidUtf8));
+        return false;
+    }
+    if (!writeClipboardUtf8(selection.toUtf8())) {
+        emit inputRejected(static_cast<int>(ClipboardRead::Status::Unavailable));
+        return false;
+    }
+    return true;
 }

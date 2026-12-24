@@ -7,6 +7,7 @@
 #include <QKeyEvent>
 #include <QMenu>
 #include <QMimeData>
+#include <QScopeGuard>
 #include <QScrollBar>
 #include <QSignalSpy>
 #include <QTest>
@@ -15,6 +16,7 @@
 namespace {
 QByteArray clipboardBytes;
 QByteArray copiedBytes;
+bool failCopy = false;
 ClipboardRead::Status clipboardStatus = ClipboardRead::Status::Ok;
 int clipboardReads = 0;
 qsizetype requestedMaximum = 0;
@@ -180,6 +182,45 @@ private slots:
         editor.selectAll();
         QTest::keySequence(&editor, QKeySequence::Copy);
         QCOMPARE(copiedBytes, QByteArray("one\r\ntwo"));
+    }
+
+    void failedCutKeepsSelectionForRetry() {
+        ExactTextEdit editor;
+        editor.show();
+        QVERIFY(editor.setExactUtf8("abcde"));
+        QTextCursor cursor = editor.textCursor();
+        cursor.setPosition(1);
+        cursor.setPosition(3, QTextCursor::KeepAnchor);
+        editor.setTextCursor(cursor);
+        QSignalSpy rejected(&editor, &ExactTextEdit::inputRejected);
+        QSignalSpy changed(&editor, &ExactTextEdit::exactTextChanged);
+        const auto reset = qScopeGuard([] { failCopy = false; });
+        failCopy = true;
+        QTest::keySequence(&editor, QKeySequence::Cut);
+        bool triggered = false;
+        QTimer::singleShot(0, &editor, [&] {
+            if (auto *menu = editor.findChild<QMenu *>()) {
+                if (auto *cut = menu->findChild<QAction *>(QStringLiteral("exactCutAction"))) {
+                    cut->trigger();
+                    triggered = true;
+                }
+                menu->close();
+            }
+        });
+        QContextMenuEvent event(QContextMenuEvent::Keyboard, QPoint(), editor.mapToGlobal(QPoint()));
+        QApplication::sendEvent(&editor, &event);
+        QVERIFY(triggered);
+        QCOMPARE(rejected.size(), 2);
+        for (const auto &arguments : rejected)
+            QCOMPARE(arguments.first().toInt(), static_cast<int>(ClipboardRead::Status::Unavailable));
+        QVERIFY(changed.isEmpty());
+        QCOMPARE(editor.exactUtf8(), QByteArray("abcde"));
+        QCOMPARE(editor.textCursor().anchor(), 1);
+        QCOMPARE(editor.textCursor().position(), 3);
+        failCopy = false;
+        QTest::keySequence(&editor, QKeySequence::Cut);
+        QCOMPARE(copiedBytes, QByteArray("bc"));
+        QCOMPARE(editor.exactUtf8(), QByteArray("ade"));
     }
 
     void copyCannotSplitSurrogatePair() {
@@ -364,6 +405,8 @@ ClipboardRead readClipboardUtf8(qsizetype maximumBytes) {
 }
 
 bool writeClipboardUtf8(QByteArrayView bytes) {
+    if (failCopy)
+        return false;
     copiedBytes = bytes.toByteArray();
     return true;
 }

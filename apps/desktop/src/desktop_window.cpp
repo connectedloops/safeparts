@@ -116,9 +116,31 @@ protected:
 QString saveStatus(FileIo::Status status) {
     if (status == FileIo::Status::Ok)
         return QStringLiteral("Saved.");
-    if (status == FileIo::Status::OpenFailed)
+    if (status == FileIo::Status::OpenFailed) {
+#ifdef Q_OS_WIN
+        return QStringLiteral("File could not be saved. Try a new filename in a private folder on NTFS.");
+#else
         return QStringLiteral("File could not be saved. Choose another location.");
+#endif
+    }
     return QStringLiteral("File could not be saved. It may be incomplete.");
+}
+
+QString inputError(int reason, const QString &limit, const QString &invalid) {
+    switch (static_cast<ClipboardRead::Status>(reason)) {
+    case ClipboardRead::Status::Unavailable:
+        return QStringLiteral("Clipboard unavailable. Try again.");
+#ifdef Q_OS_WIN
+    case ClipboardRead::Status::Empty:
+        return QStringLiteral("No text on the clipboard.");
+    case ClipboardRead::Status::InvalidUtf8:
+        return QStringLiteral("The text contains invalid Unicode.");
+#endif
+    case ClipboardRead::Status::TooLarge:
+        return limit;
+    default:
+        return invalid;
+    }
 }
 
 QColor blend(const QColor &first, const QColor &second, qreal amount) {
@@ -168,6 +190,13 @@ protected:
         painter.setPen(Qt::NoPen);
         painter.setBrush(blend(window, text, dark ? 0.19 : 0.015));
         painter.drawRoundedRect(selected, 6, 6);
+#ifdef Q_OS_WIN
+        if (hasFocus()) {
+            painter.setPen(QPen(palette().color(QPalette::Highlight), 2));
+            painter.drawLine(selected.bottomLeft() + QPointF(10, -1),
+                             selected.bottomRight() + QPointF(-10, -1));
+        }
+#endif
 
         painter.setPen(text);
         painter.setFont(pointFont(this, 13, currentIndex() == 0 ? QFont::DemiBold : QFont::Medium));
@@ -466,6 +495,12 @@ DesktopWindow::DesktopWindow(std::shared_ptr<DesktopAllocationPolicy> allocation
     connect(recoverySyncTimer_, &QTimer::timeout, this, &DesktopWindow::synchronizeRecoveryFields);
 
     buildUi();
+#ifdef Q_OS_WIN
+    // The Windows menu bar occupies space inside the main window.
+    const int menuHeight = menuBar()->sizeHint().height();
+    resize(width(), height() + menuHeight);
+    setMinimumHeight(minimumHeight() + menuHeight);
+#endif
     // Qt emits colorSchemeChanged before installing the new palette used by stylesheet brushes.
     connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this,
             &DesktopWindow::refreshPageColors, Qt::QueuedConnection);
@@ -633,6 +668,12 @@ void DesktopWindow::buildUi() {
     auto *helpMenu = menuBar()->addMenu(QStringLiteral("Help"));
     auto *helpAction = helpMenu->addAction(QStringLiteral("Safeparts help"));
     helpAction->setMenuRole(QAction::NoRole);
+#ifdef Q_OS_WIN
+    fileMenu->setTitle(QStringLiteral("&File"));
+    viewMenu->setTitle(QStringLiteral("&View"));
+    helpMenu->setTitle(QStringLiteral("&Help"));
+    helpAction->setShortcut(QKeySequence::HelpContents);
+#endif
     connect(helpAction, &QAction::triggered, this, showHelp);
     auto *aboutAction = helpMenu->addAction(QStringLiteral("About Safeparts"));
     aboutAction->setMenuRole(QAction::AboutRole);
@@ -779,9 +820,8 @@ QWidget *DesktopWindow::buildCreatePage() {
     connect(useTextSecretButton_, &QPushButton::clicked, this, &DesktopWindow::useTextSecret);
     connect(secretInput_, &ExactTextEdit::exactTextChanged, this, &DesktopWindow::createInputChanged);
     connect(secretInput_, &ExactTextEdit::inputRejected, this, [this](int reason) {
-        createStatus_->setText(reason == static_cast<int>(ClipboardRead::Status::TooLarge)
-                                   ? QStringLiteral("Secret cannot exceed the 1 MiB UTF-8 limit.")
-                                   : QStringLiteral("Secret must be valid UTF-8."));
+        createStatus_->setText(inputError(reason, QStringLiteral("Secret cannot exceed the 1 MiB UTF-8 limit."),
+                                          QStringLiteral("Secret must be valid UTF-8.")));
     });
     connect(threshold_, &QSpinBox::valueChanged, this, &DesktopWindow::createInputChanged);
     connect(shareCount_, &QSpinBox::valueChanged, this, &DesktopWindow::createInputChanged);
@@ -862,9 +902,8 @@ QWidget *DesktopWindow::buildRecoverPage() {
     for (ExactTextEdit *input : {createPassphrase_, confirmPassphrase_, recoveryPassphrase_}) {
         connect(input, &ExactTextEdit::inputRejected, this, [this, input](int reason) {
             auto *status = input == recoveryPassphrase_ ? recoveryStatus_ : createStatus_;
-            status->setText(reason == static_cast<int>(ClipboardRead::Status::TooLarge)
-                                ? QStringLiteral("Passphrase cannot exceed the 1 MiB UTF-8 limit.")
-                                : QStringLiteral("Passphrase must be valid UTF-8."));
+            status->setText(inputError(reason, QStringLiteral("Passphrase cannot exceed the 1 MiB UTF-8 limit."),
+                                       QStringLiteral("Passphrase must be valid UTF-8.")));
         });
     }
 
@@ -1145,9 +1184,9 @@ void DesktopWindow::addRecoveryField() {
 
     connect(editor, &ExactTextEdit::exactTextChanged, this, &DesktopWindow::recoverySharesChanged);
     connect(editor, &ExactTextEdit::inputRejected, this, [this](int reason) {
-        recoveryStatus_->setText(reason == static_cast<int>(ClipboardRead::Status::TooLarge)
-                                     ? QStringLiteral("A Recovery share batch cannot exceed the 16 MiB UTF-8 limit.")
-                                     : QStringLiteral("A Recovery share must be valid UTF-8."));
+        recoveryStatus_->setText(inputError(reason,
+            QStringLiteral("A Recovery share batch cannot exceed the 16 MiB UTF-8 limit."),
+            QStringLiteral("A Recovery share must be valid UTF-8.")));
     });
     connect(remove, &QPushButton::clicked, this, [this, editor] { removeRecoveryField(editor); });
     if (clearingRecoveryFields_)
@@ -1462,6 +1501,10 @@ void DesktopWindow::bytesFinished(quint64 generation, int status, SecureByteBuff
                             && index < static_cast<quint16>(generatedShareCopyButtons_.size()))
                             generatedShareCopyButtons_.at(index)->click();
                     });
+            connect(viewer, &SegmentedShareView::copyFailed, this, [this, viewer, index] {
+                if (viewer == revealedGeneratedShare_)
+                    generatedShareStatuses_.at(index)->setText(QStringLiteral("Selection could not be copied."));
+            });
             connect(viewer, &SegmentedShareView::allocationFailed, this, [this, viewer, index] {
                 if (viewer == revealedGeneratedShare_)
                     generatedShareStatuses_.at(index)->setText(QStringLiteral("Operation could not reserve memory."));
@@ -1513,6 +1556,10 @@ void DesktopWindow::bytesFinished(quint64 generation, int status, SecureByteBuff
             if (generation != generation_ || pending_ != Pending::CopyRecovered)
                 return;
             recoveryStatus_->clear();
+#ifdef Q_OS_WIN
+            if (bytes.view().contains('\0'))
+                recoveryStatus_->setText(QStringLiteral("Contains NUL. Paste in Safeparts or use Save for other apps."));
+#endif
             copyRecovered_->acknowledge(QStringLiteral("Recovered secret copied"));
         } else {
             recoveryStatus_->setText(QStringLiteral("Recovered secret could not be copied."));

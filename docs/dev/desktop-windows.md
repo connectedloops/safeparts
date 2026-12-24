@@ -18,9 +18,9 @@ $env:QT_ROOT_DIR = 'C:\Qt\6.9.1\msvc2022_64'
 pwsh -NoProfile -File .\apps\desktop\scripts\build_windows.ps1
 ```
 
-The build may fetch Rust dependencies. It runs the generated CXX contract, file tests and offscreen paste tests, then stages the GUI and checks that it launches. Open `Safeparts.exe` in the new `target\desktop-windows\<arch>\stage-<id>\Safeparts` folder. Keep the DLLs and plugins with the executable. To test offline, copy the whole folder to an isolated, disconnected Windows machine with the same CPU.
+The build may fetch Rust dependencies. It checks the generated CXX contract, file I/O, paste handling and an offscreen Split and Combine round trip, then stages the GUI and checks that it launches. Open `Safeparts.exe` in the new `target\desktop-windows\<arch>\stage-<id>\Safeparts` folder. Keep the DLLs and plugins with the executable. To test offline, copy the whole folder to an isolated, disconnected Windows machine with the same CPU.
 
-For the full Qt action tests, run the same command with `-DesktopActions` in an isolated interactive session. These tests replace the system clipboard with synthetic text. Clipboard history and sync can retain copies.
+For the full Qt action tests, run the same command with `-DesktopActions` in an isolated interactive session. These tests replace the system clipboard with synthetic text. Clipboard history and sync can retain copies. Windows treats a NUL character as the end of ordinary clipboard text. For text containing NUL, Safeparts uses a custom clipboard format that other apps may not recognize. Use Save to get the complete bytes into other apps.
 
 ## Check the staged app
 
