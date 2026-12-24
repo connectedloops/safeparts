@@ -1,18 +1,162 @@
 #include "file_io.h"
 
-#include <QFile>
-
 #include <algorithm>
 #include <utility>
+
+#ifdef Q_OS_WIN
+#include <QDir>
+#include <QScopeGuard>
+#include <QStringTokenizer>
+
+#include <string>
+
+#include <windows.h>
+#include <aclapi.h>
+#else
+#include <QFile>
 
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#endif
 
 namespace {
-class DirectQFileDevice final : public FileDevice {
+#ifdef Q_OS_WIN
+// Accept ordinary absolute drive and UNC paths, not alternate streams or device namespaces.
+std::wstring nativeFilePath(const QString &path) {
+    const QString name = QDir::toNativeSeparators(path);
+    const bool unc = name.startsWith(u"\\\\");
+    if (!unc && (name.size() < 3 || !name[0].isLetter() || name[0].unicode() > 127
+                 || name[1] != u':' || name[2] != u'\\'))
+        return {};
+
+    int count = 0;
+    for (QStringView part : QStringView(name).sliced(unc ? 2 : 3).tokenize(u'\\')) {
+        ++count;
+        if (part.isEmpty() || part.endsWith(u'.') || part.endsWith(u' ') || part.contains(u':')
+            || part.contains(u'\0') || part.contains(u'?'))
+            return {};
+        if (unc && count == 2 && (part.compare(u"pipe", Qt::CaseInsensitive) == 0
+                                  || part.compare(u"ipc$", Qt::CaseInsensitive) == 0
+                                  || part.compare(u"mailslot", Qt::CaseInsensitive) == 0))
+            return {};
+        // DOS device aliases also match with extensions, spaces before the dot and superscripts.
+        const auto dot = part.indexOf(u'.');
+        const QStringView stem = part.left(dot).trimmed();
+        if (stem.compare(u"con", Qt::CaseInsensitive) == 0
+            || stem.compare(u"prn", Qt::CaseInsensitive) == 0
+            || stem.compare(u"aux", Qt::CaseInsensitive) == 0
+            || stem.compare(u"nul", Qt::CaseInsensitive) == 0
+            || stem.compare(u"conin$", Qt::CaseInsensitive) == 0
+            || stem.compare(u"conout$", Qt::CaseInsensitive) == 0
+            || (stem.size() == 4 && QStringView(u"0123456789\u00b9\u00b2\u00b3").contains(stem.back())
+                && (stem.left(3).compare(u"com", Qt::CaseInsensitive) == 0
+                    || stem.left(3).compare(u"lpt", Qt::CaseInsensitive) == 0)))
+            return {};
+    }
+    if (unc && count < 3)
+        return {};
+    return unc ? L"\\\\?\\UNC\\" + name.sliced(2).toStdWString() : L"\\\\?\\" + name.toStdWString();
+}
+
+constexpr DWORD kOwnerReadWrite = FILE_GENERIC_READ | FILE_GENERIC_WRITE;
+
+bool privateFile(HANDLE file, PSID user) {
+    DWORD flags = 0;
+    if (!GetVolumeInformationByHandleW(file, nullptr, 0, nullptr, nullptr, &flags, nullptr, 0)
+        || !(flags & FILE_PERSISTENT_ACLS))
+        return false;
+
+    PSID owner = nullptr;
+    PACL acl = nullptr;
+    PSECURITY_DESCRIPTOR descriptor = nullptr;
+    if (GetSecurityInfo(file, SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
+                        &owner, nullptr, &acl, nullptr, &descriptor) != ERROR_SUCCESS)
+        return false;
+    const auto cleanup = qScopeGuard([descriptor] { LocalFree(descriptor); });
+    SECURITY_DESCRIPTOR_CONTROL control = 0;
+    DWORD revision = 0;
+    void *entry = nullptr;
+    if (!owner || !EqualSid(owner, user) || !acl || !IsValidAcl(acl) || acl->AceCount != 1
+        || !GetSecurityDescriptorControl(descriptor, &control, &revision)
+        || !(control & SE_DACL_PRESENT) || !(control & SE_DACL_PROTECTED) || !GetAce(acl, 0, &entry))
+        return false;
+    auto *allow = static_cast<ACCESS_ALLOWED_ACE *>(entry);
+    return allow->Header.AceType == ACCESS_ALLOWED_ACE_TYPE && allow->Header.AceFlags == 0
+           && (allow->Mask & kOwnerReadWrite) == kOwnerReadWrite && EqualSid(&allow->SidStart, user);
+}
+
+class DirectFileDevice final : public FileDevice {
 public:
-    explicit DirectQFileDevice(QString path) : file_(std::move(path)) {}
+    explicit DirectFileDevice(const QString &path) : path_(nativeFilePath(path)) {}
+    ~DirectFileDevice() override {
+        if (file_ != INVALID_HANDLE_VALUE)
+            close();
+    }
+
+    bool openReadOnly() override { return open(nullptr); }
+    bool openWriteTruncate() override {
+        SE_TOKEN_USER token{};
+        DWORD size = 0;
+        if (!GetTokenInformation(GetCurrentProcessToken(), TokenUser, &token, sizeof(token), &size))
+            return false;
+        PSID user = token.User.Sid;
+        alignas(DWORD) BYTE storage[sizeof(ACL) + sizeof(ACCESS_ALLOWED_ACE) + SECURITY_MAX_SID_SIZE]{};
+        auto *acl = reinterpret_cast<ACL *>(storage);
+        SECURITY_DESCRIPTOR descriptor{};
+        if (!InitializeAcl(acl, sizeof(storage), ACL_REVISION)
+            || !AddAccessAllowedAce(acl, ACL_REVISION, kOwnerReadWrite | DELETE, user)
+            || !InitializeSecurityDescriptor(&descriptor, SECURITY_DESCRIPTOR_REVISION)
+            || !SetSecurityDescriptorOwner(&descriptor, user, FALSE)
+            || !SetSecurityDescriptorDacl(&descriptor, TRUE, acl, FALSE)
+            || !SetSecurityDescriptorControl(&descriptor, SE_DACL_PROTECTED, SE_DACL_PROTECTED))
+            return false;
+        // OPEN_ALWAYS applies the descriptor only on creation. Verify both cases before truncation.
+        SECURITY_ATTRIBUTES attributes{sizeof(SECURITY_ATTRIBUTES), &descriptor, FALSE};
+        return open(&attributes) && privateFile(file_, user) && SetEndOfFile(file_);
+    }
+    qint64 read(char *data, qint64 maximum) override {
+        DWORD count = 0;
+        if (maximum < 0 || maximum > MAXDWORD
+            || !ReadFile(file_, data, static_cast<DWORD>(maximum), &count, nullptr))
+            return -1;
+        return count;
+    }
+    qint64 write(const char *data, qint64 size) override {
+        if (size == 0)
+            return 0;
+        DWORD count = 0;
+        if (size < 0 || size > MAXDWORD
+            || !WriteFile(file_, data, static_cast<DWORD>(size), &count, nullptr))
+            return -1;
+        return count;
+    }
+    bool flush() override { return FlushFileBuffers(file_); }
+    bool close() override { return CloseHandle(std::exchange(file_, INVALID_HANDLE_VALUE)); }
+
+private:
+    bool open(SECURITY_ATTRIBUTES *creation) {
+        if (path_.empty())
+            return false;
+        file_ = CreateFileW(path_.c_str(), creation ? GENERIC_WRITE | FILE_READ_ATTRIBUTES : GENERIC_READ,
+                            creation ? 0 : FILE_SHARE_READ, creation, creation ? OPEN_ALWAYS : OPEN_EXISTING,
+                            FILE_FLAG_OPEN_REPARSE_POINT | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION,
+                            nullptr);
+        BY_HANDLE_FILE_INFORMATION info{};
+        return file_ != INVALID_HANDLE_VALUE && GetFileType(file_) == FILE_TYPE_DISK
+               && GetFileInformationByHandle(file_, &info)
+               && !(info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_DEVICE
+                                             | FILE_ATTRIBUTE_REPARSE_POINT))
+               && (!creation || info.nNumberOfLinks == 1);
+    }
+
+    const std::wstring path_;
+    HANDLE file_ = INVALID_HANDLE_VALUE;
+};
+#else
+class DirectFileDevice final : public FileDevice {
+public:
+    explicit DirectFileDevice(QString path) : file_(std::move(path)) {}
     bool openReadOnly() override { return file_.open(QIODevice::ReadOnly); }
     bool openWriteTruncate() override {
         const QByteArray path = QFile::encodeName(file_.fileName());
@@ -43,13 +187,14 @@ public:
 private:
     QFile file_;
 };
+#endif
 
 constexpr qsizetype kChunkBytes = 64 * 1024;
 } // namespace
 
 FileIo::FileIo(DeviceFactory factory) : factory_(std::move(factory)) {
     if (!factory_)
-        factory_ = [](const QString &path) { return std::make_unique<DirectQFileDevice>(path); };
+        factory_ = [](const QString &path) { return std::make_unique<DirectFileDevice>(path); };
 }
 
 FileIo::ReadResult FileIo::readBounded(const QString &path, qsizetype inclusiveMaximum) const {
