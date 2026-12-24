@@ -1,0 +1,62 @@
+name: Windows Qt desktop
+
+on:
+  pull_request:
+    paths:
+      - 'apps/desktop/**'
+      - 'crates/safeparts_core/**'
+      - 'crates/safeparts_desktop_bridge/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/desktop-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            arch: x64
+            rust: x86_64
+            host: windows
+            kit: win64_msvc2022_64
+          - os: windows-11-arm
+            arch: arm64
+            rust: aarch64
+            host: windows_arm64
+            kit: win64_msvc2022_arm64
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+        env:
+          # Preserve exact fixture bytes on Windows.
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: core.autocrlf
+          GIT_CONFIG_VALUE_0: 'false'
+
+      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable (2026-08-05)
+        with:
+          toolchain: 1.93.0-${{ matrix.rust }}-pc-windows-msvc
+
+      - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: '6.9.1'
+          host: ${{ matrix.host }}
+          arch: ${{ matrix.kit }}
+
+      - name: Build, test, stage and smoke-test the desktop app
+        shell: pwsh
+        run: |
+          # Both hosted images provide the VS 2022 v143 toolset inside VS 2026.
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          Import-Module "$vs\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=${{ matrix.arch }} -host_arch=${{ matrix.arch }} -vcvars_ver=14.44'
+          if ($env:VCToolsVersion -notlike '14.44.*' -or !$env:VCToolsRedistDir) { throw 'Missing v143 tools or redistributables' }
+          ./apps/desktop/scripts/build_windows.ps1
