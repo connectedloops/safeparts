@@ -1005,6 +1005,7 @@ private slots:
             else
                 QTRY_COMPARE(bar->maximum(), 0);
             const auto compact = editor->size();
+            const auto compactWindow = window.size();
             const auto buttonSize = action->size();
             const auto text = editor->toPlainText();
             editor->setFocus();
@@ -1013,10 +1014,11 @@ private slots:
             window.resize(1200, 850);
             QTRY_COMPARE(bar->maximum(), 0);
             recordResize(window, editor);
-            QVERIFY(editor->width() - compact.width() >= 1200 - 620);
+            const auto gain = window.size() - compactWindow;
+            QVERIFY(editor->width() - compact.width() >= gain.width());
             QVERIFY(editor->height() > compact.height());
             if (!editor->isReadOnly())
-                QVERIFY(editor->height() - compact.height() >= (850 - 480) / 2);
+                QVERIFY(editor->height() - compact.height() >= gain.height() / 2);
             QVERIFY(fullyVisible(editor) && fullyVisible(action));
             QCOMPARE(action->size(), buttonSize);
             QCOMPARE(window.focusWidget(), editor);
@@ -1808,6 +1810,28 @@ void DesktopActions::exact_file_byte_forms_and_empty_recovery_save() {
         QTest::mouseClick(required<QPushButton>(&window, "copyRecoveredButton"), Qt::LeftButton);
 #ifdef Q_OS_WIN
         QTRY_COMPARE_WITH_TIMEOUT(readClipboardUtf8(1'048'576).bytes, forms.at(formIndex), 10'000);
+        if (forms.at(formIndex).contains('\0')) {
+            auto *display = required<ExactTextEdit>(&window, "recoveredText");
+            QVERIFY(display->isReadOnly());
+            display->setFocus();
+            display->selectAll();
+            QTest::keyClick(display, Qt::Key_Delete);
+            QCOMPARE(display->exactUtf8(), forms.at(formIndex));
+            display->selectAll();
+            QVERIFY(writeClipboardUtf8("sentinel"));
+            QTest::keySequence(display, QKeySequence::Copy);
+            QCOMPARE(readClipboardUtf8(1'048'576).bytes, forms.at(formIndex));
+            QVERIFY(!IsClipboardFormatAvailable(CF_UNICODETEXT));
+
+            display->moveCursor(QTextCursor::Start);
+            display->moveCursor(QTextCursor::NextBlock);
+            display->moveCursor(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
+            triggerContextAction(display, QStringLiteral("exactCopyAction"));
+            QCOMPARE(readClipboardUtf8(1'048'576).bytes, QByteArray("NUL\0tail", 8));
+            QVERIFY(!IsClipboardFormatAvailable(CF_UNICODETEXT));
+            required<QPushButton>(&window, "startOverButton")->click();
+            QVERIFY(display->exactUtf8().isEmpty());
+        }
 #else
         const QByteArray expectedClipboard = formIndex == 0 ? forms.at(formIndex).mid(3)
                                                             : forms.at(formIndex);

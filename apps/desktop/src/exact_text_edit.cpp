@@ -109,7 +109,7 @@ bool ExactTextEdit::setExactUtf8(QByteArrayView bytes, bool preserveLineEndings)
     exact_.fill(u'\0');
     exact_ = std::move(*text);
     exactUtf8Size_ = resultingBytes;
-    renderAt(exact_.size());
+    renderAt(isReadOnly() ? 0 : exact_.size());
     emit exactTextChanged(Change::Replacement);
     return true;
 }
@@ -152,6 +152,10 @@ void ExactTextEdit::keyPressEvent(QKeyEvent *event) {
         event->accept();
         return;
     }
+    if (isReadOnly()) {
+        QPlainTextEdit::keyPressEvent(event);
+        return;
+    }
     if (event->key() == Qt::Key_Backspace) {
         removeSelectionOrCharacter(true);
         event->accept();
@@ -186,6 +190,10 @@ void ExactTextEdit::keyPressEvent(QKeyEvent *event) {
 }
 
 void ExactTextEdit::inputMethodEvent(QInputMethodEvent *event) {
+    if (isReadOnly()) {
+        event->ignore();
+        return;
+    }
     if (!event->commitString().isEmpty() || event->replacementLength() != 0) {
         QTextCursor cursor = textCursor();
         if (event->replacementStart() != 0 || event->replacementLength() != 0) {
@@ -219,15 +227,20 @@ void ExactTextEdit::contextMenuEvent(QContextMenuEvent *event) {
             removeSelectionOrCharacter(false);
     });
     cut->setObjectName(QStringLiteral("exactCutAction"));
+    cut->setVisible(!isReadOnly());
     cut->setEnabled(!isReadOnly() && textCursor().hasSelection());
     QAction *copy = menu.addAction(tr("Copy"), this, [this] { copySelection(); });
+    copy->setObjectName(QStringLiteral("exactCopyAction"));
     copy->setEnabled(textCursor().hasSelection());
     QAction *paste = menu.addAction(tr("Paste"), this, [this] { pasteFromClipboard(); });
     paste->setObjectName(QStringLiteral("exactPasteAction"));
+    paste->setVisible(!isReadOnly());
     QAction *remove = menu.addAction(tr("Delete"), this, [this] {
-        removeSelectionOrCharacter(false);
+        if (!isReadOnly())
+            removeSelectionOrCharacter(false);
     });
-    remove->setEnabled(textCursor().hasSelection());
+    remove->setVisible(!isReadOnly());
+    remove->setEnabled(!isReadOnly() && textCursor().hasSelection());
     menu.addSeparator();
     menu.addAction(tr("Select All"), this, [this] { selectAll(); });
     menu.exec(event->globalPos());

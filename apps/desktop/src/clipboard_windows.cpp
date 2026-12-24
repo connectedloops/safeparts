@@ -69,6 +69,8 @@ ClipboardRead readClipboardUtf8(qsizetype maximumBytes) {
         if (!IsClipboardFormatAvailable(format))
             return {Status::Empty, {}};
     }
+    // Windows may materialize foreign or delayed data before GlobalSize is available.
+    // Only our subsequent scan, conversion and Qt allocation are bounded here.
     const auto memory = static_cast<HGLOBAL>(GetClipboardData(format));
     if (!memory)
         return {};
