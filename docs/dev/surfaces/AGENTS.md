@@ -25,7 +25,7 @@ Owns focused contributor guides for each Safeparts surface.
 - Keep these guides contributor-facing and implementation-focused.
 - Do not duplicate full API docs or user help pages.
 - Update a guide when the matching source subtree contract changes.
-- Route active Mac work to `../desktop-text-round-trip.md`. Dormant guides must not prescribe builds, tests, binding refresh, packaging, parity, or promotion. Preserve links for wayfinding; supported CLI/TUI host platforms still include Linux, macOS, and Windows.
+- Route active Qt work to `../desktop-text-round-trip.md` (Mac) or `../desktop-windows.md` (Windows). Dormant guides must not prescribe builds, tests, binding refresh, packaging, parity, or promotion. Preserve links for wayfinding; supported CLI/TUI host platforms still include Linux, macOS, and Windows.
 
 ## Work Guidance
 

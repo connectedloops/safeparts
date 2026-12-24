@@ -91,7 +91,7 @@ Default section order:
 ## Child DOX Index
 
 - `.agents/`: repository-local agent skills and skill support files.
-- `apps/desktop/`: Qt Widgets Mac beta, text and file workflows, and local Apple silicon packaging.
+- `apps/desktop/`: shared Qt Widgets app, Mac beta and experimental Windows builds.
 - `crates/`: Rust workspace crates for core algorithms, CLI, TUI, WASM, and the generated desktop CXX adapter.
 - `web/`: Vite + React web app, WASM build integration, browser tests, and docs child site.
   - `web/help/`: Astro + Starlight help docs served under `/help/`.
@@ -128,13 +128,13 @@ Use the single-context domain model in `CONTEXT.md` and relevant records under `
   - `crates/safeparts/` (CLI wrapper; binary: `safeparts`)
   - `crates/safeparts_tui/` (interactive terminal UI; binary: `safeparts-tui`)
   - `crates/safeparts_wasm/` (wasm-bindgen exports for the web UI)
-  - `crates/safeparts_desktop_bridge/` (generated CXX adapter for the Qt Mac app)
+  - `crates/safeparts_desktop_bridge/` (generated CXX adapter for the Qt app)
 - Web app: `web/` (Vite + React) which expects a WASM build step.
 - Help/docs: `web/help/` (Astro + Starlight), deployed under `/help/`.
 
 ## Supported product scope
 
-- Support core, CLI, TUI, WASM, web, and help. CLI/TUI remain supported on Linux, macOS, and Windows. The [public Qt Mac beta](docs/dev/surfaces/release.md#mac-desktop-beta) is for Apple silicon only. Keep beta availability separate from stable support and platform qualification.
+- Support core, CLI, TUI, WASM, web, and help. CLI/TUI remain supported on Linux, macOS, and Windows. The [public Qt Mac beta](docs/dev/surfaces/release.md#mac-desktop-beta) is for Apple silicon only. The [Windows Qt port](docs/dev/desktop-windows.md) is for local x64 and ARM64 testing, not a published download. Keep availability separate from stable support and platform qualification.
 - Tauri, SwiftUI, WinUI, and their dedicated `crates/safeparts_uniffi/` bridge are retired. Retain their source as dormant reference; exclude them from supported setup, workspace builds, tests, coverage, releases, and UI parity requirements.
 - Do not port active web changes into retired apps or restore their automation. Reinstatement requires a separate explicit decision.
 - Before new desktop work, read the [approved implementation brief](https://github.com/connectedloops/safeparts/issues/126#issuecomment-5740930939) and its linked decisions/checklist. The [completed Wayfinder map](https://github.com/connectedloops/safeparts/issues/126) indexes the rationale. Work in `apps/desktop/` and reuse `safeparts_core` through the CXX adapter. Keep retired implementations out of the design. Planning completion does not authorize implementation, certify runtime/platform behavior, or reinstate retired products.
@@ -155,7 +155,7 @@ Use the single-context domain model in `CONTEXT.md` and relevant records under `
 ## Checks (mirrors CI)
 
 - Build / lint / test commands: `docs/agents/checks.md`, `docs/dev/verification.md`
-- CI workflows (source of truth): `.github/workflows/rust-ci.yml`, `.github/workflows/rustsec.yml`, `.github/workflows/web-ci.yml`, `.github/workflows/release.yml`
+- CI workflows (source of truth): `.github/workflows/desktop-windows.yml`, `.github/workflows/rust-ci.yml`, `.github/workflows/rustsec.yml`, `.github/workflows/web-ci.yml`, `.github/workflows/release.yml`
 - Dependency audit policy: `rustsec-policy.toml`; run `mise run audit`, and record owner, exposure, upstream constraint, and review date for every exception.
 - Local dependency reports: `mise run security:scan`; scope, freshness, fail-closed exits and the separately invoked retired-source inventory are owned by `docs/dev/dependency-scans.md` and `scripts/dev/dependency_scan.py`. Preserve the independent RustSec audit.
 - Agents may run existing repository Playwright regression suites locally (including checked-in smoke/CI tests and `mise run verify:safety`) and the required pinned headless Chromium preflight without asking. Honor narrower user instructions. For all browser checks, use synthetic inputs and fresh isolated local sessions only. Never use remote browsers, existing sessions or the system clipboard.
@@ -179,7 +179,7 @@ Use the single-context domain model in `CONTEXT.md` and relevant records under `
 ## Developer experience
 
 - Keep developer-only guidance in `docs/dev/` and agent instructions in `AGENTS.md` / `docs/agents/`.
-- Update `docs/dev/feature-matrix.md` when feature behavior changes across core, CLI, TUI, the Mac beta, WASM, web, help docs, or release packaging.
+- Update `docs/dev/feature-matrix.md` when feature behavior changes across core, CLI, TUI, the Qt app, WASM, web, help docs, or release packaging.
 - Local DX diagnostics: `mise run doctor`, `mise run dx:verify`.
 - Keep full root `CHANGELOG.md` and both help changelogs generated together from main and published releases. Read `scripts/dev/README.md#changelog-snapshots` when changing their generator or CI. Only the configured CI writer may publish automatically; agent pushes still require explicit permission.
 - `mise run verify` uses `web:build:site` for the complete static site; keep standalone app/help writers out of its parallel dependencies. Build ordering and final-route checks are owned by `web/scripts/`.
@@ -188,7 +188,7 @@ Use the single-context domain model in `CONTEXT.md` and relevant records under `
 ## Release packaging
 
 - For terminal archives, follow `scripts/release/README.md`. Keep `release.yml` limited to CLI/TUI archives and checksums, with publication only on `v*` tag pushes.
-- For the Mac app, follow `apps/desktop/AGENTS.md`. Rust CI tests the bridge on Linux and Qt file I/O and offscreen paste admission on native macOS. Local packaging does not produce the public ZIP or authorize further publication.
+- For Mac and Windows builds, follow `apps/desktop/AGENTS.md`. Keep local staging and Windows CI separate from public assets. Neither authorizes publication.
 
 ## OpenSpec tooling
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Owns the generated CXX seam between the [Qt Mac app](../../apps/desktop/AGENTS.md) and `safeparts_core`.
+Owns the generated CXX seam between the [Qt desktop app](../../apps/desktop/AGENTS.md) and `safeparts_core`.
 
 ## Ownership
 
@@ -30,7 +30,7 @@ Owns the generated CXX seam between the [Qt Mac app](../../apps/desktop/AGENTS.m
 
 ## Verification
 
-Linux Rust CI runs the guard and all-feature workspace tests, including `capacity-test-hooks`. For the generated CXX contract and Qt actions, run `mise run desktop:test` on the [development Mac](../../docs/dev/verification.md#mac-desktop-beta).
+Linux Rust CI runs the guard and all-feature workspace tests, including `capacity-test-hooks`. For the generated CXX contract and Qt actions, run `mise run desktop:test` on the [development Mac](../../docs/dev/verification.md#mac-desktop-beta) or follow the [Windows checks](../../docs/dev/desktop-windows.md).
 
 - `mise exec -- cargo test -p safeparts_desktop_bridge`
 - `mise exec -- cargo test -p safeparts_desktop_bridge --features capacity-test-hooks`

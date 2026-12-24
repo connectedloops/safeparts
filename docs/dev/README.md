@@ -11,7 +11,7 @@ Start here when you work on Safeparts as a contributor or maintainer.
 ## What to read
 
 - [Onboarding](onboarding.md): first setup, common commands, and first PR flow.
-- [Architecture](architecture.md): how the Rust core connects to the terminal tools, Mac app and browser.
+- [Architecture](architecture.md): how the Rust core connects to the terminal tools, Qt app and browser.
 - [Feature matrix](feature-matrix.md): the cross-surface map you update when behavior changes.
 - [Workflows](workflows.md): repeatable steps for features, bugs, encodings, UI work, docs, and releases.
 - [Developer manuals](manuals/README.md): longer guides for Rust library integration and CLI automation.
@@ -27,6 +27,7 @@ Start here when you work on Safeparts as a contributor or maintainer.
 - [CLI](surfaces/cli.md)
 - [TUI](surfaces/tui.md)
 - [Qt Mac beta](desktop-text-round-trip.md): local builds, text and file workflows, package checks and evidence limits.
+- [Qt Windows development build](desktop-windows.md): build and test the app locally on x64 or ARM64.
 - [WASM bindings](surfaces/wasm.md)
 - [Web app](surfaces/web.md)
 - [Help docs](surfaces/help-docs.md)

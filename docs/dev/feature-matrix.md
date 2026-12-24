@@ -6,7 +6,7 @@ Status keys: `Yes` means implemented and exposed; `Core` means implemented in co
 
 ## Current coverage
 
-For the Qt app and CXX bridge, see [Mac desktop beta](#mac-desktop-beta) below. Retired applications and their dedicated UniFFI bridge are dormant reference, outside feature coverage and parity requirements. CLI/TUI archives support Linux, macOS, and Windows.
+For the Qt app and CXX bridge, see [Mac desktop beta](#mac-desktop-beta) and [Windows development build](#windows-development-build). Retired applications and their dedicated UniFFI bridge are dormant reference, outside feature coverage and parity requirements. CLI/TUI archives support Linux, macOS, and Windows.
 
 | Feature | Core | CLI | TUI | WASM | Web | Help docs | Tests | Update when changed |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -65,12 +65,18 @@ Linux Rust CI runs the bridge policy guard, workspace tests and an isolated prot
 | Mac controls and layout | Contextual Open, focused share or recovered Save, Command+Return, Start over/Close, checked View and Share format menus, local Help/About, 704x508 initial window with 620x480 minimum, soft wrapping for share fields up to 8 KiB, temporary Copy checkmark and announcement, and Finder/Dock brand icon | Secondary clicks on mode tabs preserve the current mode and input. Focused Qt actions also cover initial fit, result scrolling, share reflow and exact selection copying, shortcut targets and cancellation, menu selection, local dialogs, Copy feedback timing and icon palette at 1x/2x; optional light/dark test-widget captures | Offscreen tests do not qualify native menus, Finder/Dock, or other platforms; no geometry persistence or Edit menu |
 | Distribution | [Public Mac ZIP](surfaces/release.md#mac-desktop-beta), Qt 6.9.1, ad hoc signature, macOS 15.5 build target | Release notes, checksums, notices and [library sources](desktop-macos-license-material.md#published-beta). Separate local tasks inspect the staged `.app`, relocated launch and license inventory | No notarization. Clean-host, offline, minimum-version, Gatekeeper and modified-library tests remain unverified. Printing and Qt 6.11 remain deferred. |
 
+## Windows development build
+
+The [Windows Qt app](desktop-windows.md) shares the Mac app's Split and Combine screens, formats, passphrase handling, file workflows and Rust worker. It uses Windows clipboard and file APIs instead of AppKit and Unix file permissions. Exact-byte recovery uses Save.
+
+The x64 and ARM64 builds are experimental. Mac test results do not qualify Windows. [Issue 148](https://github.com/connectedloops/safeparts/issues/148) tracks native acceptance, including clean-host offline use. Printing remains deferred. There is no Windows release or installer.
+
 ## Required update checklist
 
 When a feature changes, answer these before closing the task:
 
 - Which surface owns the source of truth?
-- Should CLI, TUI, the Mac app, WASM, web, help docs, and release packaging expose it now, later, or never?
+- Should CLI, TUI, the Qt app, WASM, web, help docs, and release packaging expose it now, later, or never?
 - Which tests prove the core behavior and each exposed boundary?
 - Does any `AGENTS.md` contract need a new rule?
 - Does a developer guide need a new workflow or warning?
@@ -86,7 +92,7 @@ When a feature changes, answer these before closing the task:
 3. Add core round-trip and negative tests.
 4. Expose through CLI and TUI if the encoding is stable.
 5. Add WASM bindings only through the core encoding API.
-6. Decide whether the web and Mac apps expose it. Test the corresponding WASM or CXX boundary.
+6. Decide whether the web and Qt apps expose it. Test the corresponding WASM or CXX boundary.
 7. Update this matrix, surface guides, and relevant user docs.
 
 ### New UI workflow
