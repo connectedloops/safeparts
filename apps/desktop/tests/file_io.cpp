@@ -14,6 +14,8 @@
 #include <QDir>
 #include <QScopeGuard>
 
+#include <cstring>
+
 #include <windows.h>
 #include <aclapi.h>
 #include <sddl.h>
@@ -297,13 +299,39 @@ private slots:
         QVERIFY(GetSecurityDescriptorDacl(allowInheritance ? original.data() : world,
                                           &present, &acl, &defaulted));
         QVERIFY(present && acl);
+        if (allowInheritance) {
+            // Give the temporary parent a non-inheritable grant so only the file's protection changes.
+            auto parent = QDir::toNativeSeparators(directory.path()).toStdWString();
+            void *entry = nullptr;
+            QVERIFY(GetAce(acl, 0, &entry));
+            auto *grant = static_cast<ACCESS_ALLOWED_ACE *>(entry);
+            const DWORD mask = std::exchange(grant->Mask, FILE_ALL_ACCESS);
+            QCOMPARE(SetNamedSecurityInfoW(parent.data(), SE_FILE_OBJECT,
+                                           DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
+                                           nullptr, nullptr, acl, nullptr), DWORD(ERROR_SUCCESS));
+            grant->Mask = mask;
+        }
         const DWORD protection = allowInheritance ? UNPROTECTED_DACL_SECURITY_INFORMATION
                                                   : PROTECTED_DACL_SECURITY_INFORMATION;
         QCOMPARE(SetNamedSecurityInfoW(name.data(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION | protection,
                                        nullptr, nullptr, acl, nullptr), DWORD(ERROR_SUCCESS));
-        const auto before = fileSecurity(name);
+        auto before = fileSecurity(name);
         QVERIFY(!before.isEmpty());
         QVERIFY(before != original);
+        if (allowInheritance) {
+            SECURITY_DESCRIPTOR_CONTROL control = 0;
+            DWORD revision = 0;
+            QVERIFY(GetSecurityDescriptorControl(before.data(), &control, &revision));
+            QVERIFY(!(control & SE_DACL_PROTECTED));
+            PACL actual = nullptr;
+            QVERIFY(GetSecurityDescriptorDacl(before.data(), &present, &actual, &defaulted));
+            QVERIFY(present && actual && actual->AceCount == 1);
+            void *expectedGrant = nullptr, *actualGrant = nullptr;
+            QVERIFY(GetAce(acl, 0, &expectedGrant) && GetAce(actual, 0, &actualGrant));
+            const auto size = static_cast<ACE_HEADER *>(expectedGrant)->AceSize;
+            QCOMPARE(static_cast<ACE_HEADER *>(actualGrant)->AceSize, size);
+            QCOMPARE(std::memcmp(expectedGrant, actualGrant, size), 0);
+        }
         QCOMPARE(io.writeDirect(path, SecureByteBuffer{}), FileIo::Status::OpenFailed);
         QCOMPARE(fileSecurity(name), before);
         QFile output(path);
@@ -344,6 +372,34 @@ private slots:
         QCOMPARE(io.readBounded(link, 8).status, FileIo::Status::OpenFailed);
         QCOMPARE(io.writeDirect(link, SecureByteBuffer{}), FileIo::Status::OpenFailed);
         QFile output(target);
+        QVERIFY(output.open(QIODevice::ReadOnly));
+        QCOMPARE(output.readAll(), QByteArray("original"));
+    }
+
+    void exports_reject_redirected_directories_before_creation_or_overwrite() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString target = directory.filePath(QStringLiteral("real"));
+        const QString link = directory.filePath(QStringLiteral("alias"));
+        QVERIFY(QDir().mkpath(target + QStringLiteral("/nested")));
+        const QString existing = QStringLiteral("/nested/existing");
+        FileIo io;
+        QCOMPARE(io.writeDirect(target + existing, SecureByteBuffer::take(QByteArray("original"))),
+                 FileIo::Status::Ok);
+        const auto name = QDir::toNativeSeparators(link).toStdWString();
+        const auto source = QDir::toNativeSeparators(target).toStdWString();
+        if (!CreateSymbolicLinkW(name.c_str(), source.c_str(), SYMBOLIC_LINK_FLAG_DIRECTORY
+                                                               | SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE)) {
+            if (GetLastError() == ERROR_PRIVILEGE_NOT_HELD)
+                QSKIP("Creating a test symlink requires Developer Mode or symlink privilege");
+            QFAIL("Could not create a directory symlink");
+        }
+        QCOMPARE(io.writeDirect(link + existing, SecureByteBuffer{}), FileIo::Status::OpenFailed);
+        for (const auto &suffix : {QStringLiteral("/new"), QStringLiteral("/nested/new")}) {
+            QCOMPARE(io.writeDirect(link + suffix, SecureByteBuffer{}), FileIo::Status::OpenFailed);
+            QVERIFY(!QFile::exists(target + suffix));
+        }
+        QFile output(target + existing);
         QVERIFY(output.open(QIODevice::ReadOnly));
         QCOMPARE(output.readAll(), QByteArray("original"));
     }
