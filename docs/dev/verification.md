@@ -1,6 +1,6 @@
 # Verification
 
-Use the smallest check that proves your change, then run the broader gate before a PR when practical. The Rust workspace includes the desktop CXX bridge. Run the [Qt app tests](#mac-desktop-beta) separately on a development Mac. Retired applications and their dedicated UniFFI bridge have no build, test, coverage, dependency, packaging, or parity gate.
+Use the smallest check that proves your change, then run the broader gate before a PR when practical. The Rust workspace includes the desktop CXX bridge. Run the Qt app tests separately on [Mac](#mac-desktop-beta) or [Windows](desktop-windows.md). Retired applications and their dedicated UniFFI bridge have no build, test, coverage, dependency, packaging, or parity gate.
 
 ## One-command checks
 
@@ -46,7 +46,7 @@ Complete [onboarding](onboarding.md#2-install-tools) before these commands. Brow
 
 `mise run workflow:check` runs workflow policy, coverage filtering, offline RustSec and dependency scan fixtures, changelog checks and actionlint. Rust CI and the PR merge gate both run the dependency fixtures in `workflow policy and actionlint`. Branch protection is managed outside this repository.
 
-Changes under `apps/desktop/` or `crates/safeparts_desktop_bridge/` trigger Rust CI on pull requests and main pushes. The PR merge gate requires the matching Rust jobs. Linux runs `crates/safeparts_desktop_bridge/scripts/policy_guard.sh` and `cargo test --all-features --workspace`, including the bridge's `capacity-test-hooks` tests. Linux also runs `protected_reinspection_at_retained_limit_allows_recovery` separately. Capacity measurements still require the [fresh-process runner](desktop-text-round-trip.md#automated-issue-147-evidence). The `macos-native` job builds and runs only `desktop-file-io` and `desktop-paste-admission` for Qt. No CI job builds the Qt app.
+Changes under `apps/desktop/` or `crates/safeparts_desktop_bridge/` trigger Rust CI on pull requests and main pushes. The PR merge gate requires the matching Rust jobs. Linux runs `crates/safeparts_desktop_bridge/scripts/policy_guard.sh` and `cargo test --all-features --workspace`, including the bridge's `capacity-test-hooks` tests. Linux also runs `protected_reinspection_at_retained_limit_allows_recovery` separately. Capacity measurements still require the [fresh-process runner](desktop-text-round-trip.md#automated-issue-147-evidence). The `macos-native` job builds and runs only `desktop-file-io` and `desktop-paste-admission` for Qt. The separate [Windows workflow](../../.github/workflows/desktop-windows.yml) builds the Qt app and tests local staging. It does not publish a package or qualify a release.
 
 Relevant Rust, desktop, dependency, and workflow pull requests also run `cargo test -p safeparts --all-features` and `cargo test -p safeparts_tui --all-features` on pinned Windows and one native macOS runner. GitHub records the hosted job timings; documentation-only changes outside the Rust workflow path filters do not start those host jobs.
 

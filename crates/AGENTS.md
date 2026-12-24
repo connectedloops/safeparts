@@ -10,7 +10,7 @@ Owns active Rust workspace members for core, CLI, TUI, WASM, and the desktop CXX
 - `safeparts/`: script-friendly CLI binary and CLI integration tests.
 - `safeparts_tui/`: terminal UI binary and interaction/domain state.
 - `safeparts_wasm/`: wasm-bindgen facade consumed by `web/`.
-- `safeparts_desktop_bridge/`: generated CXX seam consumed by the Qt Mac app.
+- `safeparts_desktop_bridge/`: generated CXX seam shared by the Mac and Windows Qt builds.
 - `safeparts_uniffi/`: retired native-app bridge retained as dormant reference, excluded from the active Cargo workspace.
 
 ## Local Contracts

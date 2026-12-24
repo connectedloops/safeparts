@@ -14,7 +14,7 @@ The `AGENTS.md` files are the working contracts for this repo. If you add a dura
 
 ## 2. Install tools
 
-Run the examples in **Bash from the repository root** on Linux/macOS, or in a separately installed Unix-like shell on Windows. These blocks are not PowerShell commands. The shared setup covers the Rust workspace (including the desktop bridge), web and help. Only the [Mac app build and tests](verification.md#mac-desktop-beta) need Qt, CMake and macOS development tools. Mise does not install those tools.
+Run the examples in **Bash from the repository root** on Linux/macOS, or in a separately installed Unix-like shell on Windows. These blocks are not PowerShell commands. The shared setup covers the Rust workspace (including the desktop bridge), web and help. For the Qt app, follow the separate [Mac](verification.md#mac-desktop-beta) or [Windows PowerShell](desktop-windows.md) instructions. Mise does not install Qt, CMake or the platform SDKs.
 
 Install these prerequisites separately:
 

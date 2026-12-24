@@ -13,7 +13,8 @@ Owns contributor onboarding, local workflow docs, feature coverage maps, and sur
 - `workflows.md`: repeatable development workflows.
 - `change-checklist.md`: multi-surface feature checklist template.
 - `verification.md`: exact local aggregate gate, additional CI checks, and development-server versus built-site browser recipes.
-- `desktop-text-round-trip.md`: active Qt Mac app development, local packaging and qualification limits.
+- `desktop-text-round-trip.md`: Qt Mac beta development, local packaging and qualification limits.
+- `desktop-windows.md`: Windows Qt build, local staging, checks and outstanding native acceptance.
 - `desktop-macos-license-material.md`: published library sources, local bundle inventory and untested library replacement.
 - `dependency-scans.md`: local supported dependency scope, scanner/database contract, fail-closed exits, artifacts and explicit retired-source coverage gaps.
 - `generated-artifacts.md`: generated/tracked artifact policy.
@@ -45,4 +46,4 @@ Owns contributor onboarding, local workflow docs, feature coverage maps, and sur
 ## Child DOX Index
 
 - `manuals/`: long-form developer manuals for Rust library integration and CLI automation.
-- `surfaces/`: active guides for core, CLI, TUI, WASM, web, help docs, and release; dormant-reference notices for Tauri, SwiftUI, WinUI and mobile. The Qt app guide lives directly under `dev/`.
+- `surfaces/`: active guides for core, CLI, TUI, WASM, web, help docs, and release; dormant-reference notices for Tauri, SwiftUI, WinUI and mobile. The Qt app guides live directly under `dev/`.
