@@ -41,7 +41,7 @@ Owns the shared Qt Widgets app for text and exact-byte files, the Apple silicon 
 
 ## Verification
 
-- Windows: from a matching MSVC developer shell run `pwsh -NoProfile -File ./apps/desktop/scripts/build_windows.ps1`. Use `-DesktopActions` only in an isolated interactive session with a disposable clipboard. Keep staged DLLs and plugins with `Safeparts.exe`. Neither the Windows workflow nor a local smoke test constitutes release qualification.
+- Windows: from a matching MSVC developer shell run `pwsh -NoProfile -File ./apps/desktop/scripts/build_windows.ps1`. Use `-DesktopActions` only in an isolated interactive session with a disposable clipboard. Keep staged DLLs and plugins with `Safeparts.exe`. Verify its PE machine against the host before smoke launch; emulation is not native evidence. Neither the Windows workflow nor a local smoke test constitutes release qualification.
 - Rust CI runs the bridge policy guard, workspace tests and isolated protected reinspection at 160 MiB. Native macOS runs `desktop-file-io` (umasks `000`, `022`, `077`) and offscreen `desktop-paste-admission` with Qt 6.9.1. Run the [local offscreen mode, passphrase and Recovery admission actions](../../docs/agents/checks.md#qt-mac-app) and full Qt checks on the [development Mac](../../docs/dev/verification.md#mac-desktop-beta).
 - Mac build: `mise run desktop:build`
 - Mac public and Qt actions: `mise run desktop:test`. Test malformed clipboard bytes with `tests/raw_clipboard_mac.mm` on Cocoa: Qt converts `text/plain` before publishing it. Use only synthetic clipboard writes and leave the original clipboard unread.

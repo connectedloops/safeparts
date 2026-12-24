@@ -20,7 +20,7 @@ pwsh -NoProfile -File .\apps\desktop\scripts\build_windows.ps1
 
 The build may fetch Rust dependencies. It checks the generated CXX contract, file I/O, paste handling and an offscreen Split and Combine round trip, then stages the GUI and checks that it launches. Open `Safeparts.exe` in the new `target\desktop-windows\<arch>\stage-<id>\Safeparts` folder. The build writes `SHA256SUMS` beside the folder. For an offline test, copy the entire `Safeparts` folder to an isolated, disconnected Windows machine with the same CPU. Run the staged executable, not the one under `build`.
 
-To repeat the launch check on a relocated copy from a PowerShell 7 development shell:
+To check a relocated copy, run the following in PowerShell 7. It checks the executable's CPU type against the host before launch, then checks the loaded Qt and VC runtime paths and closes the window. An emulated x64 app does not count as an ARM64 test.
 
 ```powershell
 .\apps\desktop\scripts\smoke_windows.ps1 -AppDir 'C:\Test\Safeparts'
