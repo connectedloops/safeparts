@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -20,7 +21,8 @@ std::string stringFrom(const rust::Vec<std::uint8_t> &value) {
 }
 
 std::string fixture(const char *relativePath) {
-    std::ifstream input(std::string(SAFEPARTS_REPO_ROOT) + "/" + relativePath);
+    std::ifstream input(std::filesystem::u8path(SAFEPARTS_REPO_ROOT) / relativePath,
+                        std::ios::binary);
     std::ostringstream contents;
     contents << input.rdbuf();
     return contents.str();
