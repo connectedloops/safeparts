@@ -48,13 +48,47 @@
 #include <memory>
 #include <optional>
 
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#include <cstring>
+#else
 #include <sys/stat.h>
+#endif
 
 #ifdef Q_OS_MACOS
 bool writeRawClipboard(const QByteArray &bytes);
 #endif
 
 namespace {
+#ifdef Q_OS_WIN
+bool writeRawWindowsClipboard(QWidget &owner, UINT format, QByteArrayView bytes) {
+    HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, static_cast<SIZE_T>(bytes.size()));
+    if (!memory)
+        return false;
+    const auto discard = qScopeGuard([&] { if (memory) GlobalFree(memory); });
+    void *data = GlobalLock(memory);
+    if (!data)
+        return false;
+    std::memcpy(data, bytes.data(), static_cast<SIZE_T>(bytes.size()));
+    GlobalUnlock(memory);
+    if (!OpenClipboard(reinterpret_cast<HWND>(owner.winId())))
+        return false;
+    if (EmptyClipboard() && SetClipboardData(format, memory))
+        memory = nullptr;
+    return CloseClipboard() && !memory;
+}
+#endif
+
+bool setTestClipboard(const QString &text) {
+#ifdef Q_OS_WIN
+    // Qt's Windows text handoff rewrites newlines and cannot carry embedded NUL.
+    return writeClipboardUtf8(text.toUtf8());
+#else
+    QApplication::clipboard()->setText(text);
+    return true;
+#endif
+}
+
 QByteArray exactBytes() {
     constexpr char kExact[] = "\0 leading\nline\xC2\xA0space\xE2\x80\xA8separator\xE2\x80\xA9paragraph\ne\xCC\x81 \xF0\x9F\x98\x80\ntrailing \n";
     return {kExact, static_cast<qsizetype>(sizeof(kExact) - 1)};
@@ -67,7 +101,7 @@ QString exactText() {
 
 QString fixtureText(const QString &relativePath) {
     QFile file(QStringLiteral(SAFEPARTS_REPO_ROOT "/") + relativePath);
-    if (!file.open(QIODevice::ReadOnly))
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
         return {};
     return QString::fromUtf8(file.readAll());
 }
@@ -161,14 +195,14 @@ void triggerContextAction(ExactTextEdit *editor, const QString &objectName) {
 
 void replaceExact(ExactTextEdit *editor, const QString &text) {
     editor->clearExact();
-    QApplication::clipboard()->setText(text);
+    QVERIFY(setTestClipboard(text));
     editor->setFocus();
     QTest::keySequence(editor, QKeySequence::Paste);
 }
 
 void pasteIntoCreate(DesktopWindow &window, const QString &text) {
     QTRY_VERIFY_WITH_TIMEOUT(required<QPushButton>(&window, "createButton")->isEnabled(), 10'000);
-    QApplication::clipboard()->setText(text);
+    QVERIFY(setTestClipboard(text));
     const ClipboardRead observed = readClipboardUtf8(16 * 1'048'576);
     QCOMPARE(static_cast<int>(observed.status), static_cast<int>(ClipboardRead::Status::Ok));
     auto *editor = required<ExactTextEdit>(&window, "secretInput");
@@ -215,7 +249,7 @@ void setRecoveryField(DesktopWindow &window, int fieldNumber, const QString &sha
     auto *editor = required<ExactTextEdit>(&window,
                                            qPrintable(QStringLiteral("recoveryShare%1").arg(fieldNumber)));
     editor->clearExact();
-    QApplication::clipboard()->setText(share);
+    QVERIFY(setTestClipboard(share));
     editor->setFocus();
     QTest::keySequence(editor, QKeySequence::Paste);
     QTRY_VERIFY_WITH_TIMEOUT(!required<QTimer>(&window, "recoverySyncTimer")->isActive()
@@ -273,11 +307,11 @@ void observeAccessibility(QAccessibleEvent *event) {
     case QAccessible::TextInserted: {
         const auto *inserted = static_cast<QAccessibleTextInsertEvent *>(event);
         const QByteArray bytes = inserted->textInserted().toLatin1();
-        QAccessibleInterface *interface = event->accessibleInterface();
+        QAccessibleInterface *accessible = event->accessibleInterface();
         accessibilityObservations.text.push_back(
             {event->type(), inserted->changePosition(), static_cast<int>(bytes.size()),
-             interface != nullptr && interface->textInterface() != nullptr
-                 ? interface->textInterface()->characterCount()
+             accessible != nullptr && accessible->textInterface() != nullptr
+                 ? accessible->textInterface()->characterCount()
                  : -1,
              QCryptographicHash::hash(bytes, QCryptographicHash::Sha256)});
         break;
@@ -285,11 +319,11 @@ void observeAccessibility(QAccessibleEvent *event) {
     case QAccessible::TextRemoved: {
         const auto *removed = static_cast<QAccessibleTextRemoveEvent *>(event);
         const QByteArray bytes = removed->textRemoved().toLatin1();
-        QAccessibleInterface *interface = event->accessibleInterface();
+        QAccessibleInterface *accessible = event->accessibleInterface();
         accessibilityObservations.text.push_back(
             {event->type(), removed->changePosition(), static_cast<int>(bytes.size()),
-             interface != nullptr && interface->textInterface() != nullptr
-                 ? interface->textInterface()->characterCount()
+             accessible != nullptr && accessible->textInterface() != nullptr
+                 ? accessible->textInterface()->characterCount()
                  : -1,
              QCryptographicHash::hash(bytes, QCryptographicHash::Sha256)});
         break;
@@ -358,17 +392,67 @@ class DesktopActions final : public QObject {
     Q_OBJECT
 
 private slots:
+#ifdef Q_OS_WIN
+    void windowsClipboardBoundsAndFidelity() {
+        using Status = ClipboardRead::Status;
+        QWidget owner;
+        owner.show();
+        const auto publish = [&](const QString &text) {
+            return writeRawWindowsClipboard(owner, CF_UNICODETEXT,
+                QByteArrayView(reinterpret_cast<const char *>(text.utf16()),
+                               (text.size() + 1) * sizeof(char16_t)));
+        };
+        const auto text = QStringLiteral("\ufeffé\r\n😀");
+        const auto bytes = text.toUtf8();
+        QVERIFY(publish(text));
+        QCOMPARE(readClipboardUtf8(bytes.size() - 1).status, Status::TooLarge);
+        QCOMPARE(readClipboardUtf8(bytes.size()).bytes, bytes);
+        QVERIFY(writeClipboardUtf8(bytes));
+        QVERIFY(IsClipboardFormatAvailable(CF_UNICODETEXT));
+        QCOMPARE(readClipboardUtf8(bytes.size()).bytes, bytes);
+        const QByteArray exact = bytes + QByteArray("\0tail\0", 6);
+        QVERIFY(writeClipboardUtf8(exact));
+        QVERIFY(!IsClipboardFormatAvailable(CF_UNICODETEXT));
+        QCOMPARE(readClipboardUtf8(exact.size() - 1).status, Status::TooLarge);
+        QCOMPARE(readClipboardUtf8(exact.size()).bytes, exact);
+        QVERIFY(writeClipboardUtf8({}));
+        QCOMPARE(readClipboardUtf8(0).status, Status::Ok);
+
+        constexpr int limit = 16 * 1'048'576;
+        QVERIFY(publish(QString(limit, u'a')));
+        QCOMPARE(readClipboardUtf8(limit).bytes.size(), limit);
+        QVERIFY(publish(QString(limit + 1, u'a')));
+        QCOMPARE(readClipboardUtf8(limit).status, Status::TooLarge);
+        QVERIFY(publish(QString(limit / 3 + 1, QChar(0x20ac))));
+        QCOMPARE(readClipboardUtf8(limit).status, Status::TooLarge);
+        const UINT format = RegisterClipboardFormatW(L"Safeparts.UTF8.v1");
+        QVERIFY(format);
+        for (const auto *hex : {"ffffff7f", "02000000c328", "02000000e282", "02000000c0af"}) {
+            QVERIFY(writeRawWindowsClipboard(owner, format, QByteArray::fromHex(hex)));
+            QCOMPARE(readClipboardUtf8(limit).status, Status::InvalidUtf8);
+        }
+    }
+#endif
+
     void malformedClipboardPreservesSelection_data() {
         QTest::addColumn<QByteArray>("bytes");
+#ifdef Q_OS_WIN
+        QTest::newRow("unpaired-high") << QByteArray::fromHex("00d80000");
+        QTest::newRow("unpaired-low") << QByteArray::fromHex("00dc0000");
+#else
         QTest::newRow("malformed") << QByteArray::fromHex("c328");
         QTest::newRow("truncated") << QByteArray::fromHex("e282");
         QTest::newRow("overlong") << QByteArray::fromHex("c0af");
+#endif
     }
 
     void malformedClipboardPreservesSelection() {
         QFETCH(QByteArray, bytes);
 #ifdef Q_OS_MACOS
         QVERIFY(writeRawClipboard(bytes));
+#elif defined(Q_OS_WIN)
+        QWidget owner;
+        QVERIFY(writeRawWindowsClipboard(owner, CF_UNICODETEXT, bytes));
 #else
         auto *mime = new QMimeData;
         mime->setData(QStringLiteral("text/plain"), bytes);
@@ -479,6 +563,15 @@ private slots:
         }
         QVERIFY(help && about);
         QCOMPARE(help->menuRole(), QAction::NoRole);
+#ifdef Q_OS_WIN
+        QCOMPARE(help->shortcut(), QKeySequence(QKeySequence::HelpContents));
+        // The synthetic dismiss handler needs a Qt dialog, not the Windows message box.
+        const bool previous = QCoreApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
+        const auto restore = qScopeGuard([previous] {
+            QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs, previous);
+        });
+        QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+#endif
         QString dialogText;
         const auto dismissDialog = [&] {
             for (QWidget *widget : QApplication::topLevelWidgets()) {
@@ -1434,7 +1527,12 @@ void DesktopActions::create_copy_recover_preserves_exact_utf8_through_user_actio
     QTRY_VERIFY_WITH_TIMEOUT(required<QWidget>(&window, "recoveryResult")->isVisible(), 10'000);
     QApplication::clipboard()->clear();
     QTest::mouseClick(required<QPushButton>(&window, "copyRecoveredButton"), Qt::LeftButton);
+#ifdef Q_OS_WIN
+    QTRY_COMPARE_WITH_TIMEOUT(readClipboardUtf8(1'048'576).bytes, exactBytes(), 10'000);
+    QVERIFY(required<QLabel>(&window, "recoveryStatus")->text().contains(QStringLiteral("NUL")));
+#else
     QTRY_COMPARE_WITH_TIMEOUT(QApplication::clipboard()->text(), exactText(), 10'000);
+#endif
 }
 
 void DesktopActions::binary_file_create_share_save_load_and_exact_recovery_save() {
@@ -1540,9 +1638,13 @@ void DesktopActions::binary_file_create_share_save_load_and_exact_recovery_save(
     QCOMPARE(saveDialogCalls, beforeRecoveredSave + 1);
     QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(recovered), 10'000);
     for (const QString &path : {first, second, recovered}) {
+#ifdef Q_OS_WIN
+        QVERIFY(QFileInfo(path).isFile());
+#else
         struct stat info {};
         QCOMPARE(::stat(QFile::encodeName(path).constData(), &info), 0);
         QCOMPARE(info.st_mode & 07777, 0600);
+#endif
     }
     QFile recoveredFile(recovered);
     QVERIFY(recoveredFile.open(QIODevice::ReadOnly));
@@ -1704,10 +1806,14 @@ void DesktopActions::exact_file_byte_forms_and_empty_recovery_save() {
         }
         QTRY_VERIFY_WITH_TIMEOUT(required<QPushButton>(&window, "copyRecoveredButton")->isEnabled(), 10'000);
         QTest::mouseClick(required<QPushButton>(&window, "copyRecoveredButton"), Qt::LeftButton);
+#ifdef Q_OS_WIN
+        QTRY_COMPARE_WITH_TIMEOUT(readClipboardUtf8(1'048'576).bytes, forms.at(formIndex), 10'000);
+#else
         const QByteArray expectedClipboard = formIndex == 0 ? forms.at(formIndex).mid(3)
                                                             : forms.at(formIndex);
         QTRY_COMPARE_WITH_TIMEOUT(QApplication::clipboard()->text().toUtf8(), expectedClipboard,
                                   10'000);
+#endif
     }
 
     QTemporaryDir directory;
@@ -1829,6 +1935,10 @@ void DesktopActions::file_export_failures_preserve_share_identity() {
                                      ->text()
                                      .contains(QStringLiteral("could not be saved")),
                                  10'000);
+#ifdef Q_OS_WIN
+        if (failure == FailingWriteDevice::Failure::Open)
+            QVERIFY(required<QLabel>(&window, "shareExportStatus1")->text().contains(QStringLiteral("NTFS")));
+#endif
         QVERIFY(required<QWidget>(&window, "createdResult")->isVisible());
         QTRY_VERIFY_WITH_TIMEOUT(required<QPushButton>(&window, "copyShare1")->isEnabled(), 10'000);
         QCOMPARE(createAndCopy(window, 1), expected);
@@ -2126,7 +2236,7 @@ void DesktopActions::text_entry_preserves_content_and_bounds_typing_and_input_me
     replacementCursor.setPosition(0);
     replacementCursor.setPosition(5, QTextCursor::KeepAnchor);
     editor->setTextCursor(replacementCursor);
-    QApplication::clipboard()->setText(QStringLiteral("menu\r\npaste"));
+    QVERIFY(setTestClipboard(QStringLiteral("menu\r\npaste")));
     editor->paste();
     QCOMPARE(editor->exactUtf8(), QStringLiteral("menu\npaste\nsecond\nthird ").toUtf8());
     QCOMPARE(editor->toPlainText(), QStringLiteral("menu\npaste\nsecond\nthird "));
@@ -3409,7 +3519,11 @@ void DesktopActions::segmented_share_view_is_exact_selectable_accessible_and_bou
     QCOMPARE(controls.textRange(0, 5).toLatin1(), controlBytes);
     controls.setSelectionRange(0, 5);
     controls.copySelection();
+#ifdef Q_OS_WIN
+    QCOMPARE(readClipboardUtf8(controlBytes.size()).bytes, controlBytes);
+#else
     QCOMPARE(QApplication::clipboard()->text().toLatin1(), controlBytes);
+#endif
     QPixmap controlRendering(controls.size());
     controls.render(&controlRendering);
     QVERIFY(!controlRendering.isNull());
