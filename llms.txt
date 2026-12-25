@@ -1,6 +1,6 @@
 # Safeparts
 
-> Safeparts is a local-first Rust toolkit for splitting bytes into threshold shares and recombining them through a core library, CLI, TUI, Qt Mac beta, WASM bindings and web UI.
+> Safeparts is a local-first Rust toolkit for splitting bytes into threshold shares and recombining them through a core library, CLI, TUI, Qt desktop betas, WASM bindings and web UI.
 
 Use this file as the compact LLM map. Read `llms-full.txt` for the detailed, code-backed maintenance guide with APIs, invariants, parsing rules, and safe change recipes.
 
@@ -19,6 +19,7 @@ Safety rules: treat share strings, SharePacket bytes, reconstructed secrets, cip
 - [CLI](crates/safeparts/src/main.rs): `safeparts split`, `safeparts combine`, and `safeparts tui` launcher.
 - [TUI domain rules](crates/safeparts_tui/src/domain.rs): Interactive parsing, encoding, and combine/split logic.
 - [TUI app](crates/safeparts_tui/src/app.rs): Key handling and terminal UI behavior.
+- [Safeparts Desktop for Windows 0.1.0 Beta 1](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.3): unsigned x64 portable EXE or ZIP. [Windows build and checks](docs/dev/desktop-windows.md).
 - [Safeparts Desktop for Mac 0.1.0 Beta 2](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.2): public Apple silicon prerelease, separate from stable terminal archives. See the [Qt app](apps/desktop/AGENTS.md), [local checks](docs/dev/desktop-text-round-trip.md) and [Rust CXX bridge](crates/safeparts_desktop_bridge/AGENTS.md).
 - [WASM bindings](crates/safeparts_wasm/src/lib.rs): Browser-facing `split_secret`, `combine_shares`, `combine_share_input`, `share_threshold`, `inspect_share`, and `inspect_share_input` exports.
 - [Web split flow](web/src/components/SplitForm.tsx): Browser split UX over WASM.
@@ -37,4 +38,4 @@ Safety rules: treat share strings, SharePacket bytes, reconstructed secrets, cip
 - [Help docs](web/help/src/content/docs/): End-user documentation source; code remains the source of truth.
 - [Web app entry](web/src/App.tsx): App shell, locale wiring, and help URL integration.
 - [WASM build script](web/scripts/build-wasm.sh): Generates `web/src/wasm_pkg/` for the web app.
-- [Release packaging](docs/dev/surfaces/release.md): Mac beta assets and limitations, separate `v*` CLI/TUI automation.
+- [Release packaging](docs/dev/surfaces/release.md): Windows and Mac beta assets and limitations, separate `v*` CLI/TUI automation.

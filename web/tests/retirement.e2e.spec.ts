@@ -1,14 +1,16 @@
 import { expect, test } from '@playwright/test'
 
+const desktopRelease = 'https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.3'
 const macRelease = 'https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.2'
 const macZip = 'Safeparts-Desktop-0.1.0-beta.2-macos-arm64.zip'
 const interfaces = ['web-ui', 'desktop', 'cli', 'tui']
 
 for (const locale of ['', 'ar/']) {
   const root = `/help/${locale}`
+  const desktopTitle = locale ? 'تطبيق Safeparts لويندوز وماك (نسخة تجريبية)' : 'Safeparts Desktop for Windows and Mac (beta)'
   const macTitle = locale ? 'تطبيق Safeparts للماك (نسخة تجريبية)' : 'Safeparts Desktop for Mac (beta)'
 
-  test(`downloads distinguish the Mac beta from terminal archives and retired installers: ${root} @smoke`, async ({ page }) => {
+  test(`downloads distinguish desktop betas from terminal archives and retired installers: ${root} @smoke`, async ({ page }) => {
     await page.goto(`${root}build-and-run/`)
     const main = page.locator('main')
     const terminalDownloads = locale
@@ -18,6 +20,12 @@ for (const locale of ['', 'ar/']) {
       'href', 'https://github.com/connectedloops/safeparts/releases/latest',
     )
     await expect(main).toContainText('safeparts-<version>-<platform>-<arch>')
+    await expect(main.locator('#windows-beta')).toBeVisible()
+    await expect(main.locator(`a[href="${desktopRelease}"]`)).toBeVisible()
+    for (const file of ['Safeparts-Portable-x64.exe', 'Safeparts-folder-x64.zip']) {
+      await expect(main).toContainText(`Get-FileHash -Algorithm SHA256 -LiteralPath .\\${file}`)
+    }
+    await expect(main).toContainText(locale ? 'غير موقّعة' : 'unsigned')
     await expect(main.locator('#mac-beta')).toHaveText(macTitle)
     await expect(main.locator(`a[href="${macRelease}"]`)).toBeVisible()
     await expect(main).toContainText(`shasum -a 256 ${macZip}`)
@@ -26,10 +34,11 @@ for (const locale of ['', 'ar/']) {
     await expect(main).toContainText(locale ? 'مثبتات الواجهات الرسومية التاريخية غير مدعومة' : 'Historical GUI installers are unsupported')
     await expect(main.locator('a[href="../desktop/"]')).toBeVisible()
     await expect(main.locator('a[href="../desktop/#retired-apps"]')).toBeVisible()
-    await expect(main).not.toContainText(/tauri:|macos:package|Safeparts\.exe|AppImage|\.dmg|\.msi|safeparts_uniffi|xattr/)
+    await expect(main.locator('a[href$="Safeparts.exe"]')).toHaveCount(0)
+    await expect(main).not.toContainText(/tauri:|macos:package|AppImage|\.dmg|\.msi|safeparts_uniffi|xattr/)
   })
 
-  test(`Mac beta discovery and desktop migration: ${root} @smoke`, async ({ page }) => {
+  test(`Desktop beta discovery and desktop migration: ${root} @smoke`, async ({ page }) => {
     await page.goto(root)
     for (const slug of interfaces) {
       const link = page.locator(`main a[href="${slug}/"]`)
@@ -46,8 +55,12 @@ for (const locale of ['', 'ar/']) {
     await expect(page.locator('main')).not.toContainText(/native.*workflow|التطبيقات الأصلية|ملفات أصلي/)
     const response = await page.goto(`${root}desktop/`)
     expect(response?.status()).toBe(200)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(macTitle)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(desktopTitle)
     const main = page.locator('main')
+    await expect(main.locator(`a[href="${desktopRelease}"]`)).toHaveText('Safeparts Desktop for Windows 0.1.0 Beta 1')
+    await expect(main.locator('a[href="../build-and-run/#windows-beta"]')).toBeVisible()
+    await expect(main).toContainText('Ctrl+O')
+    await expect(main).toContainText('Ctrl+S')
     await expect(main.locator(`a[href="${macRelease}"]`)).toHaveText('Safeparts Desktop for Mac 0.1.0 Beta 2')
     await expect(main.locator('a[href="../build-and-run/#mac-beta"]')).toBeVisible()
     await expect(main).toContainText(locale ? 'Apple silicon فقط' : 'Apple silicon only')
