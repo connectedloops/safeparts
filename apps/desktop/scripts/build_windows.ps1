@@ -14,6 +14,20 @@ $crt = @(Get-ChildItem -LiteralPath "$env:VCToolsRedistDir\$arch" -Directory -Fi
 if ($crt.Count -ne 1) { throw "Expected one $arch Visual C++ runtime directory." }
 
 $repo = (Get-Item -LiteralPath "$PSScriptRoot\..\..\..").FullName
+
+function Get-PortableSource {
+    $commit = git -C $repo rev-parse --verify HEAD
+    if ($LASTEXITCODE -or !$commit) { throw 'Cannot identify the portable source commit.' }
+    $changes = @(git -C $repo status --porcelain=v1 --untracked-files=all --ignore-submodules=none)
+    if ($LASTEXITCODE) { throw 'Cannot check the portable source tree.' }
+    if ($changes.Count) { throw 'Portable builds require a clean checkout including nonignored untracked files.' }
+    return [ordered]@{
+        commit = $commit
+        cargoLockSHA256 = (Get-FileHash -LiteralPath "$repo\Cargo.lock").Hash
+    }
+}
+
+if ($Portable) { $sourceInfo = Get-PortableSource }
 $output = "$repo\target\desktop-windows\$arch"
 $build = "$output\build"
 $actions = if ($DesktopActions) { 'ON' } else { 'OFF' }
@@ -84,7 +98,18 @@ Write-Host "Local staging passed: $install\Safeparts.exe"
 
 if ($Portable) {
     & "$PSScriptRoot\package_windows.ps1" -StageDir $stage -SourceHashes $expected
+    $launcher = "$stage\Safeparts-Portable-x64.exe"
+    $sourceInfo.portableSHA256 = (Get-FileHash -LiteralPath $launcher).Hash
+    $sourceInfo.manifestSHA256 = (Get-FileHash -LiteralPath "$stage\SHA256SUMS").Hash
     & "$PSScriptRoot\test_portable_windows.ps1" -StageDir $stage
     if ($LASTEXITCODE) { throw 'Portable smoke test failed.' }
-    Write-Host "Local portable candidate passed: $stage\Safeparts-Portable-x64.exe"
+
+    $after = Get-PortableSource
+    if ($after.commit -ne $sourceInfo.commit -or $after.cargoLockSHA256 -ne $sourceInfo.cargoLockSHA256 -or
+        (Get-FileHash -LiteralPath $launcher).Hash -ne $sourceInfo.portableSHA256 -or
+        (Get-FileHash -LiteralPath "$stage\SHA256SUMS").Hash -ne $sourceInfo.manifestSHA256) {
+        throw 'The portable source or staged output changed during the build or checks.'
+    }
+    $sourceInfo | ConvertTo-Json | Set-Content -LiteralPath "$stage\build-info.json" -Encoding utf8
+    Write-Host "Local portable candidate passed: $launcher"
 }
