@@ -179,6 +179,8 @@ if(BUILD_TESTING)
     add_test(NAME desktop-file-roundtrip COMMAND desktop-actions fileCommandsUseOnlyTheCurrentOperation)
     add_test(NAME desktop-format-menu COMMAND desktop-actions checkedFormatMenuSupportsKeyboardAndReset)
     set_tests_properties(desktop-file-roundtrip desktop-format-menu PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    set_property(TEST desktop-paste-admission desktop-file-roundtrip desktop-format-menu
+      APPEND PROPERTY ENVIRONMENT "QT_QPA_FONTDIR=$ENV{SystemRoot}/Fonts")
     option(DESKTOP_ACTIONS_TEST "Run native Windows UI tests that overwrite the clipboard" OFF)
   endif()
   if(NOT WIN32 OR DESKTOP_ACTIONS_TEST)
