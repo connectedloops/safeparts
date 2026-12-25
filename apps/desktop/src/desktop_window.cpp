@@ -1,6 +1,7 @@
 #include "desktop_window.h"
 
 #include "clipboard.h"
+#include "desktop_style.h"
 #include "file_io.h"
 #include "rust_worker.h"
 #include "segmented_share_view.h"
@@ -21,7 +22,7 @@
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QIcon>
-#include <QIconEngine>
+#include <QWindow>
 #include <QMenuBar>
 #include <QMenu>
 #include <QKeyEvent>
@@ -30,8 +31,8 @@
 #include <QMetaObject>
 #include <QMouseEvent>
 #include <QPainter>
-#include <QPainterPath>
-#include <QPixmap>
+#include <QStyle>
+#include <QTextDocument>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScopeGuard>
@@ -50,6 +51,9 @@
 #include <limits>
 #include <utility>
 
+using DesktopStyle::Symbol;
+using DesktopStyle::symbol;
+
 namespace {
 constexpr qsizetype kMaximumPassphraseBytes = 1'048'576;
 constexpr qsizetype kMaximumWrappedShareBytes = 8 * 1024;
@@ -66,6 +70,7 @@ constexpr int kShareSavePurpose = 4;
 constexpr int kRecoveredSavePurpose = 5;
 constexpr qsizetype kMaximumSecretBytes = 1'048'576;
 constexpr qsizetype kMaximumShareFileBytes = 16 * 1'048'576;
+constexpr qsizetype kMaximumShareVolumeBytes = 16 * 1'048'576;
 
 int statusCode(Status status) {
     return static_cast<int>(static_cast<std::uint8_t>(status));
@@ -90,13 +95,41 @@ class PrimaryButton final : public QPushButton {
 public:
     explicit PrimaryButton(const QString &text) : QPushButton(text) {
         setDefault(true);
-        setFixedSize(106, 32);
+        setProperty("primary", true);
+        setFont(DesktopStyle::font(14, QFont::DemiBold));
+        setFixedSize(std::max(132, contentWidth() + 36), 38);
     }
 protected:
+    void paintEvent(QPaintEvent *event) override {
+        QPushButton::paintEvent(event);
+        QPainter p(this);
+        QColor color = isEnabled() ? DesktopStyle::onAccent() : DesktopStyle::muted();
+        p.setPen(color);
+        const int left = (width() - contentWidth()) / 2;
+        p.drawText(rect().adjusted(left, 0, 0, 0), Qt::AlignVCenter | Qt::AlignLeft, text());
+        color.setAlphaF(0.8);
+        p.setPen(color);
+        p.setFont(DesktopStyle::font(13, QFont::Medium));
+        p.drawText(rect().adjusted(0, 0, -left, 0), Qt::AlignVCenter | Qt::AlignRight, shortcut_);
+    }
+    void initStyleOption(QStyleOptionButton *option) const override {
+        QPushButton::initStyleOption(option);
+        option->text.clear();
+    }
     void keyPressEvent(QKeyEvent *event) override {
         if (event->key() != Qt::Key_Return && event->key() != Qt::Key_Enter)
             QPushButton::keyPressEvent(event);
     }
+private:
+    int contentWidth() const {
+        return fontMetrics().horizontalAdvance(text()) + 14
+               + QFontMetrics(DesktopStyle::font(13, QFont::Medium)).horizontalAdvance(shortcut_);
+    }
+#ifdef Q_OS_MACOS
+    const QString shortcut_ = QStringLiteral("⌘↩");
+#else
+    const QString shortcut_ = QStringLiteral("Ctrl+Enter");
+#endif
 };
 
 class ShareStepper final : public QSpinBox {
@@ -106,7 +139,9 @@ public:
         setRange(1, 255);
         setValue(initial);
         setAlignment(Qt::AlignCenter);
-        setFixedWidth(78);
+        setButtonSymbols(QAbstractSpinBox::NoButtons);
+        setFixedSize(50, 26);
+        setFont(DesktopStyle::font(14, QFont::DemiBold));
         setFocusPolicy(Qt::StrongFocus);
     }
 protected:
@@ -143,18 +178,46 @@ QString inputError(int reason, const QString &limit, const QString &invalid) {
     }
 }
 
-QColor blend(const QColor &first, const QColor &second, qreal amount) {
-    return QColor::fromRgbF(first.redF() * (1.0 - amount) + second.redF() * amount,
-                            first.greenF() * (1.0 - amount) + second.greenF() * amount,
-                            first.blueF() * (1.0 - amount) + second.blueF() * amount, 1.0);
-}
+class Toolbar final : public QFrame {
+protected:
+    void mousePressEvent(QMouseEvent *event) override {
+        if (event->button() == Qt::LeftButton && !childAt(event->position().toPoint())
+            && window()->windowHandle() && window()->windowHandle()->startSystemMove()) {
+            event->accept();
+            return;
+        }
+        QFrame::mousePressEvent(event);
+    }
+};
 
-QFont pointFont(const QWidget *widget, qreal points, QFont::Weight weight = QFont::Normal) {
-    QFont font = widget->font();
-    font.setPointSizeF(points);
-    font.setWeight(weight);
-    return font;
-}
+class ProtectionSwitch final : public QCheckBox {
+public:
+    ProtectionSwitch() : QCheckBox(QStringLiteral("Protect with passphrase")) {
+        setFont(DesktopStyle::font(13, QFont::Medium));
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        setFocusPolicy(Qt::StrongFocus);
+    }
+protected:
+    bool hitButton(const QPoint &pos) const override { return rect().contains(pos); }
+    void paintEvent(QPaintEvent *) override {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        DesktopStyle::icon(Symbol::Lock, DesktopStyle::muted()).paint(&p, 18, (height() - 18) / 2, 18, 18);
+        p.setPen(palette().color(QPalette::WindowText));
+        p.drawText(rect().adjusted(44, 0, -60, 0), Qt::AlignLeft | Qt::AlignVCenter, text());
+        const QRectF track(width() - 54, (height() - 22) / 2, 36, 22);
+        const bool dark = DesktopStyle::dark();
+        if (hasFocus()) {
+            p.setPen(QPen(DesktopStyle::accent(), 2));
+            p.drawRoundedRect(track.adjusted(-3, -3, 3, 3), 14, 14);
+        }
+        p.setPen(Qt::NoPen);
+        p.setBrush(isChecked() ? QColor(dark ? 0x159a86 : 0x008670) : QColor(dark ? 0x737779 : 0xc5c9cb));
+        p.drawRoundedRect(track, 11, 11);
+        p.setBrush(Qt::white);
+        p.drawEllipse(track.topLeft() + QPointF(isChecked() ? 25 : 11, 11), 9, 9);
+    }
+};
 
 class ModeSelector final : public QTabBar {
 public:
@@ -167,42 +230,37 @@ public:
         setUsesScrollButtons(false);
         setExpanding(true);
         setDrawBase(false);
-        setFixedSize(218, 30);
+        setFixedSize(232, 36);
+        setAttribute(Qt::WA_MacShowFocusRect, false);
     }
 
 protected:
     void paintEvent(QPaintEvent *) override {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        const QColor window = palette().color(QPalette::Window);
-        const QColor text = palette().color(QPalette::WindowText);
-        const bool dark = window.lightnessF() < 0.5;
-        const QRectF bounds = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
-        QColor edge = text;
-        edge.setAlphaF(dark ? 0.12 : 0.08);
-        painter.setPen(QPen(edge, 1));
-        painter.setBrush(blend(window, text, dark ? 0.10 : 0.07));
-        painter.drawRoundedRect(bounds, 8, 8);
-
-        const qreal half = width() / 2.0;
-        const QRectF selected(currentIndex() == 0 ? 2.5 : half + 0.5, 2.5, half - 3.0,
-                              height() - 5.0);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(blend(window, text, dark ? 0.19 : 0.015));
-        painter.drawRoundedRect(selected, 6, 6);
-#ifdef Q_OS_WIN
-        if (hasFocus()) {
-            painter.setPen(QPen(palette().color(QPalette::Highlight), 2));
-            painter.drawLine(selected.bottomLeft() + QPointF(10, -1),
-                             selected.bottomRight() + QPointF(-10, -1));
+        painter.setPen(QPen(QColor(0, 0, 0, 9), 1));
+        painter.setBrush(DesktopStyle::dark() ? QColor(0, 0, 0, 59) : QColor(25, 39, 53, 20));
+        painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 18, 18);
+        for (int i = 0; i < count(); ++i) {
+            const bool active = i == currentIndex();
+            const QRect tab(3 + i * 113, 3, 113, 30);
+            if (active) {
+                painter.setPen(Qt::NoPen);
+                painter.setBrush(QColor(0, 0, 0, 20));
+                painter.drawRoundedRect(tab.translated(0, 1), 15, 15);
+                painter.setBrush(DesktopStyle::accent());
+                painter.drawRoundedRect(tab, 15, 15);
+            }
+            const auto color = active ? DesktopStyle::onAccent() : DesktopStyle::muted();
+            painter.setFont(DesktopStyle::font(13, active ? QFont::DemiBold : QFont::Medium));
+            const int textWidth = painter.fontMetrics().horizontalAdvance(tabText(i));
+            const int left = tab.x() + (tab.width() - textWidth - 22) / 2;
+            DesktopStyle::icon(i ? Symbol::Combine : Symbol::Split, color).paint(&painter, left, 10, 16, 16);
+            painter.setPen(color);
+            painter.drawText(QRect(left + 22, 0, textWidth, height()), Qt::AlignCenter, tabText(i));
+            if (active && hasFocus())
+                painter.drawLine(left + 22, 26, left + 22 + textWidth, 26);
         }
-#endif
-
-        painter.setPen(text);
-        painter.setFont(pointFont(this, 13, currentIndex() == 0 ? QFont::DemiBold : QFont::Medium));
-        painter.drawText(QRectF(0, 0, half, height()), Qt::AlignCenter, tabText(0));
-        painter.setFont(pointFont(this, 13, currentIndex() == 1 ? QFont::DemiBold : QFont::Medium));
-        painter.drawText(QRectF(half, 0, half, height()), Qt::AlignCenter, tabText(1));
     }
 
     void mousePressEvent(QMouseEvent *event) override {
@@ -220,13 +278,15 @@ protected:
         event->accept();
     }
 
+    QSize tabSizeHint(int) const override { return QSize(116, 36); }
+    void wheelEvent(QWheelEvent *event) override { event->ignore(); }
     void keyPressEvent(QKeyEvent *event) override {
-        if (event->key() == Qt::Key_Left || event->key() == Qt::Key_Up) {
+        if (event->key() == Qt::Key_Left || event->key() == Qt::Key_Up || event->key() == Qt::Key_Home) {
             setCurrentIndex(0);
             event->accept();
             return;
         }
-        if (event->key() == Qt::Key_Right || event->key() == Qt::Key_Down) {
+        if (event->key() == Qt::Key_Right || event->key() == Qt::Key_Down || event->key() == Qt::Key_End) {
             setCurrentIndex(1);
             event->accept();
             return;
@@ -235,32 +295,10 @@ protected:
     }
 };
 
-class SecondaryLabel final : public QLabel {
-public:
-    explicit SecondaryLabel(const QString &text) : QLabel(text) {
-        setForegroundRole(QPalette::PlaceholderText);
-        refreshForeground();
-    }
-protected:
-    void changeEvent(QEvent *event) override {
-        QLabel::changeEvent(event);
-        if (event->type() == QEvent::PaletteChange)
-            refreshForeground();
-    }
-private:
-    void refreshForeground() {
-        QPalette colors = palette();
-        QColor foreground = colors.color(QPalette::WindowText);
-        foreground.setAlphaF(0.64);
-        if (colors.color(QPalette::PlaceholderText) != foreground) {
-            colors.setColor(QPalette::PlaceholderText, foreground);
-            setPalette(colors);
-        }
-    }
-};
-
 QLabel *label(const QString &text, bool secondary = false) {
-    auto *widget = secondary ? new SecondaryLabel(text) : new QLabel(text);
+    auto *widget = new QLabel(text);
+    widget->setProperty("secondary", secondary);
+    widget->setFont(DesktopStyle::font(13, secondary ? QFont::Normal : QFont::Medium));
     widget->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
     widget->setTextFormat(Qt::PlainText);
     widget->setWordWrap(true);
@@ -269,25 +307,110 @@ QLabel *label(const QString &text, bool secondary = false) {
 
 QLabel *heading(const QString &text, QWidget *result = nullptr) {
     auto *title = label(text);
-    title->setFont(pointFont(title, 15, QFont::DemiBold));
+    QFont font = DesktopStyle::font(21, QFont::Bold);
+    font.setLetterSpacing(QFont::AbsoluteSpacing, -0.5);
+    title->setFont(font);
     title->setWordWrap(false);
     if (result) {
         title->setFocusPolicy(Qt::ClickFocus);
+        title->setProperty("result", true);
         result->setFocusProxy(title);
     }
     return title;
 }
 
-QWidget *surface() {
-    auto *widget = new QFrame;
-    widget->setProperty("surface", true);
-    return widget;
+class Card final : public QFrame {
+public:
+    Card() { setProperty("paper", true); }
+protected:
+    void paintEvent(QPaintEvent *event) override {
+        QFrame::paintEvent(event);
+        auto *focus = QApplication::focusWidget();
+        if (focus && focus->parentWidget() == this && qobject_cast<QAbstractScrollArea *>(focus)) {
+            QPainter p(this);
+            p.setRenderHint(QPainter::Antialiasing);
+            p.setPen(QPen(DesktopStyle::accent(), 2));
+            p.drawRoundedRect(rect().adjusted(1, 1, -1, -1), 14, 14);
+        }
+    }
+};
+
+class SymbolButton : public QPushButton {
+public:
+    SymbolButton(const QString &text, Symbol symbol, bool plain = false)
+        : QPushButton(text), symbol_(symbol) {
+        setFlat(plain);
+        setAutoDefault(false);
+        setFixedHeight(30);
+        setFocusPolicy(Qt::StrongFocus);
+        setFont(DesktopStyle::font(13, QFont::Medium));
+        const int size = symbol == Symbol::Help ? 20 : 16;
+        setIconSize(QSize(size, size));
+        refresh();
+    }
+protected:
+    void changeEvent(QEvent *event) override {
+        QPushButton::changeEvent(event);
+        if (event->type() == QEvent::PaletteChange)
+            refresh();
+    }
+private:
+    void refresh() {
+        const bool tinted = symbol_ == Symbol::Folder || symbol_ == Symbol::Inputs
+                            || (symbol_ == Symbol::Plus && !text().isEmpty());
+        setIcon(DesktopStyle::icon(symbol_, tinted ? DesktopStyle::accent()
+                                                  : palette().color(QPalette::Active, QPalette::ButtonText)));
+    }
+    Symbol symbol_;
+};
+
+QWidget *rule(bool vertical = false) {
+    auto *line = new QFrame;
+    line->setProperty("rule", true);
+    if (vertical)
+        line->setFixedWidth(1);
+    else
+        line->setFixedHeight(1);
+    return line;
+}
+
+QWidget *stepper(QSpinBox *input) {
+    auto *box = new QFrame;
+    box->setFixedSize(134, 30);
+    box->setProperty("stepper", true);
+    auto *layout = new QHBoxLayout(box);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    for (bool increase : {false, true}) {
+        auto *step = new SymbolButton({}, increase ? Symbol::Plus : Symbol::Minus, true);
+        step->setProperty("step", true);
+        step->setFixedSize(39, 28);
+        step->setAutoRepeat(true);
+        step->setObjectName(input->objectName() + (increase ? QStringLiteral("Plus") : QStringLiteral("Minus")));
+        step->setAccessibleName((increase ? QStringLiteral("Increase ") : QStringLiteral("Decrease "))
+                                + input->accessibleName().toLower());
+        QObject::connect(step, &QPushButton::clicked, input, increase ? &QSpinBox::stepUp : &QSpinBox::stepDown);
+        layout->addWidget(step);
+        if (!increase) {
+            auto *left = rule(true);
+            auto *right = rule(true);
+            left->setFixedHeight(20);
+            right->setFixedHeight(20);
+            layout->addWidget(left);
+            layout->addWidget(input);
+            layout->addWidget(right);
+        }
+    }
+    return box;
 }
 
 void configureEditor(QPlainTextEdit *editor, int minimumHeight = 0) {
     QFont font = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-    font.setPointSizeF(12);
+    font.setPixelSize(13);
     editor->setFont(font);
+    editor->document()->setDocumentMargin(0);
+    editor->setTabStopDistance(4 * QFontMetricsF(font).horizontalAdvance(QLatin1Char(' ')));
+    editor->setAttribute(Qt::WA_MacShowFocusRect, false);
     if (minimumHeight) {
         // Ignore the default tall text-edit hint when Qt computes the scrolling page height.
         editor->setMinimumHeight(minimumHeight);
@@ -297,56 +420,6 @@ void configureEditor(QPlainTextEdit *editor, int minimumHeight = 0) {
     editor->setFrameShape(QFrame::NoFrame);
     editor->setLineWrapMode(QPlainTextEdit::NoWrap);
 }
-
-class CopyIconEngine final : public QIconEngine {
-public:
-    CopyIconEngine(QColor color, bool copied) : color_(color), copied_(copied) {}
-    QIconEngine *clone() const override { return new CopyIconEngine(color_, copied_); }
-    void paint(QPainter *target, const QRect &rect, QIcon::Mode, QIcon::State) override {
-        target->save();
-        target->translate(rect.topLeft());
-        target->scale(rect.width() / 24.0, rect.height() / 24.0);
-        QPainter &painter = *target;
-        painter.setRenderHint(QPainter::Antialiasing);
-        QPen pen(color_, 2.0, Qt::SolidLine, Qt::RoundCap,
-                 Qt::RoundJoin);
-        painter.setPen(pen);
-        painter.setBrush(Qt::NoBrush);
-        if (copied_) {
-            pen.setWidthF(3.0);
-            painter.setPen(pen);
-            QPainterPath check;
-            check.moveTo(3, 12);
-            check.lineTo(9, 18);
-            check.lineTo(21, 5);
-            painter.drawPath(check);
-            target->restore();
-            return;
-        }
-        painter.drawRoundedRect(QRectF(8, 8, 10, 10), 0.8, 0.8);
-        QPainterPath rear;
-        rear.moveTo(5, 14);
-        rear.lineTo(4, 14);
-        rear.quadTo(3, 14, 3, 13);
-        rear.lineTo(3, 4);
-        rear.quadTo(3, 3, 4, 3);
-        rear.lineTo(13, 3);
-        rear.quadTo(14, 3, 14, 4);
-        rear.lineTo(14, 5);
-        painter.drawPath(rear);
-        target->restore();
-    }
-    QPixmap pixmap(const QSize &size, QIcon::Mode mode, QIcon::State state) override {
-        QPixmap result(size);
-        result.fill(Qt::transparent);
-        QPainter painter(&result);
-        paint(&painter, QRect(QPoint(), size), mode, state);
-        return result;
-    }
-private:
-    QColor color_;
-    bool copied_;
-};
 
 #ifdef Q_OS_WIN
 // Qt 6.9 consumes Home and End without moving the highlight in non-scrolling menus.
@@ -378,7 +451,9 @@ public:
         label->setBuddy(this);
         setFocusPolicy(Qt::StrongFocus);
         setAutoDefault(false);
-        setMinimumSize(100, 30);
+        setFixedSize(134, 30);
+        setFont(DesktopStyle::font(13, QFont::Medium));
+        setProperty("format", true);
         auto *popup = new EncodingMenu(this);
         setMenu(popup);
         for (int id = allowAuto ? 0 : 1; id <= 4; ++id) {
@@ -406,11 +481,10 @@ public:
         initial_->setChecked(true);
     }
 protected:
-    void initStyleOption(QStyleOptionButton *option) const override {
-        QPushButton::initStyleOption(option);
-        // Keep native button feedback without the accented pop-up bezel.
-        option->features &= ~QStyleOptionButton::HasMenu;
-        option->text += QStringLiteral("   ▾");
+    void paintEvent(QPaintEvent *event) override {
+        QPushButton::paintEvent(event);
+        QPainter p(this);
+        DesktopStyle::icon(Symbol::Chevrons, palette().color(QPalette::ButtonText)).paint(&p, 109, 7, 16, 16);
     }
 private:
     QAction *initial_ = nullptr;
@@ -420,12 +494,15 @@ private:
 class CopyButton final : public QPushButton {
 public:
     explicit CopyButton(const QString &name) {
-        setIconSize(QSize(20, 20));
+        setText(QStringLiteral("Copy"));
+        setFont(DesktopStyle::font(13, QFont::Medium));
+        setIconSize(QSize(16, 16));
         setAccessibleName(name);
         setToolTip(name);
         setAutoDefault(false);
         setFlat(true);
-        setFixedSize(32, 30);
+        setFixedHeight(30);
+        setFocusPolicy(Qt::StrongFocus);
         feedback_.setSingleShot(true);
         connect(&feedback_, &QTimer::timeout, this, &CopyButton::refresh);
         connect(this, &QPushButton::clicked, this, &CopyButton::resetFeedback);
@@ -456,21 +533,121 @@ protected:
 private:
     void refresh() {
         const QColor color = palette().color(QPalette::Active, QPalette::ButtonText);
-        setIcon(QIcon(new CopyIconEngine(color, feedback_.isActive())));
+        setIcon(feedback_.isActive() ? DesktopStyle::icon(Symbol::Check) : DesktopStyle::icon(Symbol::Copy, color));
     }
     QTimer feedback_;
 };
 
 namespace {
-QWidget *scrollingPage(QWidget *content) {
-    content->layout()->setContentsMargins(24, 0, 24, 20);
-    auto *scroll = new QScrollArea;
-    scroll->setFrameShape(QFrame::NoFrame);
-    scroll->setWidgetResizable(true);
-    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    scroll->setWidget(content);
-    return scroll;
+void colorStatus(QLabel *label, bool error) {
+    if (label->property("error").toBool() != error) {
+        label->setProperty("error", error);
+        label->style()->unpolish(label);
+        label->style()->polish(label);
+    }
 }
+} // namespace
+
+class ActionStatus final : public QLabel {
+public:
+    explicit ActionStatus(QWidget *hint) : hint_(hint) {
+        setTextFormat(Qt::PlainText);
+        setWordWrap(true);
+        setProperty("secondary", true);
+        setFont(DesktopStyle::font(13));
+        hide();
+    }
+    void mirrorExports(QLabel *status) { exportStatus_ = status; }
+    void clear() { setText({}, false); }
+    void setText(const QString &text, bool error = true) {
+        QLabel::setText(text);
+        if (exportStatus_) {
+            exportStatus_->setText(text);
+            colorStatus(exportStatus_, error);
+        }
+        hint_->setVisible(text.isEmpty());
+        setVisible(!text.isEmpty());
+        colorStatus(this, error && !text.isEmpty());
+    }
+private:
+    QWidget *hint_;
+    QLabel *exportStatus_ = nullptr;
+};
+
+namespace {
+// The input and result sections share a native scroll area. A zero-width strut
+// gives each section a viewport floor without capping long share lists.
+class Panel final : public QWidget {
+public:
+    Panel() {
+        auto *outer = new QHBoxLayout(this);
+        outer->setContentsMargins(0, 0, 0, 0);
+        outer->setSpacing(0);
+        strut = new QWidget;
+        strut->setFixedWidth(0);
+        outer->addWidget(strut);
+        auto *layout = new QVBoxLayout;
+        outer->addLayout(layout, 1);
+        header = new QHBoxLayout;
+        header->setSpacing(8);
+        layout->addLayout(header);
+        body = new QVBoxLayout;
+        layout->addLayout(body, 1);
+        layout_ = layout;
+    }
+    void fit(int height) {
+        const bool compact = height <= 485;
+        const int gap = compact ? 12 : 16;
+        strut->setFixedHeight(height);
+        layout_->setContentsMargins(0, gap, 0, compact ? 16 : 22);
+        layout_->setSpacing(gap - 5);
+        body->setSpacing(gap);
+        if (rows)
+            rows->setSpacing(gap);
+        if (options) {
+            const int padding = compact ? 13 : 18;
+            options->setContentsMargins(0, padding, 0, padding);
+            toggle->setFixedHeight(compact ? 44 : 48);
+        }
+    }
+    QHBoxLayout *header;
+    QVBoxLayout *body;
+    QVBoxLayout *rows = nullptr;
+    QHBoxLayout *options = nullptr;
+    QCheckBox *toggle = nullptr;
+private:
+    QWidget *strut;
+    QVBoxLayout *layout_;
+};
+
+class Page final : public QScrollArea {
+public:
+    Page(::Panel *form, ::Panel *result) : form_(form), result_(result) {
+        auto *content = new QWidget;
+        auto *layout = new QVBoxLayout(content);
+        layout->setContentsMargins(26, 0, 26, 0);
+        layout->setSpacing(0);
+        layout->setSizeConstraint(QLayout::SetMinimumSize);
+        layout->addWidget(form);
+        layout->addWidget(result);
+        setFrameShape(QFrame::NoFrame);
+        setWidgetResizable(true);
+        setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        setWidget(content);
+        content->setAutoFillBackground(false);
+        viewport()->setAutoFillBackground(false);
+        setAutoFillBackground(false);
+    }
+protected:
+    void resizeEvent(QResizeEvent *event) override {
+        form_->fit(viewport()->height());
+        result_->fit(viewport()->height());
+        QScrollArea::resizeEvent(event);
+    }
+private:
+    ::Panel *form_;
+    ::Panel *result_;
+};
 } // namespace
 
 DesktopWindow::DesktopWindow(QWidget *parent)
@@ -488,8 +665,14 @@ DesktopWindow::DesktopWindow(std::shared_ptr<DesktopAllocationPolicy> allocation
     openFilesDialog_ = [this] { return QFileDialog::getOpenFileNames(this, QStringLiteral("Load Recovery share files")); };
     saveFileDialog_ = [this] { return QFileDialog::getSaveFileName(this, QStringLiteral("Save exact bytes")); };
     setWindowTitle(QStringLiteral("Safeparts"));
-    resize(704, 508);
-    setMinimumSize(620, 480);
+#ifdef Q_OS_MACOS
+    if (QGuiApplication::platformName() == QStringLiteral("cocoa")) {
+        setWindowFlags(windowFlags() | Qt::ExpandedClientAreaHint | Qt::NoTitleBarBackgroundHint);
+        setAttribute(Qt::WA_ContentsMarginsRespectsSafeArea, false);
+    }
+#endif
+    resize(700, 560);
+    setMinimumSize(600, 480);
 
     thread_ = new QThread(this);
     worker_ = new RustWorker;
@@ -553,15 +736,7 @@ void DesktopWindow::setFileServicesForTests(std::shared_ptr<FileIo> fileIo, Open
 }
 
 void DesktopWindow::refreshPageColors() {
-    const auto base = QApplication::palette().color(QPalette::Base);
-    const auto text = QApplication::palette().color(QPalette::Text);
-    for (auto *area : pages_->findChildren<QScrollArea *>()) {
-        area->widget()->setStyleSheet(QStringLiteral(
-            "QFrame[surface=\"true\"] { border: 1px solid palette(midlight); border-radius: 14px; background: palette(base); }"
-            "QPlainTextEdit { border: 1px solid %1; border-radius: 8px; padding: 7px; background: palette(base); placeholder-text-color: %2; }"
-            "QPlainTextEdit:focus { border: 2px solid palette(highlight); padding: 6px; }")
-                .arg(blend(base, text, 0.24).name(), blend(base, text, 0.56).name()));
-    }
+    DesktopStyle::apply(centralWidget());
 }
 
 QPushButton *DesktopWindow::saveTarget() const {
@@ -599,29 +774,45 @@ void DesktopWindow::refreshFileActions() {
 
 void DesktopWindow::buildUi() {
     auto *central = new QWidget;
+    central->setObjectName(QStringLiteral("desktop"));
     auto *root = new QVBoxLayout(central);
     root->setContentsMargins(0, 0, 0, 0);
     root->setSpacing(0);
 
-    auto *toolbar = new QWidget;
+    auto *toolbar = new Toolbar;
+    toolbar->setObjectName(QStringLiteral("toolbar"));
+    toolbar->setFixedHeight(60);
     auto *header = new QHBoxLayout(toolbar);
-    header->setContentsMargins(24, 16, 24, 14);
-    header->setSpacing(8);
+    header->setContentsMargins(18, 0, 18, 0);
+    header->setSpacing(0);
+    auto *brand = label(QStringLiteral("Safeparts"));
+    brand->setFont(DesktopStyle::font(14, QFont::DemiBold));
+    brand->setWordWrap(false);
+    brand->setAttribute(Qt::WA_TransparentForMouseEvents);
+#ifdef Q_OS_MACOS
+    brand->setContentsMargins(80, 0, 0, 0);
+#endif
+    header->addWidget(brand, 1);
     modeSelector_ = new ModeSelector;
     header->addWidget(modeSelector_);
-    header->addStretch();
-    auto *help = new QPushButton(QStringLiteral("Help"));
-    help->setObjectName(QStringLiteral("helpButton"));
-    help->setFlat(true);
-    auto *startOverButton = new QPushButton(QStringLiteral("Start over"));
+    auto *tools = new QHBoxLayout;
+    tools->setSpacing(2);
+    tools->addStretch();
+    auto *startOverButton = new SymbolButton(QStringLiteral("Start over"), Symbol::Reset, true);
     startOverButton->setObjectName(QStringLiteral("startOverButton"));
-    header->addWidget(help);
-    header->addWidget(startOverButton);
+    tools->addWidget(startOverButton);
+    auto *help = new SymbolButton({}, Symbol::Help, true);
+    help->setObjectName(QStringLiteral("helpButton"));
+    help->setAccessibleName(QStringLiteral("Help"));
+    help->setToolTip(QStringLiteral("Safeparts help"));
+    help->setFixedWidth(30);
+    tools->addWidget(help);
+    header->addLayout(tools, 1);
     root->addWidget(toolbar);
 
     pages_ = new QStackedWidget;
-    pages_->addWidget(scrollingPage(buildCreatePage()));
-    pages_->addWidget(scrollingPage(buildRecoverPage()));
+    pages_->addWidget(buildCreatePage());
+    pages_->addWidget(buildRecoverPage());
     root->addWidget(pages_, 1);
     setCentralWidget(central);
 
@@ -667,6 +858,12 @@ void DesktopWindow::buildUi() {
             (pages_->currentIndex() == 0 ? createButton_ : recoverButton_)->click();
     });
     connect(qApp, &QApplication::focusChanged, this, &DesktopWindow::refreshFileActions);
+    connect(qApp, &QApplication::focusChanged, central, [](QWidget *before, QWidget *after) {
+        for (auto *widget : {before, after}) {
+            if (qobject_cast<QAbstractScrollArea *>(widget) && widget->parentWidget())
+                widget->parentWidget()->update();
+        }
+    });
     connect(fileMenu, &QMenu::aboutToShow, this, &DesktopWindow::refreshFileActions);
     fileMenu->addSeparator();
     auto *closeAction = fileMenu->addAction(QStringLiteral("Close"));
@@ -705,94 +902,129 @@ void DesktopWindow::buildUi() {
     });
 }
 
+QPushButton *DesktopWindow::inputsButton(bool split) {
+    auto *button = new SymbolButton(QStringLiteral("Inputs"), Symbol::Inputs);
+    button->setObjectName(split ? QStringLiteral("createdInputsButton") : QStringLiteral("recoveryInputsButton"));
+    connect(button, &QPushButton::clicked, this, [this, split] {
+        if (split && usesSecretFile_)
+            chooseSecretFileButton_->setFocus(Qt::OtherFocusReason);
+        else
+            (split ? secretInput_ : recoveryFields_.first())->setFocus(Qt::OtherFocusReason);
+        auto *page = qobject_cast<QScrollArea *>(pages_->currentWidget());
+        page->verticalScrollBar()->setValue(0);
+    });
+    return button;
+}
+
 QWidget *DesktopWindow::buildCreatePage() {
-    auto *entry = new QWidget;
-    auto *entryLayout = new QVBoxLayout(entry);
-    entryLayout->setSpacing(12);
-    entryLayout->setSizeConstraint(QLayout::SetMinimumSize);
-    auto *group = surface();
+    auto *group = new Panel;
     group->setObjectName(QStringLiteral("createSurface"));
-    auto *groupLayout = new QVBoxLayout(group);
-    groupLayout->setSizeConstraint(QLayout::SetMinAndMaxSize);
-    groupLayout->setContentsMargins(20, 16, 20, 16);
-    groupLayout->setSpacing(12);
-    auto *sourceActions = new QHBoxLayout;
+    auto *groupLayout = group->body;
+    auto *sourceActions = group->header;
+    sourceActions->addWidget(symbol(Symbol::Shield, 23));
     auto *secretLabel = heading(QStringLiteral("Secret"));
     sourceActions->addWidget(secretLabel);
     sourceActions->addStretch();
-    chooseSecretFileButton_ = new QPushButton(QStringLiteral("Choose file…"));
+    chooseSecretFileButton_ = new SymbolButton(QStringLiteral("Choose file…"), Symbol::Folder);
     chooseSecretFileButton_->setObjectName(QStringLiteral("chooseSecretFileButton"));
     useTextSecretButton_ = new QPushButton(QStringLiteral("Use text instead"));
     useTextSecretButton_->setObjectName(QStringLiteral("useTextSecretButton"));
+    useTextSecretButton_->setFlat(true);
+    useTextSecretButton_->setFixedHeight(30);
+    useTextSecretButton_->setFont(DesktopStyle::font(13, QFont::Medium));
     useTextSecretButton_->hide();
     sourceActions->addWidget(useTextSecretButton_);
     sourceActions->addWidget(chooseSecretFileButton_);
-    groupLayout->addLayout(sourceActions);
     secretInput_ = new ExactTextEdit;
+    secretInput_->setProperty("boxed", true);
     secretInput_->setObjectName(QStringLiteral("secretInput"));
     secretInput_->setAccessibleName(QStringLiteral("Secret"));
-    secretInput_->setPlaceholderText(QStringLiteral("Type or paste text"));
-    configureEditor(secretInput_, 86);
+    secretInput_->setPlaceholderText(QStringLiteral("Type or paste your secret"));
+    configureEditor(secretInput_, 62);
     secretLabel->setBuddy(secretInput_);
     groupLayout->addWidget(secretInput_, 1);
-    secretFileMetadata_ = label({}, true);
+    fileCard_ = new Card;
+    auto *fileLayout = new QHBoxLayout(fileCard_);
+    fileLayout->setContentsMargins(18, 18, 18, 18);
+    fileLayout->setSpacing(12);
+    fileLayout->addWidget(symbol(Symbol::Document, 26));
+    secretFileMetadata_ = label({});
     secretFileMetadata_->setObjectName(QStringLiteral("secretFileMetadata"));
-    secretFileMetadata_->hide();
-    groupLayout->addWidget(secretFileMetadata_);
+    secretFileMetadata_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    fileLayout->addWidget(secretFileMetadata_, 1);
+    fileCard_->hide();
+    groupLayout->addWidget(fileCard_);
 
-    auto *settings = new QHBoxLayout;
+    auto *settings = new QFrame;
+    settings->setObjectName(QStringLiteral("settings"));
+    auto *settingsLayout = new QVBoxLayout(settings);
+    settingsLayout->setContentsMargins(0, 0, 0, 0);
+    settingsLayout->setSpacing(0);
+    auto *options = new QHBoxLayout;
+    group->options = options;
+    options->setSpacing(0);
+    const auto column = [options](QLabel *label, QWidget *control) {
+        if (options->count())
+            options->addWidget(rule(true));
+        auto *layout = new QVBoxLayout;
+        layout->setSpacing(9);
+        label->setWordWrap(false);
+        label->setMinimumHeight(17);
+        layout->addWidget(label, 0, Qt::AlignHCenter);
+        layout->addWidget(control, 0, Qt::AlignHCenter);
+        options->addLayout(layout, 1);
+    };
     auto *thresholdLabel = label(QStringLiteral("Needed to recover"));
     threshold_ = new ShareStepper(QStringLiteral("Minimum shares to recover"), 2);
     threshold_->setObjectName(QStringLiteral("thresholdInput"));
     thresholdLabel->setBuddy(threshold_);
-    settings->addWidget(thresholdLabel);
-    settings->addWidget(threshold_);
-    settings->addStretch();
+    column(thresholdLabel, stepper(threshold_));
     auto *shareCountLabel = label(QStringLiteral("Shares to create"));
     shareCount_ = new ShareStepper(shareCountLabel->text(), 3);
     shareCount_->setObjectName(QStringLiteral("shareCountInput"));
     shareCountLabel->setBuddy(shareCount_);
-    settings->addWidget(shareCountLabel);
-    settings->addWidget(shareCount_);
-    groupLayout->addLayout(settings);
-
-    auto *options = new QHBoxLayout;
-    protectWithPassphrase_ = new QCheckBox(QStringLiteral("Protect with passphrase"));
-    protectWithPassphrase_->setObjectName(QStringLiteral("protectWithPassphrase"));
-    options->addWidget(protectWithPassphrase_);
-    options->addStretch();
+    column(shareCountLabel, stepper(shareCount_));
     auto *formatLabel = label(QStringLiteral("Share format"));
     createEncoding_ = new EncodingButton(formatLabel, false, [this] { createInputChanged(); });
     createEncoding_->setObjectName(QStringLiteral("createEncoding"));
-    options->addWidget(formatLabel);
-    options->addWidget(createEncoding_);
-    groupLayout->addLayout(options);
+    column(formatLabel, createEncoding_);
+    settingsLayout->addLayout(options);
+    settingsLayout->addWidget(rule());
+    protectWithPassphrase_ = new ProtectionSwitch;
+    protectWithPassphrase_->setObjectName(QStringLiteral("protectWithPassphrase"));
+    group->toggle = protectWithPassphrase_;
+    settingsLayout->addWidget(protectWithPassphrase_);
+    groupLayout->addWidget(settings);
     createPassphrasePanel_ = new QWidget;
     auto *passphraseLayout = new QGridLayout(createPassphrasePanel_);
-    passphraseLayout->setSizeConstraint(QLayout::SetMinAndMaxSize);
-    passphraseLayout->setContentsMargins(0, 0, 0, 0);
+    passphraseLayout->setContentsMargins(18, 0, 18, 14);
+    passphraseLayout->setHorizontalSpacing(16);
+    passphraseLayout->setVerticalSpacing(6);
     auto *passphraseLabel = label(QStringLiteral("Passphrase"));
     createPassphrase_ = new ExactTextEdit(nullptr, kMaximumPassphraseBytes, true, false);
     createPassphrase_->setObjectName(QStringLiteral("createPassphrase"));
     createPassphrase_->setAccessibleName(QStringLiteral("Passphrase input (contents hidden)"));
     configureEditor(createPassphrase_);
-    createPassphrase_->setFixedHeight(48);
+    createPassphrase_->setFixedHeight(32);
+    createPassphrase_->setProperty("boxed", true);
     auto *confirmationLabel = label(QStringLiteral("Confirm passphrase"));
     confirmPassphrase_ = new ExactTextEdit(nullptr, kMaximumPassphraseBytes, true, false);
     confirmPassphrase_->setObjectName(QStringLiteral("confirmPassphrase"));
     confirmPassphrase_->setAccessibleName(QStringLiteral("Passphrase confirmation (contents hidden)"));
     configureEditor(confirmPassphrase_);
-    confirmPassphrase_->setFixedHeight(48);
+    confirmPassphrase_->setFixedHeight(32);
+    confirmPassphrase_->setProperty("boxed", true);
     passphraseLabel->setBuddy(createPassphrase_);
     confirmationLabel->setBuddy(confirmPassphrase_);
     passphraseLayout->addWidget(passphraseLabel, 0, 0);
     passphraseLayout->addWidget(createPassphrase_, 1, 0);
     passphraseLayout->addWidget(confirmationLabel, 0, 1);
     passphraseLayout->addWidget(confirmPassphrase_, 1, 1);
-    passphraseLayout->addWidget(label(QStringLiteral("Keep the passphrase separate from the shares. You’ll need both."), true),
-                                2, 0, 1, 2);
+    auto *hint = label(QStringLiteral("Keep the passphrase separate from the shares. You’ll need both."), true);
+    hint->setFont(DesktopStyle::font(12));
+    passphraseLayout->addWidget(hint, 2, 0, 1, 2);
     createPassphrasePanel_->hide();
-    groupLayout->addWidget(createPassphrasePanel_);
+    settingsLayout->addWidget(createPassphrasePanel_);
     connect(protectWithPassphrase_, &QCheckBox::toggled, this, [this](bool enabled) {
         createPassphrasePanel_->setVisible(enabled);
         if (!enabled) {
@@ -807,35 +1039,44 @@ QWidget *DesktopWindow::buildCreatePage() {
     connect(confirmPassphrase_, &ExactTextEdit::exactTextChanged, this, &DesktopWindow::createInputChanged);
 
     auto *action = new QHBoxLayout;
+    action->setContentsMargins(0, 3, 0, 0);
     action->setSpacing(12);
-    createStatus_ = label({}, true);
+    auto *summary = new QWidget;
+    auto *summaryLayout = new QHBoxLayout(summary);
+    summaryLayout->setContentsMargins(0, 0, 0, 0);
+    summaryLayout->setSpacing(8);
+    summaryLayout->addWidget(symbol(Symbol::Stack, 16));
+    createSummary_ = label({}, true);
+    createSummary_->setObjectName(QStringLiteral("createSummary"));
+    summaryLayout->addWidget(createSummary_, 1);
+    action->addWidget(summary, 1);
+    createStatus_ = new ActionStatus(summary);
     createStatus_->setObjectName(QStringLiteral("createStatus"));
     action->addWidget(createStatus_, 1);
     createButton_ = new PrimaryButton(QStringLiteral("Split"));
     createButton_->setObjectName(QStringLiteral("createButton"));
     action->addWidget(createButton_);
     groupLayout->addLayout(action);
-    entryLayout->addWidget(group, 1);
+    groupLayout->addStretch();
 
-    createdResult_ = new QWidget;
+    auto *result = new Panel;
+    createdResult_ = result;
     createdResult_->setObjectName(QStringLiteral("createdResult"));
-    auto *createdLayout = new QVBoxLayout(createdResult_);
-    createdLayout->setContentsMargins(0, 6, 0, 0);
-    createdLayout->setSpacing(10);
-    createdLayout->setSizeConstraint(QLayout::SetMinimumSize);
-    auto *resultHeader = new QHBoxLayout;
+    auto *resultHeader = result->header;
+    resultHeader->addWidget(symbol(Symbol::Success, 23));
     resultHeader->addWidget(heading(QStringLiteral("Recovery shares"), createdResult_));
     resultHeader->addStretch();
     auto *storageHint = label(QStringLiteral("Store each share separately."), true);
     storageHint->setWordWrap(false);
     resultHeader->addWidget(storageHint);
-    createdLayout->addLayout(resultHeader);
-    createdRows_ = surface();
+    resultHeader->addSpacing(6);
+    resultHeader->addWidget(inputsButton(true));
+    createdRows_ = new QWidget;
     createdRows_->setObjectName(QStringLiteral("createdShares"));
-    createdLayout->addWidget(createdRows_);
+    result->rows = new QVBoxLayout(createdRows_);
+    result->rows->setContentsMargins(0, 0, 0, 0);
+    result->body->addWidget(createdRows_, 1);
     createdResult_->hide();
-    entryLayout->addWidget(createdResult_, 2);
-    entryLayout->addStretch();
 
     connect(createButton_, &QPushButton::clicked, this, &DesktopWindow::createShares);
     connect(chooseSecretFileButton_, &QPushButton::clicked, this, &DesktopWindow::chooseSecretFile);
@@ -847,41 +1088,35 @@ QWidget *DesktopWindow::buildCreatePage() {
     });
     connect(threshold_, &QSpinBox::valueChanged, this, &DesktopWindow::createInputChanged);
     connect(shareCount_, &QSpinBox::valueChanged, this, &DesktopWindow::createInputChanged);
-    return entry;
+    return new Page(group, result);
 }
 
 QWidget *DesktopWindow::buildRecoverPage() {
-    auto *page = new QWidget;
-    auto *layout = new QVBoxLayout(page);
-    layout->setSpacing(12);
-    auto *group = surface();
+    auto *group = new Panel;
     group->setObjectName(QStringLiteral("recoverSurface"));
-    auto *groupLayout = new QVBoxLayout(group);
-    groupLayout->setSizeConstraint(QLayout::SetMinimumSize);
-    groupLayout->setContentsMargins(20, 16, 20, 16);
-    groupLayout->setSpacing(10);
-    auto *sourceActions = new QHBoxLayout;
-    sourceActions->addWidget(heading(QStringLiteral("Shares")));
+    auto *groupLayout = group->body;
+    auto *sourceActions = group->header;
+    sourceActions->addWidget(symbol(Symbol::Stack, 23));
+    sourceActions->addWidget(heading(QStringLiteral("Recovery shares")));
     sourceActions->addStretch();
-    loadRecoveryFilesButton_ = new QPushButton(QStringLiteral("Load share files…"));
+    loadRecoveryFilesButton_ = new SymbolButton(QStringLiteral("Load share files…"), Symbol::Folder);
     loadRecoveryFilesButton_->setObjectName(QStringLiteral("loadRecoveryFilesButton"));
     sourceActions->addWidget(loadRecoveryFilesButton_);
-    groupLayout->addLayout(sourceActions);
 
     auto *fields = new QWidget;
     fields->setObjectName(QStringLiteral("recoveryFields"));
     recoveryFieldsLayout_ = new QVBoxLayout(fields);
     recoveryFieldsLayout_->setContentsMargins(0, 0, 0, 0);
-    recoveryFieldsLayout_->setSpacing(10);
+    group->rows = recoveryFieldsLayout_;
     recoveryFieldsLayout_->setSizeConstraint(QLayout::SetMinimumSize);
     groupLayout->addWidget(fields, 1);
     addRecoveryField();
     addRecoveryField();
 
     auto *fieldActions = new QHBoxLayout;
-    addRecoveryButton_ = new QPushButton(QStringLiteral("Add share"));
+    fieldActions->setSpacing(8);
+    addRecoveryButton_ = new SymbolButton(QStringLiteral("Add share"), Symbol::Plus);
     addRecoveryButton_->setObjectName(QStringLiteral("addRecoveryShareButton"));
-    addRecoveryButton_->setFixedHeight(32);
     fieldActions->addWidget(addRecoveryButton_);
     fieldActions->addStretch();
     auto *formatLabel = label(QStringLiteral("Share format"));
@@ -889,6 +1124,8 @@ QWidget *DesktopWindow::buildRecoverPage() {
     recoveryEncoding_->setObjectName(QStringLiteral("recoveryEncoding"));
     recoveryDetectedFormat_ = label({}, true);
     recoveryDetectedFormat_->setObjectName(QStringLiteral("detectedRecoveryEncoding"));
+    recoveryDetectedFormat_->setFont(DesktopStyle::font(12));
+    recoveryDetectedFormat_->setWordWrap(false);
     fieldActions->addWidget(recoveryDetectedFormat_);
     fieldActions->addSpacing(10);
     fieldActions->addWidget(formatLabel);
@@ -905,7 +1142,10 @@ QWidget *DesktopWindow::buildRecoverPage() {
     recoveryPassphrase_->setObjectName(QStringLiteral("recoveryPassphrase"));
     recoveryPassphrase_->setAccessibleName(QStringLiteral("Passphrase input (contents hidden)"));
     configureEditor(recoveryPassphrase_);
-    recoveryPassphrase_->setFixedHeight(48);
+    recoveryPassphrase_->setFixedHeight(32);
+    recoveryPassphrase_->setProperty("boxed", true);
+    recoveryPassphraseLayout->setSpacing(8);
+    recoveryPassphraseLayout->addWidget(symbol(Symbol::Lock, 18));
     recoveryPassphraseLabel->setBuddy(recoveryPassphrase_);
     recoveryPassphraseLayout->addWidget(recoveryPassphraseLabel);
     recoveryPassphraseLayout->addWidget(recoveryPassphrase_, 1);
@@ -913,7 +1153,11 @@ QWidget *DesktopWindow::buildRecoverPage() {
     groupLayout->addWidget(recoveryPassphrasePanel_);
     connect(recoveryPassphrase_, &ExactTextEdit::exactTextChanged, this, &DesktopWindow::recoveryInputChanged);
 
-    recoveryStatus_ = label({}, true);
+    action->setContentsMargins(0, 3, 0, 0);
+    action->setSpacing(12);
+    auto *hint = label(QStringLiteral("Use shares from the same set."), true);
+    action->addWidget(hint, 1);
+    recoveryStatus_ = new ActionStatus(hint);
     recoveryStatus_->setObjectName(QStringLiteral("recoveryStatus"));
     action->addWidget(recoveryStatus_, 1);
     recoverButton_ = new PrimaryButton(QStringLiteral("Combine"));
@@ -922,6 +1166,8 @@ QWidget *DesktopWindow::buildRecoverPage() {
     action->addWidget(recoverButton_);
     groupLayout->addLayout(action);
     for (ExactTextEdit *input : {createPassphrase_, confirmPassphrase_, recoveryPassphrase_}) {
+        // Keep the masked line visible while the cursor scrolls through long input.
+        input->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         connect(input, &ExactTextEdit::inputRejected, this, [this, input](int reason) {
             auto *status = input == recoveryPassphrase_ ? recoveryStatus_ : createStatus_;
             status->setText(inputError(reason, QStringLiteral("Passphrase cannot exceed the 1 MiB UTF-8 limit."),
@@ -929,12 +1175,21 @@ QWidget *DesktopWindow::buildRecoverPage() {
         });
     }
 
-    layout->addWidget(group);
-    recoveryResult_ = surface();
+    auto *result = new Panel;
+    recoveryResult_ = result;
     recoveryResult_->setObjectName(QStringLiteral("recoveryResult"));
-    auto *resultLayout = new QVBoxLayout(recoveryResult_);
-    resultLayout->setSizeConstraint(QLayout::SetMinAndMaxSize);
-    resultLayout->setContentsMargins(20, 12, 20, 16);
+    result->header->addWidget(symbol(Symbol::Success, 23));
+    result->header->addWidget(heading(QStringLiteral("Recovered secret"), recoveryResult_));
+    result->header->addStretch();
+    binaryHint_ = label(QStringLiteral("Save to keep the exact bytes."), true);
+    result->header->addWidget(binaryHint_);
+    result->header->addSpacing(6);
+    result->header->addWidget(inputsButton(false));
+    auto *card = new Card;
+    result->body->addWidget(card, 1);
+    auto *resultLayout = new QVBoxLayout(card);
+    resultLayout->setContentsMargins(16, 11, 16, 13);
+    resultLayout->setSpacing(7);
 #ifdef Q_OS_WIN
     // Qt's Windows Copy truncates at NUL. Map selections back to the exact recovered text.
     recoveredDisplay_ = new ExactTextEdit(nullptr, kMaximumSecretBytes, false, false);
@@ -951,17 +1206,27 @@ QWidget *DesktopWindow::buildRecoverPage() {
     configureEditor(recoveredDisplay_, 130);
     copyRecovered_ = new CopyButton(QStringLiteral("Copy recovered Secret"));
     copyRecovered_->setObjectName(QStringLiteral("copyRecoveredButton"));
-    auto *resultActions = new QHBoxLayout;
-    resultActions->addWidget(heading(QStringLiteral("Recovered secret"), recoveryResult_));
-    resultActions->addStretch();
-    resultActions->addWidget(copyRecovered_);
-    saveRecovered_ = new QPushButton(QStringLiteral("Save…"));
+    binaryIcon_ = symbol(Symbol::Document, 46);
+    recoveredKind_ = label({});
+    recoveredKind_->setObjectName(QStringLiteral("recoveredKind"));
+    recoveredKind_->setWordWrap(false);
+    recoveredKind_->setFont(DesktopStyle::font(14, QFont::DemiBold));
+    recoveredExportStatus_ = label({}, true);
+    recoveredExportStatus_->setObjectName(QStringLiteral("recoveredExportStatus"));
+    recoveryStatus_->mirrorExports(recoveredExportStatus_);
+    saveRecovered_ = new SymbolButton(QStringLiteral("Save…"), Symbol::Save);
     saveRecovered_->setObjectName(QStringLiteral("saveRecoveredButton"));
-    resultActions->addWidget(saveRecovered_);
+    auto *resultActions = new QHBoxLayout;
+    recoveredActions_ = resultActions;
+    resultActions->setSpacing(8);
+    resultActions->addWidget(binaryIcon_, 0, Qt::AlignCenter);
+    resultActions->addWidget(recoveredKind_, 0, Qt::AlignCenter);
+    resultActions->addWidget(recoveredExportStatus_, 1);
+    resultActions->addWidget(copyRecovered_);
+    resultActions->addWidget(saveRecovered_, 0, Qt::AlignCenter);
     resultLayout->addLayout(resultActions);
     resultLayout->addWidget(recoveredDisplay_, 1);
     recoveryResult_->hide();
-    layout->addWidget(recoveryResult_);
 
     connect(addRecoveryButton_, &QPushButton::clicked, this, [this] {
         addRecoveryField();
@@ -986,7 +1251,7 @@ QWidget *DesktopWindow::buildRecoverPage() {
         if (generation != generation_ || pending_ != Pending::None)
             return;
         if (destination.isEmpty()) {
-            recoveryStatus_->setText(QStringLiteral("Save canceled."));
+            recoveryStatus_->setText(QStringLiteral("Save canceled."), false);
             return;
         }
         recoveryStatus_->clear();
@@ -995,7 +1260,23 @@ QWidget *DesktopWindow::buildRecoverPage() {
         setBusy(true);
         emit requestRecoveredBytes(generation_, kRecoveredSavePurpose);
     });
-    return page;
+    return new Page(group, result);
+}
+
+void DesktopWindow::showRecoveredCard(bool text) {
+    recoveredKind_->setText(text ? QStringLiteral("Text") : QStringLiteral("Binary file"));
+    recoveredExportStatus_->clear();
+    recoveredExportStatus_->setAlignment(text ? Qt::AlignVCenter | Qt::AlignRight : Qt::AlignCenter);
+    binaryIcon_->setVisible(!text);
+    binaryHint_->setVisible(!text);
+    auto *layout = recoveredDisplay_->parentWidget()->layout();
+    recoveredActions_->setDirection(text ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom);
+    recoveredActions_->setSpacing(text ? 8 : 12);
+    layout->setAlignment(recoveredActions_, text ? Qt::Alignment() : Qt::AlignVCenter);
+    recoveredDisplay_->setVisible(text);
+    copyRecovered_->setVisible(text);
+    recoveryResult_->show();
+    revealAfterLayout(recoveryResult_);
 }
 
 void DesktopWindow::switchMode(int index) {
@@ -1026,7 +1307,7 @@ void DesktopWindow::chooseSecretFile() {
         createStatus_->setText(QStringLiteral("Operation could not reserve memory."));
         return;
     }
-    const qsizetype logicalMaximum = (16 * 1'048'576) / shareCount_->value();
+    const qsizetype logicalMaximum = kMaximumShareVolumeBytes / shareCount_->value();
     const qsizetype maximum = std::min(kMaximumSecretBytes, logicalMaximum);
     FileIo::ReadResult result = fileIo_->readBounded(path, maximum);
     if (result.status != FileIo::Status::Ok) {
@@ -1048,7 +1329,7 @@ void DesktopWindow::chooseSecretFile() {
     secretFileMetadata_->setText(QStringLiteral("%1 · %2 bytes")
                                      .arg(QFileInfo(path).fileName())
                                      .arg(secretFileBytes_.size()));
-    secretFileMetadata_->show();
+    fileCard_->show();
     chooseSecretFileButton_->setText(QStringLiteral("Replace file…"));
     useTextSecretButton_->show();
     createInputChanged();
@@ -1060,8 +1341,9 @@ void DesktopWindow::useTextSecret() {
     secretFileBytes_ = {};
     usesSecretFile_ = false;
     secretFileMetadata_->clear();
-    secretFileMetadata_->hide();
+    fileCard_->hide();
     secretInput_->show();
+    secretInput_->setFocus(Qt::OtherFocusReason);
     chooseSecretFileButton_->setText(QStringLiteral("Choose file…"));
     useTextSecretButton_->hide();
     createInputChanged();
@@ -1166,7 +1448,7 @@ void DesktopWindow::createShares() {
     createStatus_->clear();
     QTimer::singleShot(300, this, [this, requestGeneration] {
         if (requestGeneration == generation_ && (pending_ == Pending::Create || pending_ == Pending::PreviewShares))
-            createStatus_->setText(QStringLiteral("Creating shares…"));
+            createStatus_->setText(QStringLiteral("Creating shares…"), false);
     });
     emit requestCreate(requestGeneration, std::move(secret), static_cast<quint8>(threshold_->value()),
                        static_cast<quint8>(shareCount_->value()),
@@ -1177,17 +1459,21 @@ void DesktopWindow::addRecoveryField() {
     if (recoveryFieldsLayout_ == nullptr || recoveryFields_.size() >= kMaximumRecoveryFields)
         return;
 
-    auto *field = new QWidget;
+    auto *field = new Card;
     auto *fieldLayout = new QVBoxLayout(field);
-    fieldLayout->setContentsMargins(0, 0, 0, 0);
-    fieldLayout->setSpacing(5);
+    fieldLayout->setContentsMargins(16, 11, 16, 13);
+    fieldLayout->setSpacing(7);
     auto *header = new QHBoxLayout;
     auto *fieldLabel = label({});
     fieldLabel->setProperty("recoveryFieldLabel", true);
+    fieldLabel->setFont(DesktopStyle::font(14, QFont::DemiBold));
+    fieldLabel->setFixedHeight(22);
     header->addWidget(fieldLabel);
     header->addStretch();
     auto *remove = new QPushButton(QStringLiteral("Remove"));
     remove->setProperty("recoveryRemoveButton", true);
+    remove->setFont(DesktopStyle::font(12, QFont::Medium));
+    remove->setFixedHeight(24);
     remove->setFlat(true);
     remove->setAutoDefault(false);
     header->addWidget(remove);
@@ -1205,12 +1491,12 @@ void DesktopWindow::addRecoveryField() {
         recoveryStatus_->setText(statusText(statusCode(Status::RetainedInputTooLarge)));
         return false;
     });
-    editor->setPlaceholderText(QStringLiteral("Paste a share here…"));
-    configureEditor(editor, 80);
+    editor->setPlaceholderText(QStringLiteral("Paste a share here"));
+    configureEditor(editor, 40);
     editor->setSoftWrapLimit(kMaximumWrappedShareBytes);
     fieldLayout->addWidget(editor, 1);
     recoveryFields_.append(editor);
-    recoveryFieldsLayout_->addWidget(field);
+    recoveryFieldsLayout_->addWidget(field, 1);
 
     connect(editor, &ExactTextEdit::exactTextChanged, this, &DesktopWindow::recoverySharesChanged);
     connect(editor, &ExactTextEdit::inputRejected, this, [this](int reason) {
@@ -1380,7 +1666,7 @@ void DesktopWindow::recover() {
     recoveryStatus_->clear();
     QTimer::singleShot(300, this, [this, generation = generation_] {
         if (generation == generation_ && pending_ == Pending::Recover)
-            recoveryStatus_->setText(QStringLiteral("Recovering secret…"));
+            recoveryStatus_->setText(QStringLiteral("Recovering secret…"), false);
     });
     emit requestRecover(generation_, std::move(passphrase));
 }
@@ -1561,7 +1847,9 @@ void DesktopWindow::bytesFinished(quint64 generation, int status, SecureByteBuff
         }
     } else if (purpose == kShareSavePurpose) {
         const FileIo::Status result = fileIo_->writeDirect(pendingDestination_, bytes);
-        generatedShareStatuses_.at(index)->setText(saveStatus(result));
+        auto *status = generatedShareStatuses_.at(index);
+        status->setText(saveStatus(result));
+        colorStatus(status, result != FileIo::Status::Ok);
     } else if (purpose == kRecoveredDisplayPurpose) {
         if (!allocationPolicy_->allow(DesktopAllocationBoundary::RecoveredPresentation)) {
             recoveryResult_->hide();
@@ -1578,22 +1866,18 @@ void DesktopWindow::bytesFinished(quint64 generation, int status, SecureByteBuff
 #else
         const bool validUtf8 = bytes.view().isValidUtf8();
 #endif
-        recoveredDisplay_->setVisible(validUtf8);
-        copyRecovered_->setVisible(validUtf8);
 #ifndef Q_OS_WIN
         if (validUtf8)
             recoveredDisplay_->setPlainText(QString::fromUtf8(bytes.view()));
 #endif
         if (!validUtf8)
             clearRecoveredDisplay();
-        saveRecovered_->show();
-        recoveryResult_->show();
-        revealAfterLayout(recoveryResult_);
+        recoveryStatus_->setText(validUtf8 ? QString()
+                                           : QStringLiteral("Recovered binary Secret. Save exact bytes."), false);
+        showRecoveredCard(validUtf8);
         copyRecovered_->setEnabled(validUtf8);
         saveRecovered_->setEnabled(true);
-        recoverButton_->setEnabled(true);
-        recoveryStatus_->setText(validUtf8 ? QString()
-                                           : QStringLiteral("Recovered binary Secret. Save exact bytes."));
+        recoverButton_->setEnabled(false);
     } else if (purpose == kRecoveredClipboardPurpose) {
         if (!allocationPolicy_->allow(DesktopAllocationBoundary::ClipboardHandoff))
             recoveryStatus_->setText(QStringLiteral("Operation could not reserve memory."));
@@ -1611,7 +1895,7 @@ void DesktopWindow::bytesFinished(quint64 generation, int status, SecureByteBuff
         }
     } else if (purpose == kRecoveredSavePurpose) {
         const FileIo::Status result = fileIo_->writeDirect(pendingDestination_, bytes);
-        recoveryStatus_->setText(saveStatus(result));
+        recoveryStatus_->setText(saveStatus(result), result != FileIo::Status::Ok);
     }
     clearPendingExport();
     pending_ = Pending::None;
@@ -1635,7 +1919,7 @@ void DesktopWindow::clearVisibleState() {
     clearPendingExport();
     if (secretFileMetadata_ != nullptr) {
         secretFileMetadata_->clear();
-        secretFileMetadata_->hide();
+        fileCard_->hide();
         secretInput_->show();
         chooseSecretFileButton_->setText(QStringLiteral("Choose file…"));
         useTextSecretButton_->hide();
@@ -1653,7 +1937,7 @@ void DesktopWindow::clearVisibleState() {
     clearGeneratedPresentation();
     if (createdResult_ != nullptr)
         createdResult_->hide();
-    createStatus_->clear();
+    refreshCreateState();
     clearRecoveryFields();
     recoveryEncoding_->reset();
     recoveryDetectedFormat_->clear();
@@ -1690,7 +1974,7 @@ void DesktopWindow::createInputChanged() {
         clearGeneratedPresentation();
         createdResult_->hide();
     }
-    createStatus_->clear();
+    refreshCreateState();
     if (pending_ == Pending::Create || invalidatesCreatedShares) {
         pending_ = Pending::Reset;
         setBusy(true);
@@ -1698,6 +1982,27 @@ void DesktopWindow::createInputChanged() {
     } else {
         refreshFileActions();
     }
+}
+
+void DesktopWindow::refreshCreateState() {
+    const int needed = threshold_->value();
+    const int count = shareCount_->value();
+    const bool protectedInput = protectWithPassphrase_->isChecked();
+    const QString requirement = count == 1 ? QStringLiteral("one share")
+                                           : QStringLiteral("%1 of %2 shares").arg(needed).arg(count);
+    createSummary_->setText((protectedInput ? QStringLiteral("Recover with %1 and the passphrase.")
+                                            : QStringLiteral("Recover with %1.")).arg(requirement));
+    const auto bytes = usesSecretFile_ ? secretFileBytes_.size() : secretInput_->exactUtf8Size();
+    QString issue;
+    if (needed > count)
+        issue = statusText(statusCode(Status::InvalidThreshold));
+    else if (bytes > kMaximumShareVolumeBytes / count)
+        issue = statusText(statusCode(Status::LogicalVolumeTooLarge));
+    else if (protectedInput && (!createPassphrase_->exactUtf8Size() || !createPassphrase_->matches(*confirmPassphrase_)))
+        issue = QStringLiteral("Enter and confirm the same nonempty passphrase.");
+    createStatus_->setText(issue, !issue.isEmpty());
+    createReady_ = bytes > 0 && issue.isEmpty();
+    createButton_->setEnabled(createReady_ && pending_ == Pending::None && createdResult_->isHidden());
 }
 
 void DesktopWindow::queueCurrentReset() {
@@ -1712,17 +2017,15 @@ void DesktopWindow::revealAfterLayout(QWidget *target) {
     QTimer::singleShot(0, target, [this, target, generation = generation_] {
         if (generation != generation_ || !target->isVisible())
             return;
+        auto *page = qobject_cast<QScrollArea *>(pages_->currentWidget());
         if (target == createdResult_ || target == recoveryResult_) {
             if (target->isAncestorOf(focusWidget()))
                 return;
-            if (qobject_cast<ExactTextEdit *>(focusWidget()))
-                target->setFocus(Qt::OtherFocusReason);
-        }
-        auto *page = qobject_cast<QScrollArea *>(pages_->currentWidget());
-        if (target == createdResult_)
+            target->setFocus(Qt::OtherFocusReason);
             page->verticalScrollBar()->setValue(target->mapTo(page->widget(), QPoint()).y());
-        else
+        } else {
             page->ensureWidgetVisible(target, 0, 24);
+        }
     });
 }
 
@@ -1732,39 +2035,22 @@ void DesktopWindow::showCreated(quint16 shareCount) {
     generatedShareCopyButtons_.clear();
     generatedShareSaveButtons_.clear();
     generatedShareStatuses_.clear();
-    if (QLayout *oldRows = createdRows_->layout(); oldRows != nullptr) {
-        while (QLayoutItem *item = oldRows->takeAt(0)) {
-            delete item->widget();
-            delete item;
-        }
-        delete oldRows;
+    auto *rows = static_cast<QVBoxLayout *>(createdRows_->layout());
+    while (QLayoutItem *item = rows->takeAt(0)) {
+        delete item->widget();
+        delete item;
     }
-    auto *rows = new QVBoxLayout(createdRows_);
-    rows->setContentsMargins(20, 6, 20, 6);
-    rows->setSpacing(0);
-    rows->setSizeConstraint(QLayout::SetMinimumSize);
     for (quint16 index = 0; index < shareCount; ++index) {
-        if (index > 0) {
-            auto *separator = new QFrame;
-            separator->setObjectName(QStringLiteral("shareSeparator"));
-            separator->setFrameShape(QFrame::HLine);
-            separator->setFrameShadow(QFrame::Plain);
-            QColor line = separator->palette().color(QPalette::WindowText);
-            line.setAlphaF(0.10);
-            QPalette separatorPalette = separator->palette();
-            separatorPalette.setColor(QPalette::WindowText, line);
-            separator->setPalette(separatorPalette);
-            rows->addWidget(separator);
-        }
-        auto *row = new QWidget;
+        auto *row = new Card;
+        row->setObjectName(QStringLiteral("shareCard%1").arg(index + 1));
         auto *rowLayout = new QVBoxLayout(row);
-        rowLayout->setContentsMargins(0, 6, 0, 9);
-        rowLayout->setSpacing(4);
+        rowLayout->setContentsMargins(16, 7, 16, 8);
+        rowLayout->setSpacing(3);
         auto *rowHeader = new QHBoxLayout;
         auto *number = label(QStringLiteral("Share %1").arg(index + 1));
-        QFont numberFont = number->font();
-        numberFont.setWeight(QFont::DemiBold);
-        number->setFont(numberFont);
+        number->setFont(DesktopStyle::font(14, QFont::DemiBold));
+        number->setWordWrap(false);
+        rowHeader->setSpacing(8);
         rowHeader->addWidget(number);
         rowHeader->addStretch();
         rowLayout->addLayout(rowHeader);
@@ -1798,7 +2084,7 @@ void DesktopWindow::showCreated(quint16 shareCount) {
         });
         generatedShareCopyButtons_.append(copy);
         rowHeader->addWidget(copy);
-        auto *save = new QPushButton(QStringLiteral("Save…"));
+        auto *save = new SymbolButton(QStringLiteral("Save…"), Symbol::Save);
         save->setObjectName(QStringLiteral("saveShare%1").arg(index + 1));
         save->setEnabled(false);
         connect(save, &QPushButton::clicked, this, [this, index] {
@@ -1809,7 +2095,9 @@ void DesktopWindow::showCreated(quint16 shareCount) {
             if (generation != generation_ || pending_ != Pending::None)
                 return;
             if (destination.isEmpty()) {
-                generatedShareStatuses_.at(index)->setText(QStringLiteral("Save canceled."));
+                auto *status = generatedShareStatuses_.at(index);
+                status->setText(QStringLiteral("Save canceled."));
+                colorStatus(status, false);
                 return;
             }
             // A confirmed overwrite can invalidate any previous success, even if the write fails.
@@ -1826,7 +2114,7 @@ void DesktopWindow::showCreated(quint16 shareCount) {
         });
         generatedShareSaveButtons_.append(save);
         rowHeader->addWidget(save);
-        rows->addWidget(row);
+        rows->addWidget(row, 1);
     }
     createdRows_->show();
     createdResult_->show();
@@ -1918,7 +2206,7 @@ void DesktopWindow::finishLazyGeneratedPresentation() {
     pending_ = Pending::None;
     setBusy(false);
     createStatus_->setText(
-        QStringLiteral("Copy any share to reveal it. Only the last copy stays visible."));
+        QStringLiteral("Copy any share to reveal it. Only the last copy stays visible."), false);
 }
 
 void DesktopWindow::failGeneratedPresentation(const QString &message) {
@@ -1932,7 +2220,9 @@ void DesktopWindow::failGeneratedPresentation(const QString &message) {
 
 void DesktopWindow::setBusy(bool busy) {
     if (createButton_ != nullptr)
-        createButton_->setEnabled(!busy);
+        createButton_->setEnabled(!busy && createReady_ && createdResult_->isHidden());
+    chooseSecretFileButton_->setEnabled(!busy);
+    loadRecoveryFilesButton_->setEnabled(!busy);
     const bool generatedSharesReady = !busy && createdResult_ != nullptr
                                       && !createdResult_->isHidden()
                                       && nextGeneratedShare_
@@ -1971,9 +2261,9 @@ void DesktopWindow::setRecoveryStatus(int status, quint8 threshold, quint16 supp
     recoverButton_->setEnabled(ready);
     if (suppliedCount > 0 && suppliedCount < threshold) {
         recoveryStatus_->setText(QStringLiteral("%1 of %2 shares. Add %3 more.")
-                                     .arg(suppliedCount).arg(threshold).arg(threshold - suppliedCount));
+                                     .arg(suppliedCount).arg(threshold).arg(threshold - suppliedCount), false);
     } else if (ready) {
-        recoveryStatus_->setText(QStringLiteral("%1 supplied · %2 required").arg(suppliedCount).arg(threshold));
+        recoveryStatus_->setText(QStringLiteral("%1 supplied · %2 required").arg(suppliedCount).arg(threshold), false);
     } else if (status == statusCode(Status::NotEnoughShares)) {
         recoveryStatus_->clear();
     } else {

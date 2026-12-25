@@ -75,6 +75,8 @@ endif()
 add_library(desktop-ui STATIC
   src/allocation_policy.cpp
   src/allocation_policy.h
+  src/desktop_style.cpp
+  src/desktop_style.h
   src/desktop_window.cpp
   src/desktop_window.h
   src/exact_text_edit.cpp
