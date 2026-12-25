@@ -4,23 +4,23 @@ Contracts: [Qt app](../../../apps/desktop/AGENTS.md), [release scripts](../../..
 
 ## Desktop prerelease
 
-[Safeparts Desktop 0.1.0 Beta 3](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.3) brings two builds together. The release number identifies the download set. Windows shows Beta 1 and the Apple silicon Mac app keeps its Beta 2 version.
+[Safeparts Desktop 0.1.0 Beta 4](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4) includes new Windows x64 and Apple silicon builds of the same Qt app. Use one GitHub prerelease and one `SHA256SUMS.txt` covering the three app downloads and the three notice and source archives below. Check the final files against that manifest, not the local staging hashes.
 
-Use the combined release's `SHA256SUMS.txt` to check the downloaded files. Preserve the Mac ZIP and its library archive byte for byte. The `desktop-v` tag keeps these downloads separate from the terminal release workflow. Local staging and CI do not publish desktop builds.
+The `desktop-v0.1.0-beta.4` tag does not trigger `release.yml`. Local staging and CI do not publish or qualify desktop builds.
 
 ### Windows x64
 
-- Run `Safeparts-Portable-x64.exe` on its own, or extract `Safeparts-folder-x64.zip` and launch `Safeparts.exe` with its DLLs in place. Both packages are unsigned. Windows ARM64 remains a development build.
+- Run `Safeparts-Portable-x64.exe` on its own, or extract `Safeparts-folder-x64.zip` and launch `Safeparts.exe` with its DLLs in place. Both executables are unsigned. Check for file version `0.1.0.4` and product version `0.1.0 Beta 4` on both. Windows ARM64 remains a development build.
 - `Windows-Third-Party-Notices.zip` contains Windows dependency notices. `qtbase-everywhere-src-6.9.1.tar.xz` provides Qt Base sources. Use the folder build to test replacement libraries.
 - See [Windows packaging and verification](../desktop-windows.md) for build requirements, runtime checks and remaining qualification work.
 
 ## Mac desktop beta
 
-[Safeparts Desktop for Mac 0.1.0 Beta 2](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.2) (build 2) is the original Mac prerelease. The combined release reuses this build. The Qt 6.9.1 app targets macOS 15.5 on Apple silicon. The app has an ad hoc signature. Apple has not notarized it. Testing on a development Mac leaves clean installs, offline use, minimum-version support and Gatekeeper behavior after download unverified.
+Check `Safeparts.app/Contents/Info.plist` for `CFBundleShortVersionString` `0.1.0` and `CFBundleVersion` `4`. The Qt 6.9.1 app targets macOS 15.5 on Apple silicon. It has an ad hoc signature and no Apple notarization. Testing on a development Mac leaves clean installs, offline use, minimum-version support and Gatekeeper behavior after download unverified.
 
-- `Safeparts-Desktop-0.1.0-beta.2-macos-arm64.zip` contains the app and `Third-Party-Licenses.txt`.
-- The original Mac `SHA256SUMS.txt` covers that ZIP and `LGPL-Sources.tar.xz`. See [library sources and replacement limits](../desktop-macos-license-material.md#published-beta) for the archive contents and the separate Qt links.
-- [Local packaging](../desktop-text-round-trip.md#local-apple-silicon-bundle-material) stages an `.app` for testing. It neither assembles the public ZIP nor authorizes another release. The tag `desktop-macos-v0.1.0-beta.2` does not trigger `release.yml`.
+- `Safeparts-Desktop-0.1.0-beta.4-macos-arm64.zip` contains `Safeparts.app` and `Third-Party-Licenses.txt`.
+- `LGPL-Sources.tar.xz` provides sources for bundled libraries. See [library sources and replacement limits](../desktop-macos-license-material.md#published-beta) for the archive contents and the separate Qt links.
+- [Local packaging](../desktop-text-round-trip.md#local-apple-silicon-bundle-material) stages an `.app` for testing. It neither assembles the public ZIP nor authorizes another release.
 
 ## CLI and TUI archives
 

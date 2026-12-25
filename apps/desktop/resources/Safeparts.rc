@@ -3,14 +3,9 @@
 1 ICON "Safeparts.ico"
 
 1 VERSIONINFO
-#ifdef SAFEPARTS_PORTABLE
-FILEVERSION 0,1,0,1
-PRODUCTVERSION 0,1,0,1
+FILEVERSION 0,1,0,4
+PRODUCTVERSION 0,1,0,4
 FILEFLAGS VS_FF_PRERELEASE
-#else
-FILEVERSION 0,1,0,0
-PRODUCTVERSION 0,1,0,0
-#endif
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_APP
 BEGIN
@@ -20,17 +15,14 @@ BEGIN
         BEGIN
 #ifdef SAFEPARTS_PORTABLE
             VALUE "FileDescription", "Safeparts Portable"
-            VALUE "FileVersion", "0.1.0.1"
             VALUE "OriginalFilename", "Safeparts-Portable-x64.exe"
-            VALUE "ProductName", "Safeparts"
-            VALUE "ProductVersion", "0.1.0 Windows Beta 1"
 #else
             VALUE "FileDescription", "Safeparts"
-            VALUE "FileVersion", "0.1.0.0"
             VALUE "OriginalFilename", "Safeparts.exe"
-            VALUE "ProductName", "Safeparts"
-            VALUE "ProductVersion", "0.1.0"
 #endif
+            VALUE "FileVersion", "0.1.0.4"
+            VALUE "ProductName", "Safeparts Desktop"
+            VALUE "ProductVersion", "0.1.0 Beta 4"
         END
     END
     BLOCK "VarFileInfo"
