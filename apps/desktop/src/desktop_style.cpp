@@ -171,13 +171,14 @@ void apply(QWidget *central) {
         palette.setColor(role, text);
     palette.setColor(QPalette::PlaceholderText, muted());
     palette.setColor(QPalette::Base, paper);
-    palette.setColor(QPalette::Window, night ? QColor(0x202325) : QColor(0xf4f6f7));
+    const auto window = night ? QColor(0x202325) : QColor(0xf4f6f7);
+    palette.setColor(QPalette::Window, window);
     palette.setColor(QPalette::Highlight, accent());
     palette.setColor(QPalette::HighlightedText, onAccent());
     central->setPalette(palette);
     central->setFont(font(13));
     QString style = QStringLiteral(R"(
-        QWidget#desktop { background: qlineargradient(x1:0,y1:0,x2:0,y2:0.42,stop:0 %top,stop:1 palette(window)); }
+        QWidget#desktop { background: qlineargradient(x1:0,y1:0,x2:0,y2:0.42,stop:0 %top,stop:1 %window); }
         QFrame#toolbar { background: %chrome; border-bottom: 1px solid %edge; }
         QFrame[paper="true"], QFrame#settings, QPlainTextEdit[boxed="true"] {
             background: %paper; border: 1px solid %edge; border-radius: 15px;
@@ -200,7 +201,7 @@ void apply(QWidget *central) {
         QPushButton:flat:hover, QPushButton:pressed { background: %tint; }
         QPushButton:disabled { color: %muted; }
         QPushButton:focus { border: 2px solid %focus; }
-        QPushButton[format="true"] { text-align: left; padding: 0 12px; border-radius: 10px; }
+        QPushButton[format="true"] { border-radius: 10px; }
         QPushButton::menu-indicator { image: none; width: 0; }
         QPushButton#helpButton, QPushButton[step="true"], QFrame[stepper="true"] { padding: 0; }
         QPushButton[step="true"], QFrame[stepper="true"] { border-radius: 9px; }
@@ -212,6 +213,7 @@ void apply(QWidget *central) {
         QPushButton[primary="true"]:disabled { background: %tint; }
         QPushButton[primary="true"]:focus { border: 2px solid palette(window-text); }
     )");
+    style.replace("%window", window.name());
     style.replace("%top", night ? "#222b2a" : "#e8f2f1");
     style.replace("%chrome", night ? "rgba(0,0,0,13)" : "rgba(255,255,255,41)");
     style.replace("%edge", night ? "rgba(255,255,255,32)" : "rgba(23,43,52,33)");
