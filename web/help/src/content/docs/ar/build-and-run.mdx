@@ -9,13 +9,13 @@ import { Steps } from '@astrojs/starlight/components';
 
 نزّل [أرشيفات CLI وTUI على Linux وWindows وmacOS](https://github.com/connectedloops/safeparts/releases/latest) من أحدث إصدار مستقر. اختر الأرشيف المناسب لنظام التشغيل والمعالج. يبدأ اسم الملف بـ `safeparts-<version>-<platform>-<arch>` وينتهي بـ `.tar.gz` على Linux وmacOS أو `.zip` على Windows.
 
-مثلاً، في الإصدار <span dir="ltr">v0.3.1</span>، اسم أرشيف أدوات الطرفية لأجهزة ماك بمعالجات Apple silicon هو `safeparts-0.3.1-macos-aarch64.tar.gz`. للنسختين التجريبيتين لويندوز وماك تنزيلات منفصلة.
+مثلاً، في الإصدار <span dir="ltr">v0.3.1</span>، اسم أرشيف أدوات الطرفية لأجهزة ماك بمعالجات Apple silicon هو `safeparts-0.3.1-macos-aarch64.tar.gz`. لنسختي سطح المكتب لويندوز وماك إصدار تجريبي واحد منفصل عن أدوات الطرفية.
 
 مثبتات الواجهات الرسومية التاريخية غير مدعومة. إذا استخدمت أحد تلك التطبيقات، فراجع [دليل الاسترداد من تطبيقات سطح المكتب القديمة](../desktop/#retired-apps).
 
 ### <span id="windows-beta">تطبيق Safeparts لويندوز (نسخة تجريبية)</span>
 
-على جهاز ويندوز بمعالج x64، افتح [صفحة الإصدار التجريبي على GitHub](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.3) ونزّل `SHA256SUMS.txt` وأحد الملفين التاليين للإصدار <span dir="ltr">0.1.0 Beta 1</span>.
+على جهاز ويندوز بمعالج x64، افتح صفحة [<span dir="ltr">Safeparts Desktop 0.1.0 Beta 4</span>](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4) ونزّل `SHA256SUMS.txt` وأحد الملفين التاليين:
 
 - يعمل `Safeparts-Portable-x64.exe` من دون تثبيت. يفكّ ضغط التطبيق في مجلد مؤقت خاص بحسابك ويحذف الملفات عند الإغلاق العادي.
 - يتيح لك `Safeparts-folder-x64.zip` اختيار المجلد الذي تريد حفظ التطبيق ومكتباته فيه.
@@ -24,9 +24,9 @@ import { Steps } from '@astrojs/starlight/components';
 
 ### <span id="mac-beta">تطبيق Safeparts للماك (نسخة تجريبية)</span>
 
-[الإصدار <span dir="ltr">0.1.0 Beta 2</span> على GitHub](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.2) مخصّص لأجهزة ماك بمعالجات Apple silicon فقط. يستهدف التطبيق <span dir="ltr">macOS 15.5</span> أو أحدث، لكننا لم نتحقق من أدنى إصدار يعمل عليه ولم نختبره على نظام مُثبّت من الصفر. لم توثّق Apple هذا الإصدار، لذا قد يطلب macOS موافقتك عند تشغيله لأول مرة أو يمنع تشغيله.
+نسخة ماك مخصّصة لأجهزة ماك بمعالجات Apple silicon فقط. يستهدف التطبيق <span dir="ltr">macOS 15.5</span>، لكننا لم نتحقق من أدنى إصدار يعمل عليه ولم نختبره على نظام مُثبّت من الصفر. يحمل التطبيق توقيعاً محلياً (ad hoc). لم توثّق Apple هذا الإصدار، لذا قد يطلب macOS موافقتك عند تشغيله لأول مرة أو يمنع تشغيله.
 
-نزّل `Safeparts-Desktop-0.1.0-beta.2-macos-arm64.zip` و`SHA256SUMS.txt` من ذلك الإصدار. لا تحتاج إلى `LGPL-Sources.tar.xz` لتشغيل التطبيق.
+من صفحة [<span dir="ltr">Safeparts Desktop 0.1.0 Beta 4</span>](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4)، نزّل `Safeparts-Desktop-0.1.0-beta.4-macos-arm64.zip` و`SHA256SUMS.txt`. يتضمن الأرشيف `Third-Party-Licenses.txt` بجانب `Safeparts.app`. لا تحتاج إلى `LGPL-Sources.tar.xz` لتشغيل التطبيق.
 
 ### تحقّق من تجزئة SHA-256
 
@@ -35,7 +35,7 @@ import { Steps } from '@astrojs/starlight/components';
 | النظام وبيئة الأوامر | الأمر |
 | --- | --- |
 | Linux، Bash | `sha256sum safeparts-release.tar.gz` |
-| النسخة التجريبية للماك، الطرفية | `shasum -a 256 Safeparts-Desktop-0.1.0-beta.2-macos-arm64.zip` |
+| النسخة التجريبية للماك، الطرفية | `shasum -a 256 Safeparts-Desktop-0.1.0-beta.4-macos-arm64.zip` |
 | <span dir="ltr">macOS CLI/TUI</span>، Bash | `shasum -a 256 safeparts-release.tar.gz` |
 | النسخة التجريبية لويندوز، PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\Safeparts-Portable-x64.exe` |
 | أرشيف ZIP لويندوز، PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\Safeparts-folder-x64.zip` |

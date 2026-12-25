@@ -6,8 +6,7 @@
 
 Safeparts splits a secret into recovery shares. With a 2-of-3 setup, any two distinct, valid shares from the same split can recover it. If you enable passphrase protection, you also need the original passphrase.
 
-- [Safeparts Desktop for Windows 0.1.0 Beta 1](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.3) runs on x64 PCs. [Choose the EXE or ZIP](#windows-app-beta).
-- [Safeparts Desktop for Mac 0.1.0 Beta 2](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.2): split and recover notes or files on Apple silicon. [Try the Mac app](#mac-app-beta).
+- [Safeparts Desktop 0.1.0 Beta 4](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4): split and recover notes or files on [Windows x64](#windows-app-beta) or [Apple silicon Macs](#mac-app-beta).
 - [Web app](https://safeparts.netlify.app): work with text locally in your browser.
 - [Stable terminal downloads](https://github.com/connectedloops/safeparts/releases/latest): CLI and TUI for Linux, macOS, and Windows.
 - Integration APIs: [Rust library](#rust-library) and [WASM bindings](docs/dev/surfaces/wasm.md).
@@ -31,20 +30,23 @@ Common starting points are 2 of 3 for personal recovery and 3 of 5 for teams. Pi
 
 ### Windows app (beta)
 
-On a Windows x64 PC, open the [desktop beta release](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.3). Choose `Safeparts-Portable-x64.exe` for a single file, or `Safeparts-folder-x64.zip` if you prefer to unpack the app yourself. Both builds are unsigned. Windows may ask for confirmation.
+On a Windows x64 PC, open the [desktop beta release](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4). Choose `Safeparts-Portable-x64.exe` for a single file, or `Safeparts-folder-x64.zip` if you prefer to unpack the app yourself. Both builds are unsigned. Windows may ask for confirmation.
 
 [Verify the checksum](https://safeparts.netlify.app/help/build-and-run/#windows-beta) before opening the EXE or extracting the ZIP. For the ZIP, keep the files together and run `Safeparts.exe` in the extracted folder.
 
 ### Mac app (beta)
 
-[Download the Mac ZIP](https://github.com/connectedloops/safeparts/releases/download/desktop-macos-v0.1.0-beta.2/Safeparts-Desktop-0.1.0-beta.2-macos-arm64.zip) for Apple silicon. The build targets macOS 15.5 or later. Apple hasn't notarized it, so macOS may ask for approval or block launch. Testing covered a development Mac only. We haven't verified a clean install, offline use, the minimum macOS version or Gatekeeper behavior after download.
+[Download the Mac ZIP](https://github.com/connectedloops/safeparts/releases/download/desktop-v0.1.0-beta.4/Safeparts-Desktop-0.1.0-beta.4-macos-arm64.zip) for Apple silicon. The build targets macOS 15.5. It has an ad hoc signature. Apple hasn't notarized it, so macOS may ask for approval or block launch. We haven't verified a clean install, offline use, the minimum macOS version or Gatekeeper behavior after download.
 
-Compare the ZIP's SHA-256 with `SHA256SUMS.txt` on the [beta release page](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.2). Unzip it and move `Safeparts.app` to Applications.
+Compare the ZIP's SHA-256 with `SHA256SUMS.txt` on the [beta release page](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4). Unzip it and move `Safeparts.app` to Applications.
 
-### Try either desktop app
+### Try the desktop app
 
-1. In **Split**, enter a sample note. Keep the default of 2 of 3 with Words and no passphrase. Split the note and save each share to a separate file before switching modes.
-2. In **Combine**, leave the format on Auto, load any two of those files and check that you recover the note.
+1. In **Split**, enter a sample note. Keep the defaults: 2 of 3, Words and no passphrase. Click **Split**.
+2. Save each share to a separate file **before switching modes**. Switching clears unsaved work.
+3. In **Combine**, leave the format on Auto, load any two of those files and click **Combine**. Check that you recover the note.
+
+Choose **Inputs** to review the form, then scroll back to the result. Editing the inputs or settings clears it. For 4 of 5, raise **Shares to create** to 5 first, then set **Needed to recover** to 4. To add protection, turn on **Protect with passphrase** and confirm the passphrase.
 
 Keep your original until you've verified recovery from your saved shares. For files, use Save to preserve the exact bytes. See the desktop guide in [English](https://safeparts.netlify.app/help/desktop/) or [Arabic](https://safeparts.netlify.app/help/ar/desktop/).
 
@@ -90,7 +92,7 @@ The web app processes secrets and recovery shares locally in your browser. Use a
 
 Safeparts uses Shamir-style sharing over `GF(256)`. Optional passphrase protection uses Argon2id and ChaCha20-Poly1305 before splitting. A BLAKE3 digest detects corruption during recovery; it does not authenticate the sender or prevent replacement with another valid set. See [technical design](https://safeparts.netlify.app/help/technical-design/) for packet metadata and integrity limits.
 
-Safeparts does not keep a backup for you. Anyone with enough valid shares and the passphrase, if used, can recover the secret. Mnemonic shares are encodings, **not wallet seeds**. The web UI offers `base64url` and `mnemo-words`; the CLI, TUI, and both desktop betas support all four encodings.
+Safeparts does not keep a backup for you. Anyone with enough valid shares and the passphrase, if used, can recover the secret. Mnemonic shares are encodings, **not wallet seeds**. The web UI offers `base64url` and `mnemo-words`; the CLI, TUI, and desktop beta support all four encodings.
 
 ## Rust library
 
@@ -161,4 +163,4 @@ Safeparts was created by [Mustafa Mohsen](https://github.com/mustafamohsen) and 
 
 ## License
 
-Safeparts uses the [MIT license](LICENSE). See the [Windows beta release](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.3) for library notices and sources. The Mac ZIP includes `Third-Party-Licenses.txt` alongside the app. The [beta release notes](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.2) link to library sources and describe how to replace shared libraries. We haven't tested a modified library build.
+Safeparts uses the [MIT license](LICENSE). See the [desktop beta release](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4) for notices, sources and instructions for replacing shared libraries. The Mac ZIP includes `Third-Party-Licenses.txt` alongside the app. We haven't tested a modified library build.
