@@ -102,7 +102,7 @@ private:
     void createInputChanged();
     void refreshCreateState();
     QPushButton *inputsButton(bool split);
-    void showRecoveredCard(bool text);
+    void showRecoveredCard(bool text, bool empty);
     void queueCurrentReset();
     void revealAfterLayout(QWidget *target);
     void showCreated(quint16 shareCount);

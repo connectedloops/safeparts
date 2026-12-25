@@ -27,6 +27,7 @@
 #include <QMenu>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QMetaObject>
 #include <QMouseEvent>
@@ -412,7 +413,8 @@ void configureEditor(QPlainTextEdit *editor, int minimumHeight = 0) {
     QFont font = QFontDatabase::systemFont(QFontDatabase::FixedFont);
     font.setPixelSize(13);
     editor->setFont(font);
-    editor->document()->setDocumentMargin(0);
+    if (!minimumHeight || editor->property("boxed").toBool())
+        editor->document()->setDocumentMargin(0);
     editor->setTabStopDistance(4 * QFontMetricsF(font).horizontalAdvance(QLatin1Char(' ')));
     editor->setAttribute(Qt::WA_MacShowFocusRect, false);
     if (minimumHeight) {
@@ -425,7 +427,6 @@ void configureEditor(QPlainTextEdit *editor, int minimumHeight = 0) {
     editor->setLineWrapMode(QPlainTextEdit::NoWrap);
 }
 
-#ifdef Q_OS_WIN
 // Qt 6.9 consumes Home and End without moving the highlight in non-scrolling menus.
 class EncodingMenu final : public QMenu {
 public:
@@ -443,9 +444,6 @@ protected:
         QMenu::keyPressEvent(event);
     }
 };
-#else
-using EncodingMenu = QMenu;
-#endif
 } // namespace
 
 class EncodingButton final : public QPushButton {
@@ -485,10 +483,17 @@ public:
         initial_->setChecked(true);
     }
 protected:
+    void initStyleOption(QStyleOptionButton *option) const override {
+        QPushButton::initStyleOption(option);
+        option->text.clear();
+    }
     void paintEvent(QPaintEvent *event) override {
         QPushButton::paintEvent(event);
         QPainter p(this);
-        DesktopStyle::icon(Symbol::Chevrons, palette().color(QPalette::ButtonText)).paint(&p, 109, 7, 16, 16);
+        const QColor textColor = palette().color(QPalette::ButtonText);
+        p.setPen(textColor);
+        p.drawText(rect().adjusted(12, 0, -26, 0), Qt::AlignLeft | Qt::AlignVCenter, text());
+        DesktopStyle::icon(Symbol::Chevrons, textColor).paint(&p, 109, 7, 16, 16);
     }
 private:
     QAction *initial_ = nullptr;
@@ -644,9 +649,15 @@ public:
     }
 protected:
     void resizeEvent(QResizeEvent *event) override {
+        const bool onResults = result_->isVisible() && verticalScrollBar()->value() >= result_->y();
+        const int offset = verticalScrollBar()->value() - result_->y();
         form_->fit(viewport()->height());
         result_->fit(viewport()->height());
+        if (onResults)
+            widget()->layout()->activate();
         QScrollArea::resizeEvent(event);
+        if (onResults)
+            verticalScrollBar()->setValue(result_->y() + offset);
     }
 private:
     ::Panel *form_;
@@ -912,7 +923,8 @@ QPushButton *DesktopWindow::inputsButton(bool split) {
     button->setObjectName(split ? QStringLiteral("createdInputsButton") : QStringLiteral("recoveryInputsButton"));
     connect(button, &QPushButton::clicked, this, [this, split] {
         if (split && usesSecretFile_)
-            chooseSecretFileButton_->setFocus(Qt::OtherFocusReason);
+            (chooseSecretFileButton_->isEnabled() ? chooseSecretFileButton_ : useTextSecretButton_)
+                ->setFocus(Qt::OtherFocusReason);
         else
             (split ? secretInput_ : recoveryFields_.first())->setFocus(Qt::OtherFocusReason);
         auto *page = qobject_cast<QScrollArea *>(pages_->currentWidget());
@@ -1091,8 +1103,22 @@ QWidget *DesktopWindow::buildCreatePage() {
         createStatus_->setText(inputError(reason, QStringLiteral("Secret cannot exceed the 1 MiB UTF-8 limit."),
                                           QStringLiteral("Secret must be valid UTF-8.")));
     });
-    connect(threshold_, &QSpinBox::valueChanged, this, &DesktopWindow::createInputChanged);
-    connect(shareCount_, &QSpinBox::valueChanged, this, &DesktopWindow::createInputChanged);
+    for (auto *input : {threshold_, shareCount_}) {
+        connect(input, &QSpinBox::valueChanged, this, &DesktopWindow::createInputChanged);
+        // A blank spin box keeps its last value and does not emit valueChanged.
+        connect(input->findChild<QLineEdit *>(), &QLineEdit::textEdited, this, [this, input] {
+            if (!input->hasAcceptableInput())
+                createInputChanged();
+            else {
+                refreshCreateState();
+                refreshFileActions();
+            }
+        });
+        connect(input, &QSpinBox::editingFinished, this, [this] {
+            refreshCreateState();
+            refreshFileActions();
+        });
+    }
     return new Page(group, result);
 }
 
@@ -1268,8 +1294,9 @@ QWidget *DesktopWindow::buildRecoverPage() {
     return new Page(group, result);
 }
 
-void DesktopWindow::showRecoveredCard(bool text) {
-    recoveredKind_->setText(text ? QStringLiteral("Text") : QStringLiteral("Binary file"));
+void DesktopWindow::showRecoveredCard(bool text, bool empty) {
+    recoveredKind_->setText(empty ? QStringLiteral("Empty secret")
+                                  : text ? QStringLiteral("Text") : QStringLiteral("Binary file"));
     recoveredExportStatus_->clear();
     recoveredExportStatus_->setAlignment(text ? Qt::AlignVCenter | Qt::AlignRight : Qt::AlignCenter);
     binaryIcon_->setVisible(!text);
@@ -1421,6 +1448,8 @@ void DesktopWindow::loadShareFiles() {
 }
 
 void DesktopWindow::createShares() {
+    if (!threshold_->hasAcceptableInput() || !shareCount_->hasAcceptableInput())
+        return;
     if (!allocationPolicy_->allow(DesktopAllocationBoundary::EditorUtf8)) {
         createStatus_->setText(QStringLiteral("Operation could not reserve memory."));
         return;
@@ -1879,7 +1908,7 @@ void DesktopWindow::bytesFinished(quint64 generation, int status, SecureByteBuff
             clearRecoveredDisplay();
         recoveryStatus_->setText(validUtf8 ? QString()
                                            : QStringLiteral("Recovered binary Secret. Save exact bytes."), false);
-        showRecoveredCard(validUtf8);
+        showRecoveredCard(validUtf8, bytes.isEmpty());
         copyRecovered_->setEnabled(validUtf8);
         saveRecovered_->setEnabled(true);
         recoverButton_->setEnabled(false);
@@ -1999,7 +2028,9 @@ void DesktopWindow::refreshCreateState() {
                                             : QStringLiteral("Recover with %1.")).arg(requirement));
     const auto bytes = usesSecretFile_ ? secretFileBytes_.size() : secretInput_->exactUtf8Size();
     QString issue;
-    if (needed > count)
+    if (!threshold_->hasAcceptableInput() || !shareCount_->hasAcceptableInput())
+        issue = QStringLiteral("Enter a number from 1 to 255 in each field.");
+    else if (needed > count)
         issue = statusText(statusCode(Status::InvalidThreshold));
     else if (bytes > kMaximumShareVolumeBytes / count)
         issue = statusText(statusCode(Status::LogicalVolumeTooLarge));
@@ -2024,9 +2055,8 @@ void DesktopWindow::revealAfterLayout(QWidget *target) {
             return;
         auto *page = qobject_cast<QScrollArea *>(pages_->currentWidget());
         if (target == createdResult_ || target == recoveryResult_) {
-            if (target->isAncestorOf(focusWidget()))
-                return;
-            target->setFocus(Qt::OtherFocusReason);
+            if (!target->isAncestorOf(focusWidget()))
+                target->setFocus(Qt::OtherFocusReason);
             page->verticalScrollBar()->setValue(target->mapTo(page->widget(), QPoint()).y());
         } else {
             page->ensureWidgetVisible(target, 0, 24);
@@ -2055,6 +2085,8 @@ void DesktopWindow::showCreated(quint16 shareCount) {
         auto *number = label(QStringLiteral("Share %1").arg(index + 1));
         number->setFont(DesktopStyle::font(14, QFont::DemiBold));
         number->setWordWrap(false);
+        number->setFocusPolicy(Qt::ClickFocus);
+        row->setFocusProxy(number);
         rowHeader->setSpacing(8);
         rowHeader->addWidget(number);
         rowHeader->addStretch();
@@ -2227,15 +2259,26 @@ void DesktopWindow::setBusy(bool busy) {
     if (createButton_ != nullptr)
         createButton_->setEnabled(!busy && createReady_ && createdResult_->isHidden());
     chooseSecretFileButton_->setEnabled(!busy);
-    loadRecoveryFilesButton_->setEnabled(!busy);
+    loadRecoveryFilesButton_->setEnabled(!busy || pending_ == Pending::Inspect);
     const bool generatedSharesReady = !busy && createdResult_ != nullptr
                                       && !createdResult_->isHidden()
                                       && nextGeneratedShare_
                                              == static_cast<quint16>(generatedShareDisplays_.size());
+    // Disabling a focused export button would move Command+S to the next share.
+    QPushButton *exportButton = nullptr;
+    if (pending_ == Pending::CopyShare)
+        exportButton = generatedShareCopyButtons_.at(pendingShareIndex_);
+    else if (pending_ == Pending::SaveShare)
+        exportButton = generatedShareSaveButtons_.at(pendingShareIndex_);
+    if (busy && exportButton && (exportButton->hasFocus()
+            || (lazyGeneratedPresentation_ && exportButton->parentWidget()->isAncestorOf(focusWidget()))))
+        exportButton->parentWidget()->setFocus(Qt::OtherFocusReason);
     for (QPushButton *copy : std::as_const(generatedShareCopyButtons_))
         copy->setEnabled(generatedSharesReady);
     for (QPushButton *save : std::as_const(generatedShareSaveButtons_))
         save->setEnabled(generatedSharesReady);
+    if (generatedSharesReady && exportButton && focusWidget() == exportButton->parentWidget()->focusProxy())
+        exportButton->setFocus(Qt::OtherFocusReason);
     if (addRecoveryButton_ != nullptr)
         addRecoveryButton_->setEnabled(!busy && recoveryFields_.size() < kMaximumRecoveryFields);
     for (ExactTextEdit *editor : std::as_const(recoveryFields_)) {
