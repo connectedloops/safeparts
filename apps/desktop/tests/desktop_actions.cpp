@@ -606,9 +606,20 @@ private slots:
             opened = false;
             QTimer::singleShot(0, menu, [&, key] {
                 opened = menu->isVisible();
+#ifdef Q_OS_WIN
+                QTest::keyClick(menu, Qt::Key_End);
+                const bool reachedEnd = menu->activeAction() == menu->actions().last();
+#endif
                 QTest::keyClick(menu, Qt::Key_Home);
+#ifdef Q_OS_WIN
+                const bool reachedHome = menu->activeAction() == menu->actions().first();
+#endif
                 QTest::keyClick(menu, key);
                 menu->close();
+#ifdef Q_OS_WIN
+                QVERIFY(reachedEnd);
+                QVERIFY(reachedHome);
+#endif
             });
             QTest::keyClick(button, Qt::Key_Space);
             QTRY_VERIFY(opened);

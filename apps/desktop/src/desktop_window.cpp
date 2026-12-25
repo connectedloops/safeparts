@@ -347,6 +347,28 @@ private:
     QColor color_;
     bool copied_;
 };
+
+#ifdef Q_OS_WIN
+// Qt 6.9 consumes Home and End without moving the highlight in non-scrolling menus.
+class EncodingMenu final : public QMenu {
+public:
+    using QMenu::QMenu;
+
+protected:
+    void keyPressEvent(QKeyEvent *event) override {
+        const int key = event->key();
+        if (!event->modifiers() && (key == Qt::Key_Home || key == Qt::Key_End)
+            && !actions().isEmpty()) {
+            setActiveAction(key == Qt::Key_Home ? actions().first() : actions().last());
+            event->accept();
+            return;
+        }
+        QMenu::keyPressEvent(event);
+    }
+};
+#else
+using EncodingMenu = QMenu;
+#endif
 } // namespace
 
 class EncodingButton final : public QPushButton {
@@ -357,7 +379,7 @@ public:
         setFocusPolicy(Qt::StrongFocus);
         setAutoDefault(false);
         setMinimumSize(100, 30);
-        auto *popup = new QMenu(this);
+        auto *popup = new EncodingMenu(this);
         setMenu(popup);
         for (int id = allowAuto ? 0 : 1; id <= 4; ++id) {
             auto *action = popup->addAction(encodingName(id));
