@@ -1248,6 +1248,75 @@ private slots:
         checkResize(recovered, saveRecovered);
         QVERIFY(recovered->toPlainText().toUtf8() == example);
     }
+    void rejectedShareCountsBlockSplitUntilCorrected() {
+        DesktopWindow window;
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        activateForShortcuts(window);
+        auto *secret = required<ExactTextEdit>(&window, "secretInput");
+        auto *split = required<QPushButton>(&window, "createButton");
+        auto *primary = required<QAction>(&window, "primaryAction");
+        auto *status = required<QLabel>(&window, "createStatus");
+        auto *needed = required<QSpinBox>(&window, "thresholdInput");
+        auto *count = required<QSpinBox>(&window, "shareCountInput");
+        QSignalSpy creates(&window, &DesktopWindow::requestCreate);
+        const auto replace = [](QSpinBox *input, const char *text) {
+            input->setFocus();
+            input->selectAll();
+            QTest::keyClicks(input, text);
+        };
+        const auto checkBlocked = [&](const QString &field) {
+            QVERIFY(!split->isEnabled() && !primary->isEnabled());
+            QVERIFY(status->isVisible() && status->text().contains(field));
+            QTest::keyClick(window.focusWidget(), Qt::Key_Return, Qt::ControlModifier);
+            split->click();
+            QVERIFY(QMetaObject::invokeMethod(&window, "createShares", Qt::DirectConnection));
+            QVERIFY(creates.isEmpty());
+        };
+        QTest::keyClick(secret, Qt::Key_X);
+        QTRY_VERIFY(split->isEnabled());
+        replace(needed, "10"); // Qt accepts the 1 and rejects the 0 at the initial maximum of 3.
+        QCOMPARE(count->value(), 3);
+        checkBlocked(QStringLiteral("Needed to recover"));
+        replace(count, "20");
+        QCOMPARE(count->value(), 20);
+        QCOMPARE(needed->value(), 1);
+        QVERIFY(!required<QPushButton>(&window, "thresholdInputMinus")->isEnabled());
+        checkBlocked(QStringLiteral("Needed to recover"));
+        secret->setFocus();
+        checkBlocked(QStringLiteral("Needed to recover"));
+        replace(needed, "10");
+        QCOMPARE(needed->value(), 10);
+        QCOMPARE(count->value(), 20);
+        QVERIFY(split->isEnabled() && primary->isEnabled());
+
+        replace(count, "256");
+        QCOMPARE(count->value(), 25);
+        QCOMPARE(needed->value(), 10);
+        checkBlocked(QStringLiteral("Shares to create"));
+        replace(needed, "25");
+        QVERIFY(!required<QPushButton>(&window, "thresholdInputPlus")->isEnabled());
+        QVERIFY(!required<QPushButton>(&window, "shareCountInputMinus")->isEnabled());
+        checkBlocked(QStringLiteral("Shares to create"));
+        required<QPushButton>(&window, "shareCountInputPlus")->click();
+        QCOMPARE(count->value(), 26);
+        QVERIFY(split->isEnabled() && primary->isEnabled());
+
+        replace(needed, "2");
+        replace(count, "3");
+        replace(needed, "20");
+        replace(count, "3x");
+        checkBlocked(QStringLiteral("Needed to recover"));
+        replace(needed, "2");
+        checkBlocked(QStringLiteral("Shares to create"));
+        required<QAction>(&window, "startOverAction")->trigger();
+        QCOMPARE(needed->value(), 2);
+        QCOMPARE(count->value(), 3);
+        QTRY_VERIFY(required<QAction>(&window, "openAction")->isEnabled());
+        QTest::keyClick(secret, Qt::Key_X);
+        QTRY_VERIFY(split->isEnabled() && primary->isEnabled());
+        QVERIFY(creates.isEmpty());
+    }
     void splitRequirementsFollowKeyboardEdits() {
         DesktopWindow window;
         window.show();
@@ -1317,6 +1386,12 @@ private slots:
         needed->selectAll();
         QTest::keyClick(needed, Qt::Key_4);
         QCOMPARE(needed->value(), 3);
+        QVERIFY(!split->isEnabled() && !primary->isEnabled());
+        QTest::keyClick(needed, Qt::Key_Return);
+        QVERIFY(!split->isEnabled() && !primary->isEnabled());
+        needed->selectAll();
+        QTest::keyClick(needed, Qt::Key_3);
+        QVERIFY(split->isEnabled() && primary->isEnabled());
         count->setFocus();
         count->selectAll();
         QTest::keyClick(count, Qt::Key_2);

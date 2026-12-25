@@ -20,7 +20,6 @@ class EncodingButton;
 class QLabel;
 class QPlainTextEdit;
 class QPushButton;
-class QSpinBox;
 class QStackedWidget;
 class QTabBar;
 class QThread;
@@ -30,6 +29,7 @@ class QWidget;
 class RustWorker;
 class FileIo;
 class SegmentedShareView;
+class ShareStepper;
 
 class DesktopWindow final : public QMainWindow {
     Q_OBJECT
@@ -147,8 +147,8 @@ private:
     QPushButton *useTextSecretButton_ = nullptr;
     SecureByteBuffer secretFileBytes_;
     bool usesSecretFile_ = false;
-    QSpinBox *threshold_ = nullptr;
-    QSpinBox *shareCount_ = nullptr;
+    ShareStepper *threshold_ = nullptr;
+    ShareStepper *shareCount_ = nullptr;
     EncodingButton *createEncoding_ = nullptr;
     QCheckBox *protectWithPassphrase_ = nullptr;
     QWidget *createPassphrasePanel_ = nullptr;
