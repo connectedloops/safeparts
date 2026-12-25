@@ -2,11 +2,11 @@
 
 The [public Apple silicon beta](surfaces/release.md#mac-desktop-beta) uses [Qt Widgets](../../apps/desktop/AGENTS.md) and the [Rust CXX bridge](../../crates/safeparts_desktop_bridge/AGENTS.md). See [verification](verification.md#mac-desktop-beta) for prerequisites. The commands below test development builds, not the downloaded ZIP.
 
-The accepted visual direction is [issue 140 comment 5747267572](https://github.com/connectedloops/safeparts/issues/140#issuecomment-5747267572). The source fixture remains available on `prototype/desktop-reference-ui` at `874c5e7`; production code does not import it.
+The local prototype uses Qt Widgets to group settings and show results in separate cards. These changes aren’t in the published beta.
 
 ## Run and test
 
-Use synthetic text and binary files only.
+Use synthetic text and binary files only. Run `desktop:test` in an isolated session with a disposable clipboard. The Cocoa action tests replace its contents.
 
 ```bash
 mise run desktop:test
@@ -34,16 +34,16 @@ Printing remains deferred. Closing [issue 151](https://github.com/connectedloops
 
 ## Mac controls and layout
 
-The window opens at 704x508. Both initial forms fit at the 620x480 minimum on the Qt 6.9.1 Cocoa development host. When you enlarge the window, the text fields and results grow with it. The header stays above the scrolling page and lines up with its margins. Qt uses the system scrollbar preference. The app does not save window geometry.
+The local build opens at 700x560 and shrinks to 600x480. The toolbar stays in place while the inputs and results scroll below it. Extra space goes to the editors and result cards. Qt uses the system scrollbar preference. The app does not save window geometry.
 
 In Split and Combine, share text up to 8 KiB per field wraps to fit the window. These visual breaks never add newlines to a selection, copy or saved file. Larger fields scroll horizontally so Qt need not reflow long lines on every edit.
 
-Choose how many shares to create and how many you need to recover the secret. The steppers accept clicks and keyboard input, not wheel changes. Split keeps your source above the results and scrolls to the first share. Combine starts in Auto and shows the detected format only for the current inspection. Progress counts distinct shares, not filled fields. Add share focuses the new editor. Automatic expansion and file imports leave focus alone.
+Choose how many shares to create and how many you need to recover the secret. The steppers accept clicks and keyboard input, not wheel changes. The summary shows what you need for recovery. Split stays disabled until the source and settings are valid. After Split or Combine, choose **Inputs** to return to the form without discarding the result. Scroll down to see it again. Editing the source or settings clears the result. Combine starts in Auto and shows the detected format only for the current inspection. Progress counts distinct shares, not filled fields. Add share focuses the new editor. Automatic expansion and file imports leave focus alone.
 
 | macOS shortcut | Action |
 | --- | --- |
 | Command+O | Choose or replace a Secret file in Split, or load Recovery share files in Combine. Cancel keeps the current input. |
-| Command+Return | Run Split or Combine when enabled and no result is on screen. Return alone inserts a newline in an editor. |
+| Command+Return | Run Split or Combine when enabled and no result is retained. Return alone inserts a newline in an editor. |
 | Command+S | Save the focused generated share, or save the recovered secret, including binary or empty output. With no clear target, Save is disabled. |
 | Command+1 or Command+2 | Choose Split or Combine. Switching discards unsaved work. Choosing the active mode keeps it. |
 | Command+N or Command+W | Start over or close the window. Both discard unsaved work. |
@@ -68,7 +68,7 @@ iconutil -c icns target/desktop-polish-icon.iconset -o apps/desktop/resources/Sa
 
 The source asset is 512 pixels; the icon does not invent a 1024-pixel artwork variant. CMake includes the icon in the bundle Resources and names it in Info.plist.
 
-To capture the macOS test window, configure `target/desktop-polish-build` with the same CMake options as `desktop:build`, then run:
+To capture the macOS test window in an isolated session with a disposable clipboard, configure `target/desktop-polish-build` with the same CMake options as `desktop:build`, then run:
 
 ```bash
 QT_QPA_PLATFORM=cocoa DESKTOP_POLISH_SCREENSHOTS="$PWD/target/desktop-ux-evidence" \
