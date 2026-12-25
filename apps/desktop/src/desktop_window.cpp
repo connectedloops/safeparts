@@ -1213,6 +1213,7 @@ QWidget *DesktopWindow::buildRecoverPage() {
     result->header->addWidget(heading(QStringLiteral("Recovered secret"), recoveryResult_));
     result->header->addStretch();
     binaryHint_ = label(QStringLiteral("Save to keep the exact bytes."), true);
+    binaryHint_->setWordWrap(false);
     result->header->addWidget(binaryHint_);
     result->header->addSpacing(6);
     result->header->addWidget(inputsButton(false));
@@ -1255,8 +1256,11 @@ QWidget *DesktopWindow::buildRecoverPage() {
     resultActions->addWidget(recoveredExportStatus_, 1);
     resultActions->addWidget(copyRecovered_);
     resultActions->addWidget(saveRecovered_, 0, Qt::AlignCenter);
+    // The editor takes the spare height for text; the spacers center the binary actions.
+    resultLayout->addStretch();
     resultLayout->addLayout(resultActions);
     resultLayout->addWidget(recoveredDisplay_, 1);
+    resultLayout->addStretch();
     recoveryResult_->hide();
 
     connect(addRecoveryButton_, &QPushButton::clicked, this, [this] {
@@ -1301,10 +1305,9 @@ void DesktopWindow::showRecoveredCard(bool text, bool empty) {
     recoveredExportStatus_->setAlignment(text ? Qt::AlignVCenter | Qt::AlignRight : Qt::AlignCenter);
     binaryIcon_->setVisible(!text);
     binaryHint_->setVisible(!text);
-    auto *layout = recoveredDisplay_->parentWidget()->layout();
     recoveredActions_->setDirection(text ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom);
+    recoveredActions_->setStretch(2, text ? 1 : 0);
     recoveredActions_->setSpacing(text ? 8 : 12);
-    layout->setAlignment(recoveredActions_, text ? Qt::Alignment() : Qt::AlignVCenter);
     recoveredDisplay_->setVisible(text);
     copyRecovered_->setVisible(text);
     recoveryResult_->show();
@@ -2270,8 +2273,8 @@ void DesktopWindow::setBusy(bool busy) {
         exportButton = generatedShareCopyButtons_.at(pendingShareIndex_);
     else if (pending_ == Pending::SaveShare)
         exportButton = generatedShareSaveButtons_.at(pendingShareIndex_);
-    if (busy && exportButton && (exportButton->hasFocus()
-            || (lazyGeneratedPresentation_ && exportButton->parentWidget()->isAncestorOf(focusWidget()))))
+    if (busy && exportButton && exportButton->parentWidget()->isAncestorOf(focusWidget())
+        && (qobject_cast<QPushButton *>(focusWidget()) || lazyGeneratedPresentation_))
         exportButton->parentWidget()->setFocus(Qt::OtherFocusReason);
     for (QPushButton *copy : std::as_const(generatedShareCopyButtons_))
         copy->setEnabled(generatedSharesReady);

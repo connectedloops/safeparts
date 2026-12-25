@@ -542,8 +542,15 @@ private slots:
         first->setFocus();
         QCOMPARE(createAndCopy(window, 1), share1);
         QCOMPARE(window.focusWidget(), first);
-        QTest::keySequence(first, QKeySequence::Save);
-        QTRY_VERIFY(QFileInfo::exists(path));
+        auto *save = required<QAction>(&window, "saveAction");
+        QSignalSpy exports(&window, &DesktopWindow::requestEncodeShare);
+        for (int attempt = 1; attempt <= 2; ++attempt) {
+            QTest::keySequence(window.focusWidget(), QKeySequence::Save);
+            QCOMPARE(exports.size(), attempt);
+            QCOMPARE(exports.last().at(1).toUInt(), 0u);
+            QTRY_VERIFY(save->isEnabled());
+            QCOMPARE(save->text(), QStringLiteral("Save Share 1…"));
+        }
         QFile saved(path);
         QVERIFY(saved.open(QIODevice::ReadOnly));
         QVERIFY(saved.readAll() == share1.toUtf8());
