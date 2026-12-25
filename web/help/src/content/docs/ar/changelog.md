@@ -303,6 +303,7 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 ### الأتمتة
 
+- <span dir="ltr">ci&#58; switch all workflows to GitHub&#45;hosted runners ([5271c64](https://github.com/connectedloops/safeparts/commit/5271c64b47dbc5c5e2009bd353b3562ce68dd8cc))</span>
 - <span dir="ltr">ci&#40;desktop&#41;&#58; isolate Windows builds from installer output ([273994d](https://github.com/connectedloops/safeparts/commit/273994dd2281f237684afedaba150621e8bad621))</span>
 - <span dir="ltr">ci&#40;desktop&#41;&#58; check the portable launcher on Windows x64 ([3c8b950](https://github.com/connectedloops/safeparts/commit/3c8b950aec919d54e1ca6652f612772e2f12af34))</span>
 - <span dir="ltr">ci&#40;desktop&#41;&#58; exercise native Windows x64 and ARM64 Qt builds ([d0a0aea](https://github.com/connectedloops/safeparts/commit/d0a0aeab8f9bf9812f4ccbfc2c6de0d065ec0348))</span>
