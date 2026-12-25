@@ -704,7 +704,8 @@ private:
 
 class Page final : public QScrollArea {
 public:
-    Page(::Panel *form, ::Panel *result) : form_(form), result_(result) {
+    Page(::Panel *form, ::Panel *result, QWidget *generatedRows = nullptr)
+        : form_(form), result_(result), generatedRows_(generatedRows) {
         auto *content = new QWidget;
         auto *layout = new QVBoxLayout(content);
         layout->setContentsMargins(26, 0, 26, 0);
@@ -722,19 +723,34 @@ public:
     }
 protected:
     void resizeEvent(QResizeEvent *event) override {
-        const bool onResults = result_->isVisible() && verticalScrollBar()->value() >= result_->y();
-        const int offset = verticalScrollBar()->value() - result_->y();
+        auto *bar = verticalScrollBar();
+        const int offset = bar->value() - result_->y();
+        const bool onResults = result_->isVisible() && offset >= 0;
+        auto *focus = window()->focusWidget();
+        auto *card = onResults && generatedRows_ && focus && generatedRows_->isAncestorOf(focus)
+                         ? focus->parentWidget() : nullptr;
+        // Don't jump back to a focused share that the user scrolled past.
+        const QRect oldViewport(QPoint(), event->oldSize());
+        const bool keepCard = card && oldViewport.intersects(QRect(card->mapTo(viewport(), QPoint()), card->size()));
+        const bool atEnd = keepCard && bar->value() == bar->maximum();
         form_->fit(viewport()->height());
         result_->fit(viewport()->height());
-        if (onResults)
+        if (onResults) {
+            // Resolve both panels' new minimum heights before restoring the scroll position.
+            form_->layout()->activate();
+            result_->layout()->activate();
             widget()->layout()->activate();
+        }
         QScrollArea::resizeEvent(event);
         if (onResults)
-            verticalScrollBar()->setValue(result_->y() + offset);
+            bar->setValue(atEnd ? bar->maximum() : result_->y() + offset);
+        if (keepCard)
+            ensureWidgetVisible(card, 0, 0);
     }
 private:
     ::Panel *form_;
     ::Panel *result_;
+    QWidget *generatedRows_;
 };
 } // namespace
 
@@ -1168,8 +1184,10 @@ QWidget *DesktopWindow::buildCreatePage() {
     resultHeader->addWidget(inputsButton(true));
     createdRows_ = new QWidget;
     createdRows_->setObjectName(QStringLiteral("createdShares"));
-    result->rows = new QVBoxLayout(createdRows_);
-    result->rows->setContentsMargins(0, 0, 0, 0);
+    auto *rows = new QVBoxLayout(createdRows_);
+    rows->setContentsMargins(0, 0, 0, 0);
+    // A changing gap shifts late shares by hundreds of pixels at the compact breakpoint.
+    rows->setSpacing(12);
     result->body->addWidget(createdRows_, 1);
     createdResult_->hide();
 
@@ -1209,7 +1227,7 @@ QWidget *DesktopWindow::buildCreatePage() {
             refreshFileActions();
         });
     }
-    auto *page = new Page(group, result);
+    auto *page = new Page(group, result, createdRows_);
     // Qt otherwise gives the scroll area focus before the switch can reject a label click.
     page->setFocusPolicy(Qt::TabFocus);
     return page;
