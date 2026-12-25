@@ -22,7 +22,7 @@ export default defineConfig({
 			// If you change `base`, update the explicit `/help/...` paths below.
 			title: { en: 'Safeparts Help', ar: 'مساعدة Safeparts' },
 			description:
-				'Recover critical secrets without keeping them in one place. Guides for the web app, Mac beta, CLI, and TUI.',
+				'Recover critical secrets without keeping them in one place. Guides for the web app, Windows and Mac betas, CLI, and TUI.',
 			defaultLocale: 'root',
 			locales: {
 				root: { label: 'English', lang: 'en' },

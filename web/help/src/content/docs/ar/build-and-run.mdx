@@ -9,9 +9,18 @@ import { Steps } from '@astrojs/starlight/components';
 
 نزّل [أرشيفات CLI وTUI على Linux وWindows وmacOS](https://github.com/connectedloops/safeparts/releases/latest) من أحدث إصدار مستقر. اختر الأرشيف المناسب لنظام التشغيل والمعالج. يبدأ اسم الملف بـ `safeparts-<version>-<platform>-<arch>` وينتهي بـ `.tar.gz` على Linux وmacOS أو `.zip` على Windows.
 
-مثلاً، في الإصدار <span dir="ltr">v0.3.1</span>، اسم أرشيف أدوات الطرفية لأجهزة ماك بمعالجات Apple silicon هو `safeparts-0.3.1-macos-aarch64.tar.gz`. لتطبيق ماك إصدار تجريبي منفصل.
+مثلاً، في الإصدار <span dir="ltr">v0.3.1</span>، اسم أرشيف أدوات الطرفية لأجهزة ماك بمعالجات Apple silicon هو `safeparts-0.3.1-macos-aarch64.tar.gz`. للنسختين التجريبيتين لويندوز وماك تنزيلات منفصلة.
 
 مثبتات الواجهات الرسومية التاريخية غير مدعومة. إذا استخدمت أحد تلك التطبيقات، فراجع [دليل الاسترداد من تطبيقات سطح المكتب القديمة](../desktop/#retired-apps).
+
+### <span id="windows-beta">تطبيق Safeparts لويندوز (نسخة تجريبية)</span>
+
+على جهاز ويندوز بمعالج x64، افتح [صفحة الإصدار التجريبي على GitHub](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.3) ونزّل `SHA256SUMS.txt` وأحد الملفين التاليين للإصدار <span dir="ltr">0.1.0 Beta 1</span>.
+
+- يعمل `Safeparts-Portable-x64.exe` من دون تثبيت. يفكّ ضغط التطبيق في مجلد مؤقت خاص بحسابك ويحذف الملفات عند الإغلاق العادي.
+- يتيح لك `Safeparts-folder-x64.zip` اختيار المجلد الذي تريد حفظ التطبيق ومكتباته فيه.
+
+النسخة التجريبية غير موقّعة رقمياً. قد يطلب ويندوز موافقتك عند تشغيلها. تحقّق من تجزئة الملف قبل فتحه باتباع الخطوات أدناه.
 
 ### <span id="mac-beta">تطبيق Safeparts للماك (نسخة تجريبية)</span>
 
@@ -21,16 +30,20 @@ import { Steps } from '@astrojs/starlight/components';
 
 ### تحقّق من تجزئة SHA-256
 
-احفظ الأرشيف و`SHA256SUMS.txt` من الإصدار الموثوق نفسه في مجلد جديد. نفّذ الأمر المناسب للتنزيل من ذلك المجلد. إذا نزّلت CLI وTUI، فاستبدل اسم الملف في المثال باسم ملفك.
+احفظ الملف الذي نزّلته و`SHA256SUMS.txt` من الإصدار الموثوق نفسه في مجلد جديد. نفّذ الأمر المناسب للتنزيل من ذلك المجلد. إذا نزّلت CLI وTUI، فاستبدل اسم الملف في المثال باسم ملفك.
 
 | النظام وبيئة الأوامر | الأمر |
 | --- | --- |
 | Linux، Bash | `sha256sum safeparts-release.tar.gz` |
 | النسخة التجريبية للماك، الطرفية | `shasum -a 256 Safeparts-Desktop-0.1.0-beta.2-macos-arm64.zip` |
 | <span dir="ltr">macOS CLI/TUI</span>، Bash | `shasum -a 256 safeparts-release.tar.gz` |
-| Windows، PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\safeparts-release.zip` |
+| النسخة التجريبية لويندوز، PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\Safeparts-Portable-x64.exe` |
+| أرشيف ZIP لويندوز، PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\Safeparts-folder-x64.zip` |
+| <span dir="ltr">Windows CLI/TUI</span>، PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\safeparts-release.zip` |
 
 قارن جميع محارف التجزئة (64 محرفاً) مع السطر الخاص باسم الملف نفسه في البيان؛ لا يهم اختلاف حالة الأحرف. **توقّف عند عدم التطابق أو غياب السطر.** تطابق التجزئة يتحقق من التنزيل مقابل البيان، لا من موثوقية ناشره.
+
+في ويندوز، شغّل ملف EXE بعد التحقّق منه، أو فكّ ضغط أرشيف ZIP كاملاً وافتح `Safeparts.exe` من داخل المجلد. أبقِ الملفات الأخرى معه.
 
 إذا نزّلت النسخة التجريبية للماك وتطابقت التجزئة، ففكّ ضغط الأرشيف وانقل Safeparts إلى مجلد التطبيقات ثم [جرّب تقسيم ملاحظة](../desktop/).
 

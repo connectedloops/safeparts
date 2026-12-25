@@ -32,7 +32,7 @@ Keep English and Arabic routes aligned.
 ## Sidebar structure
 
 - Start: quickstart, recovery planning, security model.
-- Use Safeparts: web app, Safeparts Desktop for Mac (beta), CLI, TUI.
+- Use Safeparts: web app, Safeparts Desktop for Windows and Mac (beta), CLI, TUI.
 - Operations: operational model, CLI runbooks, break-glass, automation.
 - Reference: encodings, how it works, technical design, install/self-host, troubleshooting, changelog.
 - Developers: Rust library guide, API, packets, testing.
@@ -46,7 +46,7 @@ Keep English and Arabic routes aligned.
 | `/help/use-cases/` | Planners | Choose a practical recovery plan. | Threshold patterns, holder selection, drills. |
 | `/help/security/` | Users and reviewers | Understand risk boundaries. | Threat model, storage rules, passphrases, local execution. |
 | `/help/web-ui/` | Browser users | Use the web app safely. | Web-specific workflow and exposed encodings. |
-| `/help/desktop/` | Mac beta and former desktop users | Try the Mac beta or recover from a retired app. | Apple silicon prerelease, limitations, sample split and recovery, original retention, separate `#retired-apps` migration guidance. |
+| `/help/desktop/` | Desktop beta and former desktop users | Try the Windows or Mac beta or recover from a retired app. | Windows x64 and Apple silicon prereleases, limitations, sample split and recovery, original retention, separate `#retired-apps` migration guidance. |
 | `/help/cli/` | CLI users | Run split/combine commands. | CLI syntax, encodings, passphrase file usage. |
 | `/help/tui/` | Terminal users | Use the interactive terminal UI. | TUI features, offline workflow, shortcuts. |
 | `/help/it-devops-guide/` | Operators | Decide where Safeparts belongs operationally. | Operational fit and minimum runbook questions. |
@@ -56,8 +56,8 @@ Keep English and Arabic routes aligned.
 | `/help/encodings/` | All users | Choose a share text format. | Encoding trade-offs and surface availability. |
 | `/help/project/` | Curious users | Understand the main mechanics. | Threshold sharing, packets, integrity, passphrases. |
 | `/help/technical-design/` | Engineers and reviewers | Review implementation design. | Data flow, packet format, crypto choices, limits. |
-| `/help/build-and-run/` | Installers and self-hosters | Install or build Safeparts. | Mac beta ZIP (`#mac-beta`), CLI/TUI archives, checksum verification, historical installer distinction, Rust, web, Docker, docs. |
-| `/help/changelog/` | Users and contributors | Read main-branch and published-release history. | Generated release groups, a separate group for Mac desktop prereleases, original commit subjects, source links, and pointers to current installation and retired-desktop recovery; full copy also in root `CHANGELOG.md`. |
+| `/help/build-and-run/` | Installers and self-hosters | Install or build Safeparts. | Windows beta EXE and ZIP (`#windows-beta`), Mac beta ZIP (`#mac-beta`), CLI/TUI archives, checksum verification, historical installer distinction, Rust, web, Docker, docs. |
+| `/help/changelog/` | Users and contributors | Read main-branch and published-release history. | Generated release groups, a separate group for desktop prereleases, original commit subjects, source links, and pointers to current installation and retired-desktop recovery; full copy also in root `CHANGELOG.md`. |
 | `/help/troubleshooting/` | Users with errors | Diagnose failures safely. | Common errors, WASM setup, build fixes. |
 | `/help/developer-guide/` | Rust integrators | Decide whether to use the library. | Library boundary and next pages. |
 | `/help/developer-guide/library-api/` | Rust integrators | Call the public API correctly. | Split, combine, encoding, passphrase, API reference. |
