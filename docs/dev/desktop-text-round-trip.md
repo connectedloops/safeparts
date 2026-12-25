@@ -36,6 +36,8 @@ Printing remains deferred. Closing [issue 151](https://github.com/connectedloops
 
 The local build opens at 700x560 and shrinks to 600x480. The toolbar stays in place while the inputs and results scroll below it. Extra space goes to the editors and result cards. Qt uses the system scrollbar preference. The app does not save window geometry.
 
+In Split, click the switch beside **Protect with passphrase** or focus it and press Space. Clicking the label or the rest of the row does nothing. The fields open below the switch. If there’s room on screen, the window grows downward to keep the switch in place.
+
 In Split and Combine, share text up to 8 KiB per field wraps to fit the window. These visual breaks never add newlines to a selection, copy or saved file. Larger fields scroll horizontally so Qt need not reflow long lines on every edit.
 
 Choose how many shares to create and how many you need to recover the secret. The steppers accept clicks and keyboard input, not wheel changes. The summary shows what you need for recovery. Split stays disabled until the source and settings are valid. After Split or Combine, choose **Inputs** to return to the form without discarding the result. Scroll down to see it again. Editing the source or settings clears the result. Combine starts in Auto and shows the detected format only for the current inspection. Progress counts distinct shares, not filled fields. Add share focuses the new editor. Automatic expansion and file imports leave focus alone.
