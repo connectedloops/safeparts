@@ -860,6 +860,60 @@ private slots:
         QCOMPARE(page->verticalScrollBar()->value(), 0);
         QVERIFY(fullyVisible(required<QWidget>(&window, "createSurface")));
     }
+    void resizingKeepsTheVisibleGeneratedShareAndSaveTarget() {
+        DesktopWindow window;
+        const QSize large(900, 800);
+        window.resize(large);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        activateForShortcuts(window);
+        QTRY_VERIFY(required<QAction>(&window, "openAction")->isEnabled());
+        auto *secret = required<ExactTextEdit>(&window, "secretInput");
+        QTest::keyClick(secret, Qt::Key_X);
+        required<QSpinBox>(&window, "shareCountInput")->setValue(255);
+        auto *split = required<QPushButton>(&window, "createButton");
+        QTRY_VERIFY(split->isEnabled());
+        split->click();
+        auto *result = required<QWidget>(&window, "createdResult");
+        auto *page = pageFor(result);
+        auto *viewport = page->viewport();
+        QTRY_VERIFY(result->isVisible() && result->mapTo(viewport, QPoint()).y() == 0);
+        auto *share = required<QPlainTextEdit>(&window, "generatedShare200");
+        auto *card = share->parentWidget();
+        auto *save = required<QAction>(&window, "saveAction");
+        QTRY_VERIFY_WITH_TIMEOUT(required<QPushButton>(&window, "saveShare200")->isEnabled(), 10'000);
+        window.resize(window.minimumSize());
+        QCoreApplication::processEvents();
+        QCOMPARE(result->mapTo(viewport, QPoint()).y(), 0);
+        QCOMPARE(window.focusWidget(), result->focusProxy());
+        window.resize(large);
+        QTRY_COMPARE(result->mapTo(viewport, QPoint()).y(), 0);
+        share->setFocus();
+        page->ensureWidgetVisible(card);
+        QVERIFY(fullyVisible(card));
+        for (const auto &size : {window.minimumSize(), large}) {
+            window.resize(size);
+            QCoreApplication::processEvents();
+            QVERIFY(fullyVisible(card));
+            QCOMPARE(window.focusWidget(), share);
+            QVERIFY(save->isEnabled());
+            QCOMPARE(save->text(), QStringLiteral("Save Share 200…"));
+        }
+        // Scrolling away leaves Save on the focused row, but resize should follow the viewport.
+        auto *later = required<QWidget>(&window, "shareCard235");
+        page->verticalScrollBar()->setValue(later->mapTo(page->widget(), QPoint()).y() - 24);
+        QVERIFY(fullyVisible(later) && !fullyVisible(card));
+        window.resize(window.minimumSize());
+        QCoreApplication::processEvents();
+        QVERIFY(fullyVisible(later));
+        QCOMPARE(window.focusWidget(), share);
+        QCOMPARE(save->text(), QStringLiteral("Save Share 200…"));
+        required<QPushButton>(&window, "createdInputsButton")->click();
+        window.resize(large);
+        QTRY_COMPARE(page->verticalScrollBar()->value(), 0);
+        QCOMPARE(window.focusWidget(), secret);
+        QVERIFY(!save->isEnabled() && result->isVisible());
+    }
     void protectionSwitchUsesOnlyItsTrackAndKeepsKeyboardFocus() {
         DesktopWindow window;
         window.show();
