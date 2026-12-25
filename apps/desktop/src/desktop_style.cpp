@@ -204,7 +204,8 @@ void apply(QWidget *central) {
         QPushButton[format="true"] { border-radius: 10px; }
         QPushButton::menu-indicator { image: none; width: 0; }
         QPushButton#helpButton, QPushButton[step="true"], QFrame[stepper="true"] { padding: 0; }
-        QPushButton[step="true"], QFrame[stepper="true"] { border-radius: 9px; }
+        QFrame[stepper="true"] { border-radius: 9px; }
+        QPushButton[step="true"] { margin: 2px; border-radius: 6px; }
         QSpinBox { background: transparent; border: 1px solid transparent; border-radius: 5px; padding: 0; }
         QSpinBox:focus { border: 2px solid %focus; }
         QPushButton[primary="true"] { background: %accent; border: 1px solid transparent; border-radius: 19px; }
