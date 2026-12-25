@@ -119,6 +119,10 @@ cargo test -p safeparts_core --test share_compatibility
 
 Then run the core security properties and the full Rust gate.
 
+## Windows desktop beta
+
+Follow the [Windows build guide](desktop-windows.md) for native file, paste admission, keyboard and Split/Combine tests. On x64, run the [portable checks](desktop-windows.md#build-the-x64-portable-candidate) from a clean checkout. Compare the EXE with its build record. Verify the extracted ZIP against the stage manifest and run the staged smoke test on the extracted folder. Check the final [desktop release files](surfaces/release.md#desktop-prerelease) against the combined checksum manifest.
+
 ## Mac desktop beta
 
 For a bridge-only Rust change, run the guard and bridge tests without Qt:
@@ -242,7 +246,7 @@ cargo build --release -p safeparts -p safeparts_tui
 python3 scripts/release/package.py --version 0.3.1
 ```
 
-The `v*` workflow packages CLI/TUI archives for Linux, macOS and Windows only. It does not publish the Mac beta or retired installers. The assembly job generates one checksum manifest that lists only published assets by their release-page filenames. On `workflow_dispatch`, it uploads the complete result as a short-lived dry-run artifact instead of creating a GitHub Release. With explicit authorization for a remote dry run, run the full platform matrix with `gh workflow run release.yml --ref <branch> -f version=v0.3.1`.
+The `v*` workflow packages CLI/TUI archives for Linux, macOS and Windows only. It does not publish desktop betas or retired installers. The assembly job generates one checksum manifest that lists only published assets by their release-page filenames. On `workflow_dispatch`, it uploads the complete result as a short-lived dry-run artifact instead of creating a GitHub Release. With explicit authorization for a remote dry run, run the full platform matrix with `gh workflow run release.yml --ref <branch> -f version=v0.3.1`.
 
 The release workflow pins every third-party action to a reviewed commit SHA and records the action version in a comment. Rust follows `mise.toml`; ordinary Rust CI uses the same compiler pin, and release jobs use fixed Blacksmith runner labels. Bun/Node belong to web build and deployment tooling, not the Rust archive jobs. Repository permissions default to `contents: read`; only the tag-only `publish` job has `contents: write`. Follow the pin-review procedure in [`surfaces/release.md`](surfaces/release.md) before updating these inputs.
 
