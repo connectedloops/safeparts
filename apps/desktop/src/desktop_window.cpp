@@ -139,22 +139,6 @@ private:
 #endif
 };
 
-class ShareStepper final : public QSpinBox {
-public:
-    ShareStepper(const QString &name, int initial) {
-        setAccessibleName(name);
-        setRange(1, 255);
-        setValue(initial);
-        setAlignment(Qt::AlignCenter);
-        setButtonSymbols(QAbstractSpinBox::NoButtons);
-        setFixedSize(50, 26);
-        setFont(DesktopStyle::font(14, QFont::DemiBold));
-        setFocusPolicy(Qt::StrongFocus);
-    }
-protected:
-    void wheelEvent(QWheelEvent *event) override { event->ignore(); }
-};
-
 QString saveStatus(FileIo::Status status) {
     if (status == FileIo::Status::Ok)
         return QStringLiteral("Saved.");
@@ -489,6 +473,23 @@ protected:
     }
 };
 } // namespace
+
+class ShareStepper final : public QSpinBox {
+public:
+    ShareStepper(const QString &name, int initial) {
+        setAccessibleName(name);
+        setRange(1, 255);
+        setValue(initial);
+        setAlignment(Qt::AlignCenter);
+        setButtonSymbols(QAbstractSpinBox::NoButtons);
+        setFixedSize(50, 26);
+        setFont(DesktopStyle::font(14, QFont::DemiBold));
+        setFocusPolicy(Qt::StrongFocus);
+    }
+    int rejectedValue = 0;
+protected:
+    void wheelEvent(QWheelEvent *event) override { event->ignore(); }
+};
 
 class EncodingButton final : public QPushButton {
 public:
@@ -1181,12 +1182,24 @@ QWidget *DesktopWindow::buildCreatePage() {
                                           QStringLiteral("Secret must be valid UTF-8.")));
     });
     for (auto *input : {threshold_, shareCount_}) {
-        connect(input, &QSpinBox::valueChanged, this, &DesktopWindow::createInputChanged);
+        auto *edit = input->findChild<QLineEdit *>();
+        // Qt can reject the last digit but leave a valid, unintended prefix in the spin box.
+        connect(edit, &QLineEdit::inputRejected, this, [this, input] {
+            input->rejectedValue = input->value();
+            createInputChanged();
+        });
+        connect(input, &QSpinBox::valueChanged, this, [this, input](int value) {
+            // Return can emit valueChanged even when the value hasn't changed.
+            if (value != input->rejectedValue)
+                input->rejectedValue = 0;
+            createInputChanged();
+        });
         // A blank spin box keeps its last value and does not emit valueChanged.
-        connect(input->findChild<QLineEdit *>(), &QLineEdit::textEdited, this, [this, input] {
+        connect(edit, &QLineEdit::textEdited, this, [this, input] {
             if (!input->hasAcceptableInput())
                 createInputChanged();
             else {
+                input->rejectedValue = 0;
                 refreshCreateState();
                 refreshFileActions();
             }
@@ -1531,7 +1544,8 @@ void DesktopWindow::loadShareFiles() {
 }
 
 void DesktopWindow::createShares() {
-    if (!threshold_->hasAcceptableInput() || !shareCount_->hasAcceptableInput())
+    if (threshold_->rejectedValue || shareCount_->rejectedValue
+        || !threshold_->hasAcceptableInput() || !shareCount_->hasAcceptableInput())
         return;
     if (!allocationPolicy_->allow(DesktopAllocationBoundary::EditorUtf8)) {
         createStatus_->setText(QStringLiteral("Operation could not reserve memory."));
@@ -2041,6 +2055,8 @@ void DesktopWindow::clearVisibleState() {
         chooseSecretFileButton_->setText(QStringLiteral("Choose file…"));
         useTextSecretButton_->hide();
     }
+    threshold_->rejectedValue = 0;
+    shareCount_->rejectedValue = 0;
     // From 1 of 1, make room for the default threshold first.
     if (shareCount_->value() == 1)
         shareCount_->setValue(3);
@@ -2112,7 +2128,11 @@ void DesktopWindow::refreshCreateState() {
                                             : QStringLiteral("Recover with %1.")).arg(requirement));
     const auto bytes = usesSecretFile_ ? secretFileBytes_.size() : secretInput_->exactUtf8Size();
     QString issue;
-    if (!threshold_->hasAcceptableInput())
+    if (threshold_->rejectedValue)
+        issue = QStringLiteral("Re-enter Needed to recover (1–%1).").arg(count);
+    else if (shareCount_->rejectedValue)
+        issue = QStringLiteral("Re-enter Shares to create (%1–255).").arg(needed);
+    else if (!threshold_->hasAcceptableInput())
         issue = QStringLiteral("Needed to recover: 1–%1.").arg(count);
     else if (!shareCount_->hasAcceptableInput())
         issue = QStringLiteral("Shares to create: %1–255.").arg(needed);
