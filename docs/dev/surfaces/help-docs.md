@@ -13,7 +13,7 @@ This developer guide is only for contributors working on that site.
 
 - Apply the `humanizer` skill before finalizing user-facing prose.
 - Keep English and Arabic route structures aligned.
-- Preserve `/help/` base path behavior. Keep Windows and Mac beta instructions at `/help/desktop/` and `/help/ar/desktop/`, with recovery guidance for retired apps below them.
+- Preserve `/help/` base path behavior. Keep Windows and Mac beta instructions at `/help/desktop/` and `/help/ar/desktop/`, with recovery guidance for retired apps below them. When updating the shared prerelease link or filenames, check both `build-and-run/` pages and `web/tests/retirement.e2e.spec.ts`.
 - Keep examples synthetic. Do not include real secrets or real share packets.
 - Keep setup instructions linked to the bilingual saved-backup checkpoint in `it-devops-guide/break-glass.mdx`. Practice drills do not validate real saved Recovery shares; the checkpoint must precede working-copy retirement.
 - Update `web/help/DOCS_MAP.md` for navigation or structure changes.
