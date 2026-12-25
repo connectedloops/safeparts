@@ -12,7 +12,9 @@
 #include <functional>
 #include <memory>
 
+class ActionStatus;
 class CopyButton;
+class QBoxLayout;
 class QCheckBox;
 class EncodingButton;
 class QLabel;
@@ -98,6 +100,9 @@ private:
     QWidget *buildRecoverPage();
     void clearVisibleState();
     void createInputChanged();
+    void refreshCreateState();
+    QPushButton *inputsButton(bool split);
+    void showRecoveredCard(bool text);
     void queueCurrentReset();
     void revealAfterLayout(QWidget *target);
     void showCreated(quint16 shareCount);
@@ -137,6 +142,7 @@ private:
     QStackedWidget *pages_ = nullptr;
     ExactTextEdit *secretInput_ = nullptr;
     QLabel *secretFileMetadata_ = nullptr;
+    QWidget *fileCard_ = nullptr;
     QPushButton *chooseSecretFileButton_ = nullptr;
     QPushButton *useTextSecretButton_ = nullptr;
     SecureByteBuffer secretFileBytes_;
@@ -149,7 +155,9 @@ private:
     ExactTextEdit *createPassphrase_ = nullptr;
     ExactTextEdit *confirmPassphrase_ = nullptr;
     QPushButton *createButton_ = nullptr;
-    QLabel *createStatus_ = nullptr;
+    ActionStatus *createStatus_ = nullptr;
+    QLabel *createSummary_ = nullptr;
+    bool createReady_ = false;
     QWidget *createdResult_ = nullptr;
     QWidget *createdRows_ = nullptr;
     QList<QPlainTextEdit *> generatedShareDisplays_;
@@ -169,7 +177,12 @@ private:
     QTimer *recoverySyncTimer_ = nullptr;
     EncodingButton *recoveryEncoding_ = nullptr;
     QLabel *recoveryDetectedFormat_ = nullptr;
-    QLabel *recoveryStatus_ = nullptr;
+    ActionStatus *recoveryStatus_ = nullptr;
+    QBoxLayout *recoveredActions_ = nullptr;
+    QLabel *recoveredKind_ = nullptr;
+    QLabel *recoveredExportStatus_ = nullptr;
+    QLabel *binaryHint_ = nullptr;
+    QWidget *binaryIcon_ = nullptr;
     QWidget *recoveryPassphrasePanel_ = nullptr;
     ExactTextEdit *recoveryPassphrase_ = nullptr;
     bool recoveryProtected_ = false;

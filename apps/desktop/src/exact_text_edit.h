@@ -18,6 +18,7 @@ public:
     ~ExactTextEdit() override;
     QByteArray exactUtf8() const;
     qsizetype exactUtf8Size() const;
+    bool matches(const ExactTextEdit &other) const { return exact_ == other.exact_; }
     void setSoftWrapLimit(qsizetype maximumUtf8Bytes);
     void setSizeAdmission(std::function<bool(qsizetype)> admit);
     void clearExact();
