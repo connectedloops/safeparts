@@ -98,6 +98,8 @@ class ChangelogTests(unittest.TestCase):
         tip = self.commit('fix: still unreleased')
         direct = 'desktop-macos-v0.1.0-beta.10'
         self.git('tag', direct)
+        combined = 'desktop-v0.1.0-beta.3'
+        self.git('tag', '-a', combined, '-m', 'Windows and Mac')
         self.git('checkout', '-b', 'preview', stable)
         self.git('commit', '--amend', '-m', 'private branch subject')
         side = self.git('rev-parse', 'HEAD')
@@ -107,7 +109,8 @@ class ChangelogTests(unittest.TestCase):
         baseline = self.generate([product])
         title = 'Mac <script> [preview](bad)'
         releases = [product, dict(self.release(rebased), prerelease=True, name=title),
-                    dict(self.release(direct, '2025-02-01T00:00:00Z'), prerelease=True)]
+                    dict(self.release(direct, '2025-02-01T00:00:00Z'), prerelease=True),
+                    dict(self.release(combined, '2025-04-01T00:00:00Z'), prerelease=True)]
         outputs = self.generate(releases)
         self.assertEqual(outputs, self.generate(list(reversed(releases))))
         for index, name in enumerate(OUTPUTS):
@@ -125,17 +128,23 @@ class ChangelogTests(unittest.TestCase):
             self.assertIn(title, html.unescape(group))
             self.assertNotIn('<script>', group)
             self.assertNotIn('[preview](bad)', group)
+            self.assertLess(group.index('/releases/tag/' + combined + ') (2025-04-01)'),
+                            group.index('/releases/tag/' + direct + ') (2025-02-01)'))
             self.assertLess(group.index('/releases/tag/' + direct + ') (2025-02-01)'),
                             group.index('/releases/tag/' + rebased + ') (2025-01-01)'))
 
-    def test_off_main_exception_requires_published_mac_beta_and_identical_tree(self):
+    def test_off_main_exception_requires_published_desktop_beta_and_identical_tree(self):
         self.commit('Initial import')
         self.git('checkout', '-b', 'side')
         self.git('commit', '--amend', '-m', 'same tree')
         beta = 'desktop-macos-v0.1.0-beta.1'
         self.git('tag', beta)
         releases = [self.release(beta)]  # Not marked as a prerelease.
-        for tag in ('v2-preview', beta + '-other', 'desktop-macos-v0.1.0-beta.01'):
+        combined = 'desktop-v0.1.0-beta.3'
+        self.git('tag', combined)
+        releases.append(self.release(combined))
+        for tag in ('v2-preview', beta + '-other', 'desktop-macos-v0.1.0-beta.01',
+                    combined + '-other', 'desktop-v0.1.0-beta.03', 'desktop-windows-v0.1.0-beta.3'):
             self.git('tag', tag)
             releases.append(dict(self.release(tag), prerelease=True))
         self.commit('feat: divergent tree')

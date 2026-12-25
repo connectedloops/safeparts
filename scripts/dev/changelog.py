@@ -16,8 +16,8 @@ OUTPUTS = ('CHANGELOG.md', 'web/help/src/content/docs/changelog.md',
 BOT_SUBJECT = 'chore(changelog): update generated history'
 BASE = 'https://github.com/connectedloops/safeparts'
 VERSION_NUMBER = r'(?:0|[1-9][0-9]*)'
-MAC_BETA_TAG = re.compile(
-    rf'desktop-macos-v{VERSION_NUMBER}\.{VERSION_NUMBER}\.{VERSION_NUMBER}-beta\.{VERSION_NUMBER}')
+DESKTOP_BETA_TAG = re.compile(
+    rf'desktop(?:-macos)?-v{VERSION_NUMBER}\.{VERSION_NUMBER}\.{VERSION_NUMBER}-beta\.{VERSION_NUMBER}')
 WEB_DEPLOYMENT_JOBS = ('deploy tested artifact to Netlify',
                        'deploy tested artifact to Cloudflare Workers')
 DEPLOYMENT_STEP_EVIDENCE = {
@@ -104,7 +104,7 @@ def collect(repo: Path, main_ref: str, metadata: object) -> tuple[list, list]:
             seen.add(tag)
             git(repo, 'check-ref-format', 'refs/tags/' + tag)
             sha = git(repo, 'rev-parse', '--verify', 'refs/tags/' + tag + '^{commit}')
-            desktop_beta = release.get('prerelease') is True and MAC_BETA_TAG.fullmatch(tag) is not None
+            desktop_beta = release.get('prerelease') is True and DESKTOP_BETA_TAG.fullmatch(tag) is not None
             if sha not in reachable:
                 # Rebasing a published beta can change the commit ID but preserve its full tree.
                 if not desktop_beta or git(repo, 'rev-parse', '--verify', sha + '^{tree}') not in main_trees:
