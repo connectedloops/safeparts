@@ -59,4 +59,5 @@ jobs:
           Import-Module "$vs\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
           Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=${{ matrix.arch }} -host_arch=${{ matrix.arch }} -vcvars_ver=14.44'
           if ($env:VCToolsVersion -notlike '14.44.*' -or !$env:VCToolsRedistDir) { throw 'Missing v143 tools or redistributables' }
-          ./apps/desktop/scripts/build_windows.ps1
+          $portable = '${{ matrix.arch }}' -eq 'x64'
+          ./apps/desktop/scripts/build_windows.ps1 -Portable:$portable
