@@ -1,9 +1,10 @@
 #requires -Version 7.0
-param([switch] $DesktopActions)
+param([switch] $DesktopActions, [switch] $Portable)
 
 $ErrorActionPreference = 'Stop'
 $arch = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant()
 $rustArch = @{ x64 = 'x86_64'; arm64 = 'aarch64' }[$arch]
+if ($Portable -and $arch -ne 'x64') { throw 'The Windows portable candidate requires native x64.' }
 if (!$rustArch -or $env:VSCMD_ARG_TGT_ARCH -ne $arch -or !$env:VCToolsRedistDir) {
     throw 'Use an x64 or ARM64 native Visual Studio developer shell with the matching C++ redistributables.'
 }
@@ -27,7 +28,7 @@ try {
         throw "Use Rust 1.93.0 ($rustArch-pc-windows-msvc) without a target override."
     }
     $rust
-    cmake -S apps/desktop -B $build -G Ninja -DCMAKE_CXX_COMPILER=cl.exe -DCMAKE_BUILD_TYPE=Release `
+    cmake -S apps/desktop -B $build -G Ninja "-DCMAKE_CXX_COMPILER=cl.exe" -DCMAKE_BUILD_TYPE=Release `
         "-DQt6_DIR=$qt/lib/cmake/Qt6" "-DDESKTOP_RUST_TARGET_DIR=$output/cargo" `
         -DBUILD_TESTING=ON "-DDESKTOP_ACTIONS_TEST=$actions"
     if ($LASTEXITCODE) { throw 'CMake configuration failed.' }
@@ -49,21 +50,41 @@ try {
 # Start empty without deleting a previous installation, user files or test evidence.
 $stage = (New-Item -ItemType Directory -Path "$output\stage-$([guid]::NewGuid())").FullName
 $app = (New-Item -ItemType Directory -Path "$stage\Safeparts 測試").FullName
-Copy-Item -LiteralPath "$build\Safeparts.exe", "$repo\LICENSE" -Destination $app
+$sources = [ordered]@{ 'Safeparts.exe' = "$build\Safeparts.exe"; 'LICENSE' = "$repo\LICENSE" }
 foreach ($dll in 'Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll') {
-    Copy-Item -LiteralPath "$qt\bin\$dll" -Destination $app
+    $sources.Add($dll, "$qt\bin\$dll")
 }
 foreach ($plugin in 'platforms\qwindows.dll', 'styles\qmodernwindowsstyle.dll') {
-    $dir = New-Item -ItemType Directory -Path "$app\$(Split-Path -Parent $plugin)"
-    Copy-Item -LiteralPath "$qt\plugins\$plugin" -Destination $dir
+    $null = New-Item -ItemType Directory -Path "$app\$(Split-Path -Parent $plugin)"
+    $sources.Add($plugin, "$qt\plugins\$plugin")
+}
+foreach ($dll in Get-ChildItem -LiteralPath $crt[0].FullName -File -Filter '*.dll') {
+    $sources.Add($dll.Name, $dll.FullName)
+}
+$expected = [ordered]@{}
+foreach ($name in $sources.Keys) {
+    $source = $sources[$name]
+    $expected.Add($name, (Get-FileHash -LiteralPath $source).Hash)
+    Copy-Item -LiteralPath $source -Destination "$app\$name"
 }
 Set-Content -LiteralPath "$app\qt.conf" -Encoding ascii -Value '[Paths]', 'Plugins=.'
-Get-ChildItem -LiteralPath $crt[0].FullName -File -Filter '*.dll' | Copy-Item -Destination $app
+$expected.Add('qt.conf', (Get-FileHash -LiteralPath "$app\qt.conf").Hash)
 
 & "$PSScriptRoot\smoke_windows.ps1" -AppDir $app
 Rename-Item -LiteralPath $app -NewName Safeparts
 $install = "$stage\Safeparts"
-Get-ChildItem -LiteralPath $install -File -Recurse | Get-FileHash -Algorithm SHA256 | ForEach-Object {
-    "$($_.Hash)  $([IO.Path]::GetRelativePath($install, $_.Path))"
-} | Set-Content -LiteralPath "$stage\SHA256SUMS"
+$manifest = foreach ($name in $expected.Keys) {
+    if ((Get-FileHash -LiteralPath "$install\$name").Hash -ne $expected[$name]) {
+        throw "Staged $name differs from the original build input."
+    }
+    "$($expected[$name])  $name"
+}
+Set-Content -LiteralPath "$stage\SHA256SUMS" -Value $manifest
 Write-Host "Local staging passed: $install\Safeparts.exe"
+
+if ($Portable) {
+    & "$PSScriptRoot\package_windows.ps1" -StageDir $stage -SourceHashes $expected
+    & "$PSScriptRoot\test_portable_windows.ps1" -StageDir $stage
+    if ($LASTEXITCODE) { throw 'Portable smoke test failed.' }
+    Write-Host "Local portable candidate passed: $stage\Safeparts-Portable-x64.exe"
+}
