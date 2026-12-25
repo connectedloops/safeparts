@@ -18,6 +18,9 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Features
 
+- feat&#40;desktop&#41;&#58; build and stage the native Windows Qt app ([c1daa5f](https://github.com/connectedloops/safeparts/commit/c1daa5ff7567ac0f943a8432d7e298841da71fc9))
+- feat&#40;desktop&#41;&#58; validate private Windows exports on the open handle ([5d76ced](https://github.com/connectedloops/safeparts/commit/5d76ceda06a4fd52478d71e142ef57ccae2aa700))
+- feat&#40;desktop&#41;&#58; bound Windows clipboard transfers and preserve failed cuts ([41b3bc2](https://github.com/connectedloops/safeparts/commit/41b3bc2ddee930489bfb94e8ab8663f8626d2f12))
 - feat&#40;bridge&#41;&#58; refresh accepted protected metadata without resending shares ([86eaba5](https://github.com/connectedloops/safeparts/commit/86eaba5af30462faf724b05a857ffb86d9675f92))
 - feat&#40;desktop&#41;&#58; route File commands to the current operation ([e0534b4](https://github.com/connectedloops/safeparts/commit/e0534b459be0700af8b6db0eb32bec5d35b7bf1e))
 - feat&#40;desktop&#41;&#58; fit both workspaces and reveal results at the point of use ([4739dad](https://github.com/connectedloops/safeparts/commit/4739dad3421207391c2c3869ecd72f921761f604))
@@ -47,6 +50,12 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Fixes
 
+- fix&#40;changelog&#41;&#58; group combined desktop betas with Mac prereleases ([9e1fcaa](https://github.com/connectedloops/safeparts/commit/9e1fcaae686697f44765ddb12825ff5f1f812812))
+- fix&#40;desktop&#41;&#58; remap local Rust source paths in Windows portable builds ([1fd4a70](https://github.com/connectedloops/safeparts/commit/1fd4a7086534933312471c11d6f600c3a3a602e3))
+- fix&#40;desktop&#41;&#58; support Home and End in Windows share format menus ([93000b5](https://github.com/connectedloops/safeparts/commit/93000b57c25c036c90406d0f43215e1602ab9d31))
+- fix&#40;desktop&#41;&#58; preflight Windows export directories before creation ([e94e94f](https://github.com/connectedloops/safeparts/commit/e94e94f605c99ff0a2b7eb748cb3c03e1fab51f1))
+- fix&#40;desktop&#41;&#58; preserve exact Windows recovered selections on copy ([8b10f37](https://github.com/connectedloops/safeparts/commit/8b10f37ac7944cc297b880b694e688e19eb9b455))
+- fix&#40;desktop&#41;&#58; explain possible empty files after Windows save failure ([d2ceac7](https://github.com/connectedloops/safeparts/commit/d2ceac765943c86069152258ce2829789ae83619))
 - fix&#40;dx&#41;&#58; keep the Chromium gate headless when PWDEBUG is set ([ea216af](https://github.com/connectedloops/safeparts/commit/ea216afff3119a1918d28ceb24d317d18b320371))
 - fix&#40;dx&#41;&#58; check local Chromium before running the safety gate ([1a91aca](https://github.com/connectedloops/safeparts/commit/1a91acacfc9d9d57cb84805267f55fddc90782be))
 - fix&#40;scan&#41;&#58; verify every locked Cargo identity before claiming coverage ([1d463d3](https://github.com/connectedloops/safeparts/commit/1d463d35ec40592c80a6256938d057e13fd08e05))
@@ -180,6 +189,12 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Documentation
 
+- docs&#40;desktop&#41;&#58; guide Windows and Mac users through beta downloads and recovery ([7a34c78](https://github.com/connectedloops/safeparts/commit/7a34c780adf34236e8160335f2b8e0ffcb9eef59))
+- docs&#40;desktop&#41;&#58; align release and verification guides for Windows and Mac ([f318da6](https://github.com/connectedloops/safeparts/commit/f318da696c34d139c80baf28f413e695aa484730))
+- docs&#40;desktop&#41;&#58; explain local Windows beta checks and license review ([667c4aa](https://github.com/connectedloops/safeparts/commit/667c4aa14f9c505959b0d6e2532cc38332edd093))
+- docs&#40;desktop&#41;&#58; distinguish native Windows acquisition from paste limits ([1caafc9](https://github.com/connectedloops/safeparts/commit/1caafc98c5ed3fcb8ed316e63f3d4b528e2514f1))
+- docs&#40;desktop&#41;&#58; explain Windows stage relocation and icon generation ([08833ce](https://github.com/connectedloops/safeparts/commit/08833ceba0aa1700128b1c6e2afde536c8db7e41))
+- docs&#40;desktop&#41;&#58; separate Windows development builds from public downloads ([a8a3f6b](https://github.com/connectedloops/safeparts/commit/a8a3f6b67cae33b84bcd846ba699d667b51ea03b))
 - docs&#40;desktop&#41;&#58; point Mac downloads and recovery help to Beta 2 ([19543a9](https://github.com/connectedloops/safeparts/commit/19543a97dde760076724327f345ce46ab77ae406))
 - docs&#40;agents&#41;&#58; allow checked&#45;in Playwright suites for local verification ([5eeea2a](https://github.com/connectedloops/safeparts/commit/5eeea2a4e3dc9553155ab94bf2de053c207a9f6b))
 - docs&#40;dev&#41;&#58; distinguish protected reinspection from initial Qt admission ([52aa3aa](https://github.com/connectedloops/safeparts/commit/52aa3aa575ce77008dd9ddfa36ce49c23b7409e1))
@@ -242,6 +257,9 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Tests
 
+- test&#40;desktop&#41;&#58; verify concurrent standalone Windows launches and cleanup ([9c72fdb](https://github.com/connectedloops/safeparts/commit/9c72fdb6f2ed4bf34583534d7567d8280caf16cd))
+- test&#40;desktop&#41;&#58; exercise redirected Windows exports without symlink privilege ([11f3d5e](https://github.com/connectedloops/safeparts/commit/11f3d5ec4d8ba2653b850aa03936f68b1c04dad3))
+- test&#40;desktop&#41;&#58; reject emulated Windows smoke launches ([20bb46b](https://github.com/connectedloops/safeparts/commit/20bb46bc3349f1c559a19d5aaf79301caf99b657))
 - test&#40;desktop&#41;&#58; check permissions on share and recovery saves ([03c022b](https://github.com/connectedloops/safeparts/commit/03c022b5ef0244d18fd8f577917fa5c706131db3))
 - test&#40;web&#41;&#58; fail count regressions on the first attempt ([a227e96](https://github.com/connectedloops/safeparts/commit/a227e962447aa420123a7e4493f708447c70a4f5))
 - test&#40;cli&#41;&#58; cover short writes and both closed stdout paths ([5d47597](https://github.com/connectedloops/safeparts/commit/5d4759756cdbcdc75ec2f37d799177165057fe93))
@@ -275,12 +293,18 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Build
 
+- build&#40;desktop&#41;&#58; record the source and checked Windows portable payload ([d87017f](https://github.com/connectedloops/safeparts/commit/d87017fc77a8705fc53784cbd958d32f47fc6a82))
+- build&#40;desktop&#41;&#58; collect offline Windows license and source review material ([0a8d29d](https://github.com/connectedloops/safeparts/commit/0a8d29d733ee80b5a28cf6b44593e0cba68c4b0f))
+- build&#40;desktop&#41;&#58; package a local Windows x64 portable beta candidate ([f058b8c](https://github.com/connectedloops/safeparts/commit/f058b8cfcd21a2d00661527d318057c8733d6637))
 - build&#40;desktop&#41;&#58; identify the second Mac beta as build 2 ([b074e2c](https://github.com/connectedloops/safeparts/commit/b074e2cca8479fd42c50137cf7f4e22dbfb2a6fe))
 - build&#40;web&#41;&#58; reject component files outside the Vite module graph ([ea382bd](https://github.com/connectedloops/safeparts/commit/ea382bdbe320e0fff0bdb2c6a23bcd5b913e79f4))
 - build&#40;security&#41;&#58; add reproducible scoped dependency reports ([6e3d748](https://github.com/connectedloops/safeparts/commit/6e3d7486e453f3c37786c287290f26b78683981f))
 
 ### Automation
 
+- ci&#40;desktop&#41;&#58; isolate Windows builds from installer output ([273994d](https://github.com/connectedloops/safeparts/commit/273994dd2281f237684afedaba150621e8bad621))
+- ci&#40;desktop&#41;&#58; check the portable launcher on Windows x64 ([3c8b950](https://github.com/connectedloops/safeparts/commit/3c8b950aec919d54e1ca6652f612772e2f12af34))
+- ci&#40;desktop&#41;&#58; exercise native Windows x64 and ARM64 Qt builds ([d0a0aea](https://github.com/connectedloops/safeparts/commit/d0a0aeab8f9bf9812f4ccbfc2c6de0d065ec0348))
 - ci&#58; run dependency fixtures and extend local recovery safety checks ([6b43998](https://github.com/connectedloops/safeparts/commit/6b4399843086cd38f687b8da932df72d86376172))
 - ci&#58; exercise protected recovery capacity and Qt editor regressions ([9273eb4](https://github.com/connectedloops/safeparts/commit/9273eb430377a0640e1ea2734ec4745b46cb5f25))
 - ci&#58; require native Mac file checks and add focused safety verification ([b1f57c8](https://github.com/connectedloops/safeparts/commit/b1f57c892b9cd350296521d95af8823c983b111c))
