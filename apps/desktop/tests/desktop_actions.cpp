@@ -1286,6 +1286,13 @@ private slots:
             button->setFocus();
             QTest::keyClick(button, Qt::Key_Space);
         };
+        // The inset focus highlight must leave the edges of both buttons clickable.
+        QTest::mouseClick(required<QPushButton>(&window, "thresholdInputPlus"),
+                          Qt::LeftButton, Qt::NoModifier, QPoint(0, 14));
+        QCOMPARE(needed->value(), 3);
+        auto *minus = required<QPushButton>(&window, "thresholdInputMinus");
+        QTest::mouseClick(minus, Qt::LeftButton, Qt::NoModifier, QPoint(minus->width() - 1, 14));
+        QCOMPARE(needed->value(), 2);
         step("thresholdInputPlus");
         QCOMPARE(needed->value(), 3);
         step("shareCountInputMinus");

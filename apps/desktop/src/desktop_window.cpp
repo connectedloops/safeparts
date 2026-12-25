@@ -255,6 +255,12 @@ public:
     }
 
 protected:
+    void focusInEvent(QFocusEvent *event) override {
+        if (event->reason() != Qt::ActiveWindowFocusReason)
+            keyboardFocus_ = event->reason() != Qt::MouseFocusReason;
+        QTabBar::focusInEvent(event);
+    }
+
     void paintEvent(QPaintEvent *) override {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
@@ -278,8 +284,11 @@ protected:
             DesktopStyle::icon(i ? Symbol::Combine : Symbol::Split, color).paint(&painter, left, 10, 16, 16);
             painter.setPen(color);
             painter.drawText(QRect(left + 22, 0, textWidth, height()), Qt::AlignCenter, tabText(i));
-            if (active && hasFocus())
-                painter.drawLine(left + 22, 26, left + 22 + textWidth, 26);
+            if (active && hasFocus() && keyboardFocus_) {
+                painter.setBrush(Qt::NoBrush);
+                painter.setPen(QPen(color, 2));
+                painter.drawRoundedRect(tab.adjusted(3, 3, -3, -3), 12, 12);
+            }
         }
     }
 
@@ -293,6 +302,8 @@ protected:
             event->ignore();
             return;
         }
+        keyboardFocus_ = false;
+        update();
         setCurrentIndex(event->position().x() < width() / 2.0 ? 0 : 1);
         setFocus(Qt::MouseFocusReason);
         event->accept();
@@ -301,6 +312,8 @@ protected:
     QSize tabSizeHint(int) const override { return QSize(116, 36); }
     void wheelEvent(QWheelEvent *event) override { event->ignore(); }
     void keyPressEvent(QKeyEvent *event) override {
+        keyboardFocus_ = true;
+        update();
         if (event->key() == Qt::Key_Left || event->key() == Qt::Key_Up || event->key() == Qt::Key_Home) {
             setCurrentIndex(0);
             event->accept();
@@ -313,6 +326,8 @@ protected:
         }
         QTabBar::keyPressEvent(event);
     }
+private:
+    bool keyboardFocus_ = false;
 };
 
 QLabel *label(const QString &text, bool secondary = false) {
@@ -394,6 +409,14 @@ QWidget *rule(bool vertical = false) {
     return line;
 }
 
+class StepButton final : public SymbolButton {
+public:
+    using SymbolButton::SymbolButton;
+protected:
+    // The stylesheet margin insets the highlight, not the click target.
+    bool hitButton(const QPoint &pos) const override { return rect().contains(pos); }
+};
+
 QWidget *stepper(QSpinBox *input) {
     auto *box = new QFrame;
     box->setFixedSize(134, 30);
@@ -402,7 +425,7 @@ QWidget *stepper(QSpinBox *input) {
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
     for (bool increase : {false, true}) {
-        auto *step = new SymbolButton({}, increase ? Symbol::Plus : Symbol::Minus, true);
+        auto *step = new StepButton({}, increase ? Symbol::Plus : Symbol::Minus, true);
         step->setProperty("step", true);
         step->setFixedSize(39, 28);
         step->setAutoRepeat(true);
