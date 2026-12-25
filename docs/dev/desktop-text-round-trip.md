@@ -2,7 +2,7 @@
 
 The [public Apple silicon beta](surfaces/release.md#mac-desktop-beta) uses [Qt Widgets](../../apps/desktop/AGENTS.md) and the [Rust CXX bridge](../../crates/safeparts_desktop_bridge/AGENTS.md). See [verification](verification.md#mac-desktop-beta) for prerequisites. The commands below test development builds, not the downloaded ZIP.
 
-The local prototype uses Qt Widgets to group settings and show results in separate cards. These changes aren’t in the published beta.
+The Mac and [Windows](desktop-windows.md) builds share the same Split and Combine forms and result cards. Save your work before switching modes.
 
 ## Run and test
 
@@ -34,7 +34,7 @@ Printing remains deferred. Closing [issue 151](https://github.com/connectedloops
 
 ## Mac controls and layout
 
-The local build opens at 700x560 and shrinks to 600x480. The toolbar stays in place while the inputs and results scroll below it. Extra space goes to the editors and result cards. Qt uses the system scrollbar preference. The app does not save window geometry.
+The Mac window opens at 700x560 and shrinks to 600x480. The toolbar stays in place while the inputs and results scroll below it. Extra space goes to the editors and result cards. Qt uses the system scrollbar preference. The app does not save window geometry.
 
 In Split, click the switch beside **Protect with passphrase** or focus it and press Space. Clicking the label or the rest of the row does nothing. The fields open below the switch. If there’s room on screen, the window grows downward to keep the switch in place.
 

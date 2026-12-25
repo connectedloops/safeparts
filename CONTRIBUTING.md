@@ -4,7 +4,7 @@ Thanks for helping with Safeparts.
 
 Start with the developer docs: [`docs/dev/README.md`](docs/dev/README.md).
 
-Work on the Rust core, CLI, TUI, WASM, web, help or the [Qt Mac beta](docs/dev/desktop-text-round-trip.md). The CLI and TUI support Linux, macOS and Windows. The [public desktop prerelease](docs/dev/surfaces/release.md#mac-desktop-beta) is for Apple silicon only. Leave the retired Tauri, SwiftUI, WinUI and UniFFI sources untouched.
+Work on the Rust core, CLI, TUI, WASM, web, help or the [Qt desktop beta](docs/dev/surfaces/release.md#desktop-prerelease) for Windows x64 and Apple silicon Macs. The CLI and TUI support Linux, macOS and Windows. Leave the retired Tauri, SwiftUI, WinUI and UniFFI sources untouched.
 
 ## Before you edit
 
@@ -25,7 +25,7 @@ Run the checks for the area you changed. The local aggregate gate is:
 mise run verify
 ```
 
-[Verification](docs/dev/verification.md#one-command-checks) lists exactly what this gate runs and the additional CI checks it omits. For desktop changes, also run [the bridge guard and local Qt tests](docs/dev/verification.md#mac-desktop-beta). Neither CI nor `mise run verify` builds the Qt app.
+[Verification](docs/dev/verification.md#one-command-checks) lists exactly what this gate runs and the additional CI checks it omits. For desktop changes, follow the [Mac](docs/dev/verification.md#mac-desktop-beta) or [Windows](docs/dev/verification.md#windows-desktop-beta) checks. Windows CI builds the Qt app and tests staging separately from `mise run verify`.
 
 ## Security-sensitive work
 

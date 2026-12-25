@@ -22,7 +22,7 @@ The project ships as a single repo with multiple deliverables:
 - Web UI (Vite + React): `web/`
 - Help website (Astro Starlight, i18n): `web/help/`
 
-CLI/TUI archives support Linux, macOS, and Windows. The [desktop betas](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.3) target Windows x64 and Apple silicon Macs. Tauri, native SwiftUI macOS,
+CLI/TUI archives support Linux, macOS, and Windows. [Safeparts Desktop 0.1.0 Beta 4](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4) targets Windows x64 and Apple silicon Macs. Tauri, native SwiftUI macOS,
 native WinUI Windows, and their dedicated UniFFI bridge are retired. Their source
 remains dormant reference outside supported builds, tests, packaging, and feature
 parity.
@@ -137,9 +137,9 @@ Requirements:
 
 ### 2.7 Safeparts Desktop for Windows and Mac
 
-- Split a note (UTF-8 with LF line endings) or one file (exact bytes). Default to 2 of 3, Words and no passphrase. Require exact confirmation when enabling protection.
+- Split a note (UTF-8 with LF line endings) or one file (exact bytes). Default to 2 of 3, Words and no passphrase. Keep Needed to recover at or below Shares to create without changing the other count. The passphrase switch reveals two fields that must match exactly.
 - Combine pasted or loaded shares using Auto by default or an explicit encoding. Recover unprotected V1/V2 and protected V2 shares within [desktop limits](docs/dev/feature-matrix.md#mac-desktop-beta).
-- Save each share separately and recovered bytes exactly. Display and copy recovered text only when it is valid UTF-8. Switching modes discards unsaved work.
+- Save each share separately and recovered bytes exactly. Display and copy recovered text only when it is valid UTF-8. Inputs returns to the form without discarding results. Editing inputs or settings invalidates the result. Save before switching modes, which discards unsaved work.
 - Run core operations locally on one worker through the Rust CXX adapter. Qt handles presentation and explicit clipboard and file access.
 
 ---
@@ -162,8 +162,8 @@ Local-first:
 Portability:
 
 - The core and terminal tools support Linux, macOS, and Windows.
-- Windows 0.1.0 Beta 1 is an unsigned portable EXE or ZIP for x64. ARM64 remains a development target.
-- Mac 0.1.0 Beta 2 targets macOS 15.5 on Apple silicon and is not notarized. Testing on a development Mac does not establish clean-install, offline, minimum-version or Gatekeeper behavior.
+- The Windows x64 build comes as an unsigned portable EXE or ZIP. ARM64 remains a development target.
+- The Mac build targets macOS 15.5 on Apple silicon. It has an ad hoc signature and no Apple notarization. Testing on a development Mac does not establish clean-install, offline, minimum-version or Gatekeeper behavior.
 - Web and docs build into a single static bundle for easy self-hosting.
 
 ---
@@ -173,7 +173,7 @@ Portability:
 Rust:
 
 - Linux Rust CI checks the CXX bridge policy and runs formatting, Clippy and all-feature workspace tests, including the bridge. [Qt tests and packaging](docs/dev/verification.md#mac-desktop-beta) run separately on a development Mac.
-- The `v*` release workflow publishes CLI/TUI archives and checksums only. Desktop prereleases use separate tags and packaging.
+- The `v*` release workflow publishes CLI/TUI archives and checksums only. The Windows and Mac builds share one `desktop-v*` prerelease and checksum manifest.
 
 Web and help:
 
