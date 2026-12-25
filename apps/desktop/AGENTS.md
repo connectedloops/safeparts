@@ -44,6 +44,7 @@ Owns the shared Qt Widgets app for text and exact-byte files, the Apple silicon 
 ## Verification
 
 - Windows: from a matching MSVC developer shell run `pwsh -NoProfile -File ./apps/desktop/scripts/build_windows.ps1`. Use `-DesktopActions` only in an isolated interactive session with a disposable clipboard. Keep staged DLLs and plugins with `Safeparts.exe`. Verify its PE machine against the host before smoke launch; emulation is not native evidence. Neither the Windows workflow nor a local smoke test constitutes release qualification.
+- On Windows, CTest sets `QT_QPA_FONTDIR` to `%SystemRoot%\Fonts` only for offscreen tests so Qt can measure text with system fonts.
 - For x64, add `-Portable` to build and test two concurrent relocated launches. Verify the runtime hashes, ACLs, DLL locations and cleanup. Follow the [Windows guide](../../docs/dev/desktop-windows.md#collect-license-material-for-review) for local license evidence. Report source, license and replacement checks separately from staging.
 - Rust CI runs the bridge policy guard, workspace tests and isolated protected reinspection at 160 MiB. Native macOS runs `desktop-file-io` (umasks `000`, `022`, `077`) and offscreen `desktop-paste-admission` with Qt 6.9.1. Run the [local offscreen mode, passphrase and Recovery admission actions](../../docs/agents/checks.md#qt-mac-app) and full Qt checks on the [development Mac](../../docs/dev/verification.md#mac-desktop-beta).
 - Mac build: `mise run desktop:build`
