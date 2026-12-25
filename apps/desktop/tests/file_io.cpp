@@ -376,7 +376,14 @@ private slots:
         QCOMPARE(output.readAll(), QByteArray("original"));
     }
 
+    void exports_reject_redirected_directories_before_creation_or_overwrite_data() {
+        QTest::addColumn<bool>("junction");
+        QTest::newRow("junction") << true;
+        QTest::newRow("symbolic-link") << false;
+    }
+
     void exports_reject_redirected_directories_before_creation_or_overwrite() {
+        QFETCH(bool, junction);
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         const QString target = directory.filePath(QStringLiteral("real"));
@@ -388,12 +395,28 @@ private slots:
                  FileIo::Status::Ok);
         const auto name = QDir::toNativeSeparators(link).toStdWString();
         const auto source = QDir::toNativeSeparators(target).toStdWString();
-        if (!CreateSymbolicLinkW(name.c_str(), source.c_str(), SYMBOLIC_LINK_FLAG_DIRECTORY
-                                                               | SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE)) {
+        if (junction) {
+            // Exercise redirected exports even without Developer Mode or symlink privilege.
+            // Use fixed relative names so the shell never interprets a temporary path.
+            wchar_t system[MAX_PATH]{};
+            const UINT length = GetSystemDirectoryW(system, MAX_PATH);
+            QVERIFY(length && length < MAX_PATH);
+            QProcess command;
+            command.setWorkingDirectory(directory.path());
+            command.start(QString::fromWCharArray(system) + QStringLiteral("/cmd.exe"),
+                          {QStringLiteral("/d"), QStringLiteral("/c"), QStringLiteral("mklink"),
+                           QStringLiteral("/J"), QStringLiteral("alias"), QStringLiteral("real")});
+            QVERIFY(command.waitForFinished(10000));
+            QCOMPARE(command.exitStatus(), QProcess::NormalExit);
+            QCOMPARE(command.exitCode(), 0);
+        } else if (!CreateSymbolicLinkW(name.c_str(), source.c_str(), SYMBOLIC_LINK_FLAG_DIRECTORY
+                                                                     | SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE)) {
             if (GetLastError() == ERROR_PRIVILEGE_NOT_HELD)
                 QSKIP("Creating a test symlink requires Developer Mode or symlink privilege");
             QFAIL("Could not create a directory symlink");
         }
+        const auto removeLink = qScopeGuard([&] { RemoveDirectoryW(name.c_str()); });
+        QVERIFY(QFile::exists(link + existing));
         QCOMPARE(io.writeDirect(link + existing, SecureByteBuffer{}), FileIo::Status::OpenFailed);
         for (const auto &suffix : {QStringLiteral("/new"), QStringLiteral("/nested/new")}) {
             QCOMPARE(io.writeDirect(link + suffix, SecureByteBuffer{}), FileIo::Status::OpenFailed);
