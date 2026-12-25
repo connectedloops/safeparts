@@ -32,6 +32,8 @@
 #include <QMetaObject>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPainterPath>
+#include <QScreen>
 #include <QStyle>
 #include <QTextDocument>
 #include <QPlainTextEdit>
@@ -200,17 +202,24 @@ public:
     ProtectionSwitch() : QCheckBox(QStringLiteral("Protect with passphrase")) {
         setFont(DesktopStyle::font(13, QFont::Medium));
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        setFocusPolicy(Qt::StrongFocus);
+        setFocusPolicy(Qt::TabFocus);
+        setAttribute(Qt::WA_MacShowFocusRect, false);
     }
 protected:
-    bool hitButton(const QPoint &pos) const override { return rect().contains(pos); }
+    bool hitButton(const QPoint &pos) const override { return trackShape().contains(pos); }
+    void mousePressEvent(QMouseEvent *event) override {
+        QCheckBox::mousePressEvent(event);
+        if (event->isAccepted())
+            setFocus(Qt::MouseFocusReason);
+    }
     void paintEvent(QPaintEvent *) override {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
         DesktopStyle::icon(Symbol::Lock, DesktopStyle::muted()).paint(&p, 18, (height() - 18) / 2, 18, 18);
         p.setPen(palette().color(QPalette::WindowText));
         p.drawText(rect().adjusted(44, 0, -60, 0), Qt::AlignLeft | Qt::AlignVCenter, text());
-        const QRectF track(width() - 54, (height() - 22) / 2, 36, 22);
+        const auto shape = trackShape();
+        const auto track = shape.boundingRect();
         const bool dark = DesktopStyle::dark();
         if (hasFocus()) {
             p.setPen(QPen(DesktopStyle::accent(), 2));
@@ -218,9 +227,15 @@ protected:
         }
         p.setPen(Qt::NoPen);
         p.setBrush(isChecked() ? QColor(dark ? 0x159a86 : 0x008670) : QColor(dark ? 0x737779 : 0xc5c9cb));
-        p.drawRoundedRect(track, 11, 11);
+        p.drawPath(shape);
         p.setBrush(Qt::white);
         p.drawEllipse(track.topLeft() + QPointF(isChecked() ? 25 : 11, 11), 9, 9);
+    }
+private:
+    QPainterPath trackShape() const {
+        QPainterPath shape;
+        shape.addRoundedRect(width() - 54, (height() - 22) / 2, 36, 22, 11, 11);
+        return shape;
     }
 };
 
@@ -604,8 +619,34 @@ public:
         layout->addLayout(body, 1);
         layout_ = layout;
     }
+    void showPassphraseFields(QWidget *fields, bool enabled) {
+        // The trailing stretch absorbs the fields in file mode; never borrow editor height if we can grow.
+        const int spare = body->itemAt(body->count() - 1)->geometry().height();
+        fields->setVisible(enabled);
+        auto *host = window();
+        const bool normal = host->isVisible() && !host->isMaximized() && !host->isFullScreen()
+                            && !host->isMinimized();
+        if (!enabled) {
+            const int added = std::exchange(addedHeight_, 0);
+            if (normal && added && host->size() == expandedSize_)
+                host->resize(host->width(), host->height() - added);
+            return;
+        }
+        if (!normal || !host->screen())
+            return;
+        const int needed = fields->heightForWidth(toggle->width()) - spare;
+        const int room = host->screen()->availableGeometry().bottom() - host->frameGeometry().bottom();
+        addedHeight_ = std::max(0, std::min({needed, room, host->maximumHeight() - host->height()}));
+        if (addedHeight_) {
+            expandedSize_ = host->size() + QSize(0, addedHeight_);
+            host->resize(expandedSize_);
+        }
+    }
     void fit(int height) {
-        const bool compact = height <= 485;
+        if (addedHeight_ && window()->size() != expandedSize_)
+            addedHeight_ = 0;
+        // Automatic expansion must not switch the form out of its compact layout.
+        const bool compact = height - addedHeight_ <= 485;
         const int gap = compact ? 12 : 16;
         strut->setFixedHeight(height);
         layout_->setContentsMargins(0, gap, 0, compact ? 16 : 22);
@@ -627,6 +668,8 @@ public:
 private:
     QWidget *strut;
     QVBoxLayout *layout_;
+    QSize expandedSize_;
+    int addedHeight_ = 0;
 };
 
 class Page final : public QScrollArea {
@@ -1042,8 +1085,8 @@ QWidget *DesktopWindow::buildCreatePage() {
     passphraseLayout->addWidget(hint, 2, 0, 1, 2);
     createPassphrasePanel_->hide();
     settingsLayout->addWidget(createPassphrasePanel_);
-    connect(protectWithPassphrase_, &QCheckBox::toggled, this, [this](bool enabled) {
-        createPassphrasePanel_->setVisible(enabled);
+    connect(protectWithPassphrase_, &QCheckBox::toggled, this, [this, group](bool enabled) {
+        group->showPassphraseFields(createPassphrasePanel_, enabled);
         if (!enabled) {
             createPassphrase_->clearExact();
             confirmPassphrase_->clearExact();
@@ -1119,7 +1162,10 @@ QWidget *DesktopWindow::buildCreatePage() {
             refreshFileActions();
         });
     }
-    return new Page(group, result);
+    auto *page = new Page(group, result);
+    // Qt otherwise gives the scroll area focus before the switch can reject a label click.
+    page->setFocusPolicy(Qt::TabFocus);
+    return page;
 }
 
 QWidget *DesktopWindow::buildRecoverPage() {

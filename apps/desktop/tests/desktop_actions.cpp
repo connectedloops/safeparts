@@ -33,6 +33,7 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScopeGuard>
+#include <QScreen>
 #include <QScrollBar>
 #include <QScrollArea>
 #include <QStyleHints>
@@ -857,6 +858,146 @@ private slots:
         QTRY_COMPARE(page->verticalScrollBar()->maximum(), 0);
         QCOMPARE(page->verticalScrollBar()->value(), 0);
         QVERIFY(fullyVisible(required<QWidget>(&window, "createSurface")));
+    }
+    void protectionSwitchUsesOnlyItsTrackAndKeepsKeyboardFocus() {
+        DesktopWindow window;
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        activateForShortcuts(window);
+        auto *toggle = required<QCheckBox>(&window, "protectWithPassphrase");
+        auto *accessible = QAccessible::queryAccessibleInterface(toggle);
+        QVERIFY(accessible);
+        QCOMPARE(accessible->role(), QAccessible::CheckBox);
+        QCOMPARE(accessible->text(QAccessible::Name), QStringLiteral("Protect with passphrase"));
+        auto *editor = required<ExactTextEdit>(&window, "secretInput");
+        editor->setFocus();
+        QTRY_VERIFY(editor->hasFocus());
+        const auto click = [&](QPoint pos) {
+            QTest::mouseClick(window.windowHandle(), Qt::LeftButton, Qt::NoModifier, toggle->mapTo(&window, pos));
+        };
+        const int y = toggle->height() / 2;
+        const int x = toggle->width() - 36;
+        for (const auto &point : {QPoint(27, y), QPoint(60, y), toggle->rect().center(),
+                                  QPoint(x, 2), QPoint(x + 22, y), QPoint(x - 17, y - 10)}) {
+            click(point);
+            QVERIFY(!toggle->isChecked());
+            QCOMPARE(window.focusWidget(), editor);
+        }
+        click(QPoint(x, y));
+        QVERIFY(accessible->state().checked);
+        QTRY_VERIFY(toggle->hasFocus());
+        QVERIFY(toggle->focusPolicy() & Qt::TabFocus);
+        QVERIFY(!toggle->testAttribute(Qt::WA_MacShowFocusRect));
+        const auto focused = toggle->grab().toImage();
+        const auto scale = focused.devicePixelRatio();
+        QCOMPARE(focused.pixelColor(int(x * scale), int((y - 14) * scale)), DesktopStyle::accent());
+        click(QPoint(60, y));
+        QVERIFY(toggle->isChecked());
+        QCOMPARE(window.focusWidget(), toggle);
+        QTest::keyClick(toggle, Qt::Key_Space);
+        QVERIFY(!toggle->isChecked());
+    }
+    void protectionFieldsExpandDownAndRestoreOnlyAutomaticHeight() {
+        DesktopWindow window;
+        window.move(window.screen()->availableGeometry().topLeft());
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto *toggle = required<QCheckBox>(&window, "protectWithPassphrase");
+        auto *editor = required<ExactTextEdit>(&window, "secretInput");
+        auto *settings = required<QFrame>(&window, "settings");
+        auto *field = required<ExactTextEdit>(&window, "createPassphrase");
+        auto *split = required<QPushButton>(&window, "createButton");
+        // Offscreen Qt puts its menu inside the default window, leaving the form in compact mode.
+        for (const QSize size : {window.size(), window.size() + QSize(0, 24), window.minimumSize()}) {
+            window.resize(size);
+            QCoreApplication::processEvents();
+            const int room = window.screen()->availableGeometry().bottom() - window.frameGeometry().bottom();
+            if (room < field->parentWidget()->heightForWidth(toggle->width())) {
+                if (size == window.minimumSize())
+                    return QTest::qSkip("Screen cannot fit the expanded minimum window", __FILE__, __LINE__);
+                continue;
+            }
+            const auto top = window.frameGeometry().topLeft();
+            const auto source = editor->geometry();
+            const auto settingsTop = settings->pos();
+            const auto track = toggle->mapTo(&window, QPoint());
+            const int actionY = split->mapTo(&window, QPoint()).y();
+            toggle->setChecked(true);
+            QCoreApplication::processEvents();
+            const int growth = window.height() - size.height();
+            QVERIFY(growth > 0);
+            QCOMPARE(growth, field->parentWidget()->height());
+            QCOMPARE(window.frameGeometry().topLeft(), top);
+            QCOMPARE(editor->geometry(), source);
+            QCOMPARE(settings->pos(), settingsTop);
+            QCOMPARE(toggle->mapTo(&window, QPoint()), track);
+            QCOMPARE(split->mapTo(&window, QPoint()).y(), actionY + growth);
+            QVERIFY(fullyVisible(field) && fullyVisible(split));
+            QCOMPARE(pageFor(field)->verticalScrollBar()->maximum(), 0);
+            toggle->setChecked(false);
+            QTRY_COMPARE(window.size(), size);
+            QVERIFY(!field->isVisible());
+        }
+        toggle->setChecked(true);
+        const auto manual = window.minimumSize() + QSize(10, 10);
+        window.resize(manual);
+        toggle->setChecked(false);
+        QCOMPARE(window.size(), manual);
+        for (const auto *action : {"startOverAction", "combineModeAction"}) {
+            toggle->setChecked(true);
+            QVERIFY(window.height() > manual.height());
+            required<QAction>(&window, action)->trigger();
+            QTRY_COMPARE(window.size(), manual);
+            QVERIFY(!toggle->isChecked());
+        }
+    }
+    void protectionFieldsUseSpareSpaceAndRespectScreenBounds() {
+        DesktopWindow window;
+        window.setFileServicesForTests(std::make_shared<FileIo>(), [] {
+            return QStringLiteral(SAFEPARTS_REPO_ROOT
+                "/crates/safeparts_core/tests/fixtures/share_compatibility/v2-unprotected/base64url.txt");
+        }, {}, {});
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto *toggle = required<QCheckBox>(&window, "protectWithPassphrase");
+        auto *open = required<QAction>(&window, "openAction");
+        QTRY_VERIFY(open->isEnabled());
+        open->trigger();
+        QTRY_VERIFY(fullyVisible(required<QLabel>(&window, "secretFileMetadata")));
+        const auto initial = window.size();
+        toggle->setChecked(true);
+        QCoreApplication::processEvents();
+        QCOMPARE(window.size(), initial);
+        auto *split = required<QPushButton>(&window, "createButton");
+        QVERIFY(fullyVisible(split));
+        toggle->setChecked(false);
+        required<QPushButton>(&window, "useTextSecretButton")->click();
+        window.resize(window.minimumSize());
+        const auto screen = window.screen()->availableGeometry();
+        window.move(screen.left(), screen.bottom() - window.frameGeometry().height() + 1);
+        QCoreApplication::processEvents();
+        const int bottomLimit = std::max(screen.bottom(), window.frameGeometry().bottom());
+        toggle->setChecked(true);
+        QCoreApplication::processEvents();
+        QTRY_VERIFY(fullyVisible(split));
+        QVERIFY(window.frameGeometry().bottom() <= bottomLimit);
+        toggle->setChecked(false);
+        QCOMPARE(window.size(), window.minimumSize());
+
+        // Avoid moving a native desktop session into fullscreen during the action suite.
+        if (QGuiApplication::platformName() == QStringLiteral("offscreen")) {
+            for (const auto state : {Qt::WindowMaximized, Qt::WindowFullScreen}) {
+                window.setWindowState(state);
+                QCoreApplication::processEvents();
+                const auto managed = window.geometry();
+                toggle->setChecked(true);
+                QCoreApplication::processEvents();
+                QCOMPARE(window.geometry(), managed);
+                toggle->setChecked(false);
+                QVERIFY(window.windowState().testFlag(state));
+                QCOMPARE(window.geometry(), managed);
+            }
+        }
     }
     void resultsAndNewFieldsScrollIntoView() {
         const QString evidence = qEnvironmentVariable("DESKTOP_POLISH_SCREENSHOTS");
