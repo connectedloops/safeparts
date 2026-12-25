@@ -6,9 +6,9 @@ Owns the shared Qt Widgets app for text and exact-byte files, the Apple silicon 
 
 ## Ownership
 
-- `src/`: single-window Qt UI, one serialized Rust worker, exact text editor, bounded clipboard adapters, and direct file I/O.
+- `src/`: single-window Qt UI, one serialized Rust worker, exact text editor, bounded clipboard adapters, direct file I/O and the local x64 portable launcher.
 - `tests/`: generated-CXX contract, Qt user-action/lifecycle checks, and the repository-local macOS Accessibility helper source.
-- `scripts/`: generated bridge, local staging and launch checks, plus macOS runtime and license evidence.
+- `scripts/`: generated bridge, local staging, launch checks, license material and macOS runtime evidence.
 - `resources/`: platform metadata and icons derived from the active brand asset.
 - `CMakeLists.txt`: shared build and tests. Use `run.sh` on Mac and `scripts/build_windows.ps1` on Windows.
 
@@ -29,6 +29,7 @@ Owns the shared Qt Widgets app for text and exact-byte files, the Apple silicon 
 - Derive `resources/Safeparts.icns` and `resources/Safeparts.ico` from `web/public/icon-512.png`. See the [Mac](../../docs/dev/desktop-text-round-trip.md) and [Windows](../../docs/dev/desktop-windows.md) guides. Mac packaging requires `CFBundleExecutable` to name `Safeparts` exactly.
 - Do not add autonomous networking, persistence, content logs, session restoration, or undo history.
 - Local macOS material is arm64, ad-hoc signed, and inspected for a self-contained Qt runtime closure. Continue with installed Qt 6.9.1; do not acquire or upgrade Qt for this milestone. Normalize non-system loads to explicit in-bundle paths; reject unresolved or escaping dependencies, runpaths, and symlink targets. Delete only marker-owned staging directories under repository `target/`. Recreate package-owned CMake, Cargo, and generated-CXX directories before every package build, require a clean source tree, and bind manifests to the resulting build. Runtime evidence must verify the exact source and relocated trees, use path-component containment for loaded images, and prove bounded disappearance of the exact new process group on success and failure. The manifest must retain explicit blocked licensing/source/relinking obligations and untested clean-host, Gatekeeper, offline, and minimum-version gates. Keep local staging out of public downloads.
+- Keep Windows Beta 1 metadata on the unsigned x64 portable launcher. Package only the allowlisted files from the same build as the staged folder, with their original hashes. Preserve the folder for Qt library replacement tests. Each launch unpacks runtime files into a fresh user-only directory and removes only unchanged files and empty directories on normal exit. Keep release assets out of Windows CI.
 - The owner ended the issue 151 manual package campaign after representative Words and Base64url checks. Do not request more manual combinations or resume the campaign without explicit owner direction. Neither issue closure nor beta publication turns untested cases into passes or authorizes another release.
 
 ## Work Guidance
@@ -42,6 +43,7 @@ Owns the shared Qt Widgets app for text and exact-byte files, the Apple silicon 
 ## Verification
 
 - Windows: from a matching MSVC developer shell run `pwsh -NoProfile -File ./apps/desktop/scripts/build_windows.ps1`. Use `-DesktopActions` only in an isolated interactive session with a disposable clipboard. Keep staged DLLs and plugins with `Safeparts.exe`. Verify its PE machine against the host before smoke launch; emulation is not native evidence. Neither the Windows workflow nor a local smoke test constitutes release qualification.
+- For x64, add `-Portable` to build and test two concurrent relocated launches. Verify the runtime hashes, ACLs, DLL locations and cleanup. Follow the [Windows guide](../../docs/dev/desktop-windows.md#collect-license-material-for-review) for local license evidence. Report source, license and replacement checks separately from staging.
 - Rust CI runs the bridge policy guard, workspace tests and isolated protected reinspection at 160 MiB. Native macOS runs `desktop-file-io` (umasks `000`, `022`, `077`) and offscreen `desktop-paste-admission` with Qt 6.9.1. Run the [local offscreen mode, passphrase and Recovery admission actions](../../docs/agents/checks.md#qt-mac-app) and full Qt checks on the [development Mac](../../docs/dev/verification.md#mac-desktop-beta).
 - Mac build: `mise run desktop:build`
 - Mac public and Qt actions: `mise run desktop:test`. Test malformed clipboard bytes with `tests/raw_clipboard_mac.mm` on Cocoa: Qt converts `text/plain` before publishing it. Use only synthetic clipboard writes and leave the original clipboard unread.

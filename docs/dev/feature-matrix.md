@@ -69,7 +69,7 @@ Linux Rust CI runs the bridge policy guard, workspace tests and an isolated prot
 
 The [Windows Qt app](desktop-windows.md) shares the Mac app's Split and Combine screens, formats, passphrase handling, file workflows and Rust worker. It uses Windows clipboard and file APIs instead of AppKit and Unix file permissions. Exact-byte recovery uses Save.
 
-The x64 and ARM64 builds are experimental. Mac test results do not qualify Windows. [Issue 148](https://github.com/connectedloops/safeparts/issues/148) tracks native acceptance, including clean-host offline use. Printing remains deferred. There is no Windows release or installer.
+The experimental x64 and ARM64 builds stage a folder with the Qt and VC runtimes. The [portable Beta 1 candidate](desktop-windows.md#build-the-x64-portable-candidate) is x64 only. Windows CI checks simultaneous launches, extracted file hashes, private permissions, loaded DLLs and cleanup on x64. Mac test results do not qualify Windows. [Issue 148](https://github.com/connectedloops/safeparts/issues/148) tracks native acceptance, including clean-host offline use. Printing remains deferred. There is no Windows release or installer.
 
 ## Required update checklist
 

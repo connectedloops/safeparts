@@ -28,12 +28,46 @@ To check a relocated copy, run the following in PowerShell 7. It checks the exec
 
 For the full Qt action tests, run `./apps/desktop/scripts/build_windows.ps1 -DesktopActions` in an isolated interactive PowerShell 7 developer session. These tests replace the system clipboard with synthetic text. Clipboard history and sync can retain copies. Windows treats a NUL character as the end of ordinary clipboard text. For text containing NUL, Safeparts uses a custom clipboard format that other apps may not recognize. Use Save to get the complete bytes into other apps.
 
+## Build the x64 portable candidate
+
+In the same developer shell, run the build with `-Portable`. This also creates the usual staged folder. ARM64 builds use the folder format only.
+
+```powershell
+pwsh -NoProfile -File .\apps\desktop\scripts\build_windows.ps1 -Portable
+```
+
+The last line gives the path to `Safeparts-Portable-x64.exe`. Its Windows properties identify it as 0.1.0 Windows Beta 1. The file `Safeparts-Portable-x64.exe.sha256` covers the unsigned launcher. `SHA256SUMS` covers the contents of the `Safeparts` folder. Keep that folder for tests with replacement Qt libraries.
+
+Copy just the portable EXE to try it elsewhere. Each launch needs a writable `%LOCALAPPDATA%\Temp` on a fixed drive with persistent access controls. The launcher unpacks the app and runtime into a new folder private to your account. After the app closes it removes unchanged runtime files and empty folders. A locked file or forced termination can leave files behind.
+
+The build tests two concurrent launches from a path with spaces and non-ASCII characters. It checks native x64, runtime hashes, file permissions, loaded DLL paths and cleanup. To repeat the test, set `$stage` to the exact directory from that build, replacing `<id>` below.
+
+```powershell
+$stage = 'target\desktop-windows\x64\stage-<id>'
+.\apps\desktop\scripts\test_portable_windows.ps1 -StageDir $stage
+```
+
 ## Check the staged app
 
 1. Enter a test note. Leave the default at 2 of 3 and Words. Select **Split** and save two different shares to new files on NTFS. If Save fails, choose a fresh filename in a local folder without links or junctions. Safeparts checks for private access before overwriting. A failed save can leave an empty or partial file.
 2. Switch to **Combine** (`Ctrl+2`). This clears the Split session. Select **Load share files**, choose both files and leave the format on Auto. Confirm that the app waits until you press **Combine** (`Ctrl+Enter`) and then shows the original note.
 3. Select **Start over** and switch to **Split** (`Ctrl+1`). Choose a small synthetic binary file, enable **Protect with passphrase**, then repeat the round trip. Try a wrong passphrase before the right one. Save the recovered bytes to a new file and compare both files with `Get-FileHash`. Copy is for text only.
 4. Close and reopen the app. Check that it starts empty. Saved files and the clipboard are separate from app state.
+
+## Collect license material for review
+
+Use Windows `tar.exe` with `.7z` and `.tar.xz` support. Check that the Rust toolchain includes its license files under `share/doc/rust` in the directory printed by `rustc --print sysroot`.
+
+Keep the original [Qt 6.9.1 x64 kit archive](https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_691/qt6_691/qt.qt6.691.win64_msvc2022_64/6.9.1-0-202505291653qtbase-Windows-Windows_11_23H2-MSVC2022-Windows-Windows_11_23H2-X86_64.7z) and the [Qt Base source archive](https://download.qt.io/archive/qt/6.9/6.9.1/submodules/qtbase-everywhere-src-6.9.1.tar.xz) locally. With the build environment still active, set `$stage` as above and adjust the archive paths to match your machine.
+
+```powershell
+pwsh -NoProfile -File .\apps\desktop\scripts\windows_license_material.ps1 `
+    -StageDir $stage `
+    -QtSource target/windows-license-input/qtbase-everywhere-src-6.9.1.tar.xz `
+    -QtKitArchive "$HOME/Qt/qtbase.7z"
+```
+
+The script compares the staged DLLs with the Qt kit and VC runtime. Review the notices, source material, Rust dependencies and checksums under `target\desktop-windows\x64\license-<id>`. The Rust inventory can include crates the linker omitted. Confirm which dependencies ship, check the corresponding sources and test library replacement before distribution.
 
 ## Refresh the Windows icon
 
@@ -45,4 +79,4 @@ The icon comes from the active web artwork. To regenerate it with ImageMagick, r
 
 Windows may materialize another process's entire clipboard payload during `GetClipboardData`, before the app can measure it. The 16 MiB paste limit bounds the UTF-8 conversion, not that OS allocation. Before accepting Windows Paste, measure peak working set and private commit with oversized and delayed-rendered text from a separate synthetic clipboard owner. Confirm that rejection preserves the current selection and results. The Mac clipboard exception does not cover Windows.
 
-Do not distribute the staged folder. Native workflow and accessibility checks, capacity measurements, network and storage traces, clean-host use, dependency and license review, corresponding sources and library replacement checks remain open. Printing is deferred.
+Keep both the staged folder and portable EXE local. Before a beta release, check native workflows and accessibility, measure memory use, trace network and file activity, and test offline on a clean host. Review the dependency audit, license material, signing plan and SmartScreen behavior. Printing remains deferred.
