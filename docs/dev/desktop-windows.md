@@ -30,13 +30,15 @@ For the full Qt action tests, run `./apps/desktop/scripts/build_windows.ps1 -Des
 
 ## Build the x64 portable candidate
 
-In the same developer shell, run the build with `-Portable`. This also creates the usual staged folder. ARM64 builds use the folder format only.
+Start with a clean checkout. Check that `git status --porcelain --untracked-files=all` prints nothing. Run the build with `-Portable` in the same developer shell. This also creates the usual staged folder. ARM64 builds use the folder format only.
 
 ```powershell
 pwsh -NoProfile -File .\apps\desktop\scripts\build_windows.ps1 -Portable
 ```
 
 The last line gives the path to `Safeparts-Portable-x64.exe`. Its Windows properties identify it as 0.1.0 Windows Beta 1. The file `Safeparts-Portable-x64.exe.sha256` covers the unsigned launcher. `SHA256SUMS` covers the contents of the `Safeparts` folder. Keep that folder for tests with replacement Qt libraries.
+
+After both smoke tests, the build checks the checkout again. It writes `build-info.json` beside the launcher with the Git commit and SHA-256 hashes of `Cargo.lock`, the portable EXE and `SHA256SUMS`. Keep this file with the test evidence.
 
 Copy just the portable EXE to try it elsewhere. Each launch needs a writable `%LOCALAPPDATA%\Temp` on a fixed drive with persistent access controls. The launcher unpacks the app and runtime into a new folder private to your account. After the app closes it removes unchanged runtime files and empty folders. A locked file or forced termination can leave files behind.
 
