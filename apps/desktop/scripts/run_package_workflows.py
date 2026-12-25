@@ -339,8 +339,18 @@ def main() -> int:
              deadline=ready_deadline, description="target app window")
         secret = "  Synthetic café مرحبا 👩🏽‍🔬\nline two  \n"
         expected = secret.encode()
+
+        def press_when_ready(button: str) -> None:
+            deadline = time.monotonic() + 10
+            poll(lambda: ax_enabled(helper, pid, "AXButton", button, deadline=deadline), bool,
+                 deadline=deadline, description=f"{button} readiness")
+            ax_call(helper, pid, "press", "AXButton", button, deadline=time.monotonic() + 5)
+
         ax_call(helper, pid, "type", "AXTextArea", "Secret", value=secret, deadline=time.monotonic() + 5)
-        ax_call(helper, pid, "press", "AXButton", "Split", deadline=time.monotonic() + 5)
+        entered = time.monotonic() + 10
+        poll(lambda: ax_value(helper, pid, "AXTextArea", "Secret", deadline=entered) == expected, bool,
+             deadline=entered, description="complete Secret entry")
+        press_when_ready("Split")
         shares = [wait_value(helper, pid, "AXTextArea", f"Recovery share {index}", deadline=time.monotonic() + 30) for index in (1, 2)]
         copy_sentinel = b"  synthetic clipboard sentinel: generated share  \n"
         verified_copy(shares[0], copy_sentinel,
@@ -380,9 +390,7 @@ def main() -> int:
         ax_call(helper, pid, "press", "AXCheckBox", "Protect with passphrase", deadline=time.monotonic() + 5)
         ax_call(helper, pid, "type", "AXTextArea", "Passphrase input (contents hidden)", value="synthetic-pass", deadline=time.monotonic() + 5)
         ax_call(helper, pid, "type", "AXTextArea", "Passphrase confirmation (contents hidden)", value="synthetic-pass", deadline=time.monotonic() + 5)
-        split_deadline = time.monotonic() + 10
-        poll(lambda: ax_enabled(helper, pid, "AXButton", "Split", deadline=split_deadline), bool, deadline=split_deadline, description="protected Split readiness")
-        ax_call(helper, pid, "press", "AXButton", "Split", deadline=time.monotonic() + 5)
+        press_when_ready("Split")
         protected_shares = [wait_value(helper, pid, "AXTextArea", f"Recovery share {index}", deadline=time.monotonic() + 30) for index in (1, 2)]
         ax_call(helper, pid, "press", "AXRadioButton", "Combine", deadline=time.monotonic() + 5)
         enter_shares(protected_shares)
@@ -442,7 +450,7 @@ def main() -> int:
                  deadline=deadline, description=f"{title} appearance")
 
         def open_single_file(button: str, components: list[str]) -> None:
-            ax_call(helper, pid, "press", "AXButton", button, deadline=time.monotonic() + 5)
+            press_when_ready(button)
             wait_dialog("Choose Secret file")
             deadline = time.monotonic() + 20
             path_components = [components[-1]] if ax_exists(helper, pid, "AXTextField", components[-1], deadline=deadline) else components
@@ -470,7 +478,7 @@ def main() -> int:
                                expected, canceled=cancel, deadline=deadline)
 
         def load_share_files(names: list[str]) -> None:
-            ax_call(helper, pid, "press", "AXButton", "Load share files…", deadline=time.monotonic() + 5)
+            press_when_ready("Load share files…")
             wait_dialog("Load Recovery share files")
             deadline = time.monotonic() + 20
             for name in names:
@@ -492,10 +500,7 @@ def main() -> int:
                 ax_call(helper, pid, "press", "AXCheckBox", "Protect with passphrase", deadline=time.monotonic() + 5)
                 ax_call(helper, pid, "type", "AXTextArea", "Passphrase input (contents hidden)", value="binary-synthetic-pass", deadline=time.monotonic() + 5)
                 ax_call(helper, pid, "type", "AXTextArea", "Passphrase confirmation (contents hidden)", value="binary-synthetic-pass", deadline=time.monotonic() + 5)
-            split_ready = time.monotonic() + 10
-            poll(lambda: ax_enabled(helper, pid, "AXButton", "Split", deadline=split_ready), bool,
-                 deadline=split_ready, description="binary Split readiness")
-            ax_call(helper, pid, "press", "AXButton", "Split", deadline=time.monotonic() + 5)
+            press_when_ready("Split")
             binary_shares = [wait_value(helper, pid, "AXTextArea", f"Recovery share {index}", deadline=time.monotonic() + 30) for index in (1, 2)]
             prefix = "protected-" if protected else "unprotected-"
             share_paths = [io_directory / f"{prefix}share-{index}.txt" for index in (1, 2)]
