@@ -417,7 +417,7 @@ protected:
     bool hitButton(const QPoint &pos) const override { return rect().contains(pos); }
 };
 
-QWidget *stepper(QSpinBox *input) {
+QWidget *stepper(QSpinBox *input, QSpinBox *other) {
     auto *box = new QFrame;
     box->setFixedSize(134, 30);
     box->setProperty("stepper", true);
@@ -433,6 +433,12 @@ QWidget *stepper(QSpinBox *input) {
         step->setAccessibleName((increase ? QStringLiteral("Increase ") : QStringLiteral("Decrease "))
                                 + input->accessibleName().toLower());
         QObject::connect(step, &QPushButton::clicked, input, increase ? &QSpinBox::stepUp : &QSpinBox::stepDown);
+        const auto updateButton = [input, step, increase] {
+            step->setEnabled(increase ? input->value() < input->maximum() : input->value() > input->minimum());
+        };
+        QObject::connect(input, &QSpinBox::valueChanged, step, updateButton);
+        QObject::connect(other, &QSpinBox::valueChanged, step, updateButton);
+        updateButton();
         layout->addWidget(step);
         if (!increase) {
             auto *left = rule(true);
@@ -1061,12 +1067,17 @@ QWidget *DesktopWindow::buildCreatePage() {
     threshold_ = new ShareStepper(QStringLiteral("Minimum shares to recover"), 2);
     threshold_->setObjectName(QStringLiteral("thresholdInput"));
     thresholdLabel->setBuddy(threshold_);
-    column(thresholdLabel, stepper(threshold_));
     auto *shareCountLabel = label(QStringLiteral("Shares to create"));
     shareCount_ = new ShareStepper(shareCountLabel->text(), 3);
     shareCount_->setObjectName(QStringLiteral("shareCountInput"));
     shareCountLabel->setBuddy(shareCount_);
-    column(shareCountLabel, stepper(shareCount_));
+    // Update the opposite range before the step buttons check their limits.
+    threshold_->setMaximum(shareCount_->value());
+    shareCount_->setMinimum(threshold_->value());
+    connect(shareCount_, &QSpinBox::valueChanged, threshold_, &QSpinBox::setMaximum);
+    connect(threshold_, &QSpinBox::valueChanged, shareCount_, &QSpinBox::setMinimum);
+    column(thresholdLabel, stepper(threshold_, shareCount_));
+    column(shareCountLabel, stepper(shareCount_, threshold_));
     auto *formatLabel = label(QStringLiteral("Share format"));
     createEncoding_ = new EncodingButton(formatLabel, false, [this] { createInputChanged(); });
     createEncoding_->setObjectName(QStringLiteral("createEncoding"));
@@ -2030,10 +2041,11 @@ void DesktopWindow::clearVisibleState() {
         chooseSecretFileButton_->setText(QStringLiteral("Choose file…"));
         useTextSecretButton_->hide();
     }
-    if (threshold_ != nullptr)
-        threshold_->setValue(2);
-    if (shareCount_ != nullptr)
+    // From 1 of 1, make room for the default threshold first.
+    if (shareCount_->value() == 1)
         shareCount_->setValue(3);
+    threshold_->setValue(2);
+    shareCount_->setValue(3);
     if (protectWithPassphrase_ != nullptr) {
         protectWithPassphrase_->setChecked(false);
         createPassphrase_->clearExact();
@@ -2100,8 +2112,10 @@ void DesktopWindow::refreshCreateState() {
                                             : QStringLiteral("Recover with %1.")).arg(requirement));
     const auto bytes = usesSecretFile_ ? secretFileBytes_.size() : secretInput_->exactUtf8Size();
     QString issue;
-    if (!threshold_->hasAcceptableInput() || !shareCount_->hasAcceptableInput())
-        issue = QStringLiteral("Enter a number from 1 to 255 in each field.");
+    if (!threshold_->hasAcceptableInput())
+        issue = QStringLiteral("Needed to recover: 1–%1.").arg(count);
+    else if (!shareCount_->hasAcceptableInput())
+        issue = QStringLiteral("Shares to create: %1–255.").arg(needed);
     else if (needed > count)
         issue = statusText(statusCode(Status::InvalidThreshold));
     else if (bytes > kMaximumShareVolumeBytes / count)

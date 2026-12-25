@@ -39,6 +39,7 @@
 #include <QStyleHints>
 #include <QDir>
 #include <QSignalSpy>
+#include <QSignalBlocker>
 #include <QSpinBox>
 #include <QTabBar>
 #include <QTemporaryDir>
@@ -1273,6 +1274,8 @@ private slots:
             input->selectAll();
             QTest::keyClick(input, Qt::Key_Backspace);
             QVERIFY(!input->hasAcceptableInput());
+            QCOMPARE(status->text(), input == needed ? QStringLiteral("Needed to recover: 1–3.")
+                                                     : QStringLiteral("Shares to create: 2–255."));
             QVERIFY(!split->isEnabled() && !primary->isEnabled());
             QTest::keyClick(input, Qt::Key_Return, Qt::ControlModifier);
             QVERIFY(creates.isEmpty());
@@ -1295,20 +1298,69 @@ private slots:
         QCOMPARE(needed->value(), 2);
         step("thresholdInputPlus");
         QCOMPARE(needed->value(), 3);
-        step("shareCountInputMinus");
-        QCOMPARE(count->value(), 2);
-        QVERIFY(status->isVisible() && !summary->isVisible());
-        QVERIFY(status->text().contains(QStringLiteral("more shares")));
-        QVERIFY(!split->isEnabled() && !primary->isEnabled());
-        QTest::keyClick(secret, Qt::Key_Return, Qt::ControlModifier);
-        step("shareCountInputPlus");
+        auto *neededPlus = required<QPushButton>(&window, "thresholdInputPlus");
+        auto *countMinus = required<QPushButton>(&window, "shareCountInputMinus");
+        auto *countPlus = required<QPushButton>(&window, "shareCountInputPlus");
+        QCOMPARE(needed->maximum(), 3);
+        QCOMPARE(count->minimum(), 3);
+        QVERIFY(!neededPlus->isEnabled() && !countMinus->isEnabled());
+        QTest::keyClick(needed, Qt::Key_Up);
+        QTest::keyClick(count, Qt::Key_Down);
+        for (auto *input : {needed, count}) {
+            auto *accessible = QAccessible::queryAccessibleInterface(input);
+            QVERIFY(accessible && accessible->valueInterface());
+            accessible->valueInterface()->setCurrentValue(input == needed ? 4 : 2);
+        }
+        QCOMPARE(needed->value(), 3);
+        QCOMPARE(count->value(), 3);
+        needed->setFocus();
+        needed->selectAll();
+        QTest::keyClick(needed, Qt::Key_4);
+        QCOMPARE(needed->value(), 3);
+        count->setFocus();
+        count->selectAll();
+        QTest::keyClick(count, Qt::Key_2);
+        QVERIFY(!count->hasAcceptableInput() && !split->isEnabled() && !primary->isEnabled());
+        QCOMPARE(status->text(), QStringLiteral("Shares to create: 3–255."));
+        secret->setFocus();
+        QCOMPARE(count->value(), 3);
         QCOMPARE(summary->text(), QStringLiteral("Recover with 3 of 3 shares."));
-        QVERIFY(summary->isVisible() && split->isEnabled());
+        QVERIFY(summary->isVisible() && split->isEnabled() && primary->isEnabled());
+        count->setFocus();
+        count->selectAll();
+        QTest::keyClicks(count, "25");
+        QCOMPARE(count->value(), 25);
+        QVERIFY(neededPlus->isEnabled() && countMinus->isEnabled());
+        needed->setFocus();
+        needed->selectAll();
+        QTest::keyClicks(needed, "25");
+        QCOMPARE(summary->text(), QStringLiteral("Recover with 25 of 25 shares."));
         step("thresholdInputMinus");
-        QCOMPARE(needed->value(), 2);
-        needed->setValue(1);
-        count->setValue(1);
-        QCOMPARE(summary->text(), QStringLiteral("Recover with one share."));
+        step("shareCountInputMinus");
+        QCOMPARE(summary->text(), QStringLiteral("Recover with 24 of 24 shares."));
+        step("shareCountInputPlus");
+        QVERIFY(neededPlus->isEnabled() && countMinus->isEnabled());
+        for (int bound : {1, 255}) {
+            if (bound == 1)
+                needed->setValue(1);
+            count->setValue(bound);
+            needed->setValue(bound);
+            QCOMPARE(needed->value(), bound);
+            QCOMPARE(count->value(), bound);
+            QVERIFY(!neededPlus->isEnabled() && !countMinus->isEnabled());
+            QCOMPARE(minus->isEnabled(), bound != 1);
+            QCOMPARE(countPlus->isEnabled(), bound != 255);
+            if (bound == 1)
+                QCOMPARE(summary->text(), QStringLiteral("Recover with one share."));
+            required<QPushButton>(&window, "startOverButton")->click();
+            QTRY_VERIFY(required<QAction>(&window, "openAction")->isEnabled());
+            QCOMPARE(needed->value(), 2);
+            QCOMPARE(count->value(), 3);
+            QCOMPARE(needed->maximum(), 3);
+            QCOMPARE(count->minimum(), 2);
+            QVERIFY(minus->isEnabled() && neededPlus->isEnabled());
+            QVERIFY(countMinus->isEnabled() && countPlus->isEnabled());
+        }
         count->setValue(255);
         constexpr int limit = 16 * 1'048'576 / 255;
         QVERIFY(secret->setExactUtf8(QByteArray(limit, 'a')));
@@ -4117,14 +4169,21 @@ void DesktopActions::ordinary_create_edits_reject_stale_success_and_error_result
     QVERIFY(editor->exactUtf8().endsWith('y'));
 
     QTest::mouseClick(required<QPushButton>(&window, "startOverButton"), Qt::LeftButton);
-    pasteIntoCreate(window, QStringLiteral("synthetic stale error"));
+    // Bypass the linked ranges only here to send a real invalid 4-of-3 request to Rust.
     auto *threshold = required<QSpinBox>(&window, "thresholdInput");
-    threshold->setValue(4);
+    {
+        const QSignalBlocker blocker(threshold);
+        threshold->setMaximum(4);
+        threshold->setValue(4);
+    }
+    pasteIntoCreate(window, QStringLiteral("synthetic stale error"));
     QVERIFY(!required<QPushButton>(&window, "createButton")->isEnabled());
-    // Exercise a real stale worker error even though the UI now blocks an invalid threshold.
+    QVERIFY(required<QLabel>(&window, "createStatus")->text().contains(QStringLiteral("more shares")));
     QSignalSpy creates(&window, &DesktopWindow::requestCreate);
     QVERIFY(QMetaObject::invokeMethod(&window, "createShares", Qt::DirectConnection));
     QCOMPARE(creates.size(), 1);
+    QCOMPARE(creates.first().at(2).toInt(), 4);
+    QCOMPARE(creates.first().at(3).toInt(), 3);
     QKeyEvent staleErrorEdit(QEvent::KeyPress, Qt::Key_Z, Qt::NoModifier, QStringLiteral("z"));
     QApplication::sendEvent(editor, &staleErrorEdit);
     threshold->setValue(2);

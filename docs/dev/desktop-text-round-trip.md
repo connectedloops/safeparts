@@ -40,7 +40,9 @@ In Split, click the switch beside **Protect with passphrase** or focus it and pr
 
 In Split and Combine, share text up to 8 KiB per field wraps to fit the window. These visual breaks never add newlines to a selection, copy or saved file. Larger fields scroll horizontally so Qt need not reflow long lines on every edit.
 
-Choose how many shares to create and how many you need to recover the secret. The steppers accept clicks and keyboard input, not wheel changes. The summary shows what you need for recovery. Split stays disabled until the source and settings are valid. After Split or Combine, choose **Inputs** to return to the form without discarding the result. Scroll down to see it again. Editing the source or settings clears the result. Combine starts in Auto and shows the detected format only for the current inspection. Progress counts distinct shares, not filled fields. Add share focuses the new editor. Automatic expansion and file imports leave focus alone.
+You can’t require more shares than you create. For example, at 3 of 3, increase **Shares to create** before raising **Needed to recover**, or lower **Needed to recover** before reducing the total. The steppers accept clicks and keyboard input, not wheel changes. Split stays disabled until the source and settings are valid.
+
+After Split or Combine, choose **Inputs** to return to the form without discarding the result. Scroll down to see it again. Editing the source or settings clears the result. Combine starts in Auto and shows the detected format only for the current inspection. Progress counts distinct shares, not filled fields. Add share focuses the new editor. Automatic expansion and file imports leave focus alone.
 
 | macOS shortcut | Action |
 | --- | --- |
