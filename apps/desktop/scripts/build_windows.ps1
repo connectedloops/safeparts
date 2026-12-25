@@ -34,8 +34,20 @@ $actions = if ($DesktopActions) { 'ON' } else { 'OFF' }
 $oldPath = $env:PATH
 $oldPlugins = $env:QT_PLUGIN_PATH
 $oldPlatform = $env:QT_QPA_PLATFORM_PLUGIN_PATH
+$oldRustFlags = $env:CARGO_ENCODED_RUSTFLAGS
 Push-Location -LiteralPath $repo
 try {
+    if ($Portable) {
+        # Rust embeds source locations in panic messages even in release builds.
+        # Use Cargo's encoded form to keep paths containing spaces in one argument.
+        $cargoHome = [IO.Path]::GetFullPath(($env:CARGO_HOME ?? "$HOME\.cargo"), $repo)
+        $flags = if ($null -ne $oldRustFlags) { $oldRustFlags } else { $env:RUSTFLAGS -split ' +' }
+        $env:CARGO_ENCODED_RUSTFLAGS = (@($flags | Where-Object { $_ }) + @(
+            "--remap-path-prefix=$HOME=/user",
+            "--remap-path-prefix=$cargoHome=/cargo",
+            "--remap-path-prefix=$repo=/safeparts"
+        )) -join [char]31
+    }
     $rust = rustc -vV
     if ($LASTEXITCODE -or $rust -notcontains 'release: 1.93.0' -or
         $rust -notcontains "host: $rustArch-pc-windows-msvc" -or $env:CARGO_BUILD_TARGET) {
@@ -48,6 +60,14 @@ try {
     if ($LASTEXITCODE) { throw 'CMake configuration failed.' }
     cmake --build $build --parallel 2
     if ($LASTEXITCODE) { throw 'Desktop build failed.' }
+    if ($Portable) {
+        $image = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes("$build\Safeparts.exe")).Replace('/', '\')
+        foreach ($prefix in $HOME, $cargoHome, $repo) {
+            if ($image.Contains("$prefix\", [StringComparison]::OrdinalIgnoreCase)) {
+                throw 'The desktop executable contains a local build path.'
+            }
+        }
+    }
 
     $env:PATH = "$qt\bin;$oldPath"
     $env:QT_PLUGIN_PATH = "$qt\plugins"
@@ -55,6 +75,7 @@ try {
     ctest --test-dir $build --output-on-failure --no-tests=error
     if ($LASTEXITCODE) { throw 'Desktop tests failed.' }
 } finally {
+    $env:CARGO_ENCODED_RUSTFLAGS = $oldRustFlags
     Pop-Location
     $env:PATH = $oldPath
     $env:QT_PLUGIN_PATH = $oldPlugins
