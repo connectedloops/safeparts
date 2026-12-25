@@ -82,6 +82,7 @@ Default section order:
 
 ## User Preferences
 
+- Use only GitHub-hosted runners for all GitHub Actions jobs, including matrix builds.
 - Keep `rustsec.yml` unscheduled. Run it on every pull request, path-filtered pushes to `main`, and manual dispatch.
 - For exploratory or manual browser work, use isolated local Stagehand via the `browser` skill / `browse` CLI (`browse env local`). Use ad hoc Playwright only on explicit user request.
 - Always use GPT 6.3 Astra (`openai-codex/gpt-6.3-astra`) for agent and subagent work. Choose thinking effort to fit the task rather than fixing it at low; report an unavailable model instead of silently substituting another.
