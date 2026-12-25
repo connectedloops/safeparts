@@ -54,6 +54,10 @@
 using DesktopStyle::Symbol;
 using DesktopStyle::symbol;
 
+#ifdef Q_OS_MACOS
+void configureMacWindowChrome(WId windowId);
+#endif
+
 namespace {
 constexpr qsizetype kMaximumPassphraseBytes = 1'048'576;
 constexpr qsizetype kMaximumWrappedShareBytes = 8 * 1024;
@@ -669,6 +673,7 @@ DesktopWindow::DesktopWindow(std::shared_ptr<DesktopAllocationPolicy> allocation
     if (QGuiApplication::platformName() == QStringLiteral("cocoa")) {
         setWindowFlags(windowFlags() | Qt::ExpandedClientAreaHint | Qt::NoTitleBarBackgroundHint);
         setAttribute(Qt::WA_ContentsMarginsRespectsSafeArea, false);
+        configureMacWindowChrome(winId());
     }
 #endif
     resize(700, 560);
