@@ -14,7 +14,7 @@ Owns contributor onboarding, local workflow docs, feature coverage maps, and sur
 - `change-checklist.md`: multi-surface feature checklist template.
 - `verification.md`: exact local aggregate gate, additional CI checks, and development-server versus built-site browser recipes.
 - `desktop-text-round-trip.md`: Qt Mac beta development, local packaging and qualification limits.
-- `desktop-windows.md`: Windows Qt builds, x64 portable candidate, license inventory and outstanding native checks.
+- `desktop-windows.md`: Windows Qt builds, x64 beta packaging, license inventory and outstanding native checks.
 - `desktop-macos-license-material.md`: published library sources, local bundle inventory and untested library replacement.
 - `dependency-scans.md`: local supported dependency scope, scanner/database contract, fail-closed exits, artifacts and explicit retired-source coverage gaps.
 - `generated-artifacts.md`: generated/tracked artifact policy.
@@ -28,7 +28,7 @@ Owns contributor onboarding, local workflow docs, feature coverage maps, and sur
 - These docs are for contributors, not end users. Do not replace help-site content here.
 - Update `feature-matrix.md` whenever a change adds, removes, or changes a feature surface.
 - Keep every surface guide aligned with the nearest source `AGENTS.md` contract.
-- For Mac beta changes, distinguish Linux Rust bridge checks from local Qt tests and the public Apple silicon ZIP from `v*` CLI/TUI releases. Retired application and UniFFI guides are concise dormant-reference notices; omit obsolete commands and parity obligations.
+- Distinguish Linux Rust bridge checks from local Qt tests and both desktop betas from `v*` CLI/TUI releases. Retired application and UniFFI guides are concise dormant-reference notices; omit obsolete commands and parity obligations.
 - Local dependency-report guidance must keep live scans separate from offline fixtures and the independent RustSec audit. Require exact name/version matches for every locked Cargo crate, including local crates, and every canonical Bun identity. Preserve Bun source-key mappings and distinguish lock records from identity/advisory counts. Retired inventory gaps are disclosed limitations, not a reinstated verification gate.
 - Apply the `humanizer` skill before finalizing prose edits.
 

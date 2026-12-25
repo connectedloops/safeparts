@@ -1,6 +1,6 @@
 # Build Safeparts Desktop on Windows
 
-Use this development build to test Split and Combine with synthetic data. It shares the [Qt app](../../apps/desktop/AGENTS.md) and [Rust bridge](../../crates/safeparts_desktop_bridge/AGENTS.md) with the Mac beta. There is no Windows release yet. Leave the retired WinUI code under `windows/` out of the build.
+The [Windows x64 beta](surfaces/release.md#windows-x64) shares the [Qt app](../../apps/desktop/AGENTS.md) and [Rust bridge](../../crates/safeparts_desktop_bridge/AGENTS.md) with the Mac beta. ARM64 builds are for local testing only. Use synthetic data to test Split and Combine. Leave the retired WinUI code under `windows/` out of the build.
 
 ## Build and launch
 
@@ -81,4 +81,4 @@ The icon comes from the active web artwork. To regenerate it with ImageMagick, r
 
 Windows may materialize another process's entire clipboard payload during `GetClipboardData`, before the app can measure it. The 16 MiB paste limit bounds the UTF-8 conversion, not that OS allocation. Before accepting Windows Paste, measure peak working set and private commit with oversized and delayed-rendered text from a separate synthetic clipboard owner. Confirm that rejection preserves the current selection and results. The Mac clipboard exception does not cover Windows.
 
-Keep both the staged folder and portable EXE local. Before a beta release, check native workflows and accessibility, measure memory use, trace network and file activity, and test offline on a clean host. Review the dependency audit, license material, signing plan and SmartScreen behavior. Printing remains deferred.
+Keep new local builds private until publication is explicitly authorized. Track native workflows and accessibility, memory use, network and file activity, and clean-host offline tests separately from beta availability. Review the dependency audit, license material, signing plan and SmartScreen behavior for each release. Printing remains deferred.

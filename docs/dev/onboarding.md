@@ -68,7 +68,7 @@ mise run docs:dev
 - Core algorithm or encoding: [Core library](surfaces/core.md)
 - CLI flags or stdin/stdout behavior: [CLI](surfaces/cli.md)
 - Terminal workflow: [TUI](surfaces/tui.md)
-- Mac beta: [Qt app and CXX bridge](desktop-text-round-trip.md)
+- Desktop betas: [Windows x64](desktop-windows.md) and [Apple silicon Mac](desktop-text-round-trip.md)
 - Browser bindings: [WASM bindings](surfaces/wasm.md)
 - React browser UI: [Web app](surfaces/web.md)
 - Help-site content: [Help docs](surfaces/help-docs.md)

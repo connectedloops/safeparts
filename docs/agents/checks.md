@@ -8,7 +8,7 @@ Source of truth:
 - `.github/workflows/release.yml`
 - `.github/workflows/rustsec.yml`
 
-The Rust workspace includes the desktop CXX bridge. The `v*` release workflow publishes CLI/TUI archives for Linux, macOS and Windows, separate from the Mac beta. Retired applications and their dedicated UniFFI bridge are excluded from supported setup, workspace, coverage, dependency policy, verification, and future release packaging.
+The Rust workspace includes the desktop CXX bridge. The `v*` release workflow publishes CLI/TUI archives for Linux, macOS and Windows, separate from the desktop betas. Retired applications and their dedicated UniFFI bridge are excluded from supported setup, workspace, coverage, dependency policy, verification, and future release packaging.
 
 ## Shortcut tasks
 

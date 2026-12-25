@@ -6,7 +6,7 @@ Status keys: `Yes` means implemented and exposed; `Core` means implemented in co
 
 ## Current coverage
 
-For the Qt app and CXX bridge, see [Mac desktop beta](#mac-desktop-beta) and [Windows development build](#windows-development-build). Retired applications and their dedicated UniFFI bridge are dormant reference, outside feature coverage and parity requirements. CLI/TUI archives support Linux, macOS, and Windows.
+For the Qt app and CXX bridge, see [Mac desktop beta](#mac-desktop-beta) and [Windows desktop beta](#windows-desktop-beta). Retired applications and their dedicated UniFFI bridge are dormant reference, outside feature coverage and parity requirements. CLI/TUI archives support Linux, macOS, and Windows.
 
 | Feature | Core | CLI | TUI | WASM | Web | Help docs | Tests | Update when changed |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -40,7 +40,7 @@ For the Qt app and CXX bridge, see [Mac desktop beta](#mac-desktop-beta) and [Wi
 | Saved-backup setup checkpoint (guidance, not a product feature) | N/A | Existing commands | N/A | N/A | N/A | Yes, English + Arabic | Synthetic documented CLI rehearsal: saved files, every share, Passphrase failure, byte mismatch, correction, cleanup | Help setup/security pages and CLI automation manual |
 | Predictable help navigation | N/A | N/A | N/A | N/A | App session behavior unchanged | Same-tab references; localized, announced new-tab app links | Bilingual link attributes, accessible names, popup opener isolation, help-page retention | Help components, app-entry labels, docs browser tests |
 | English + Arabic user docs | N/A | N/A | N/A | N/A | Links to help | Yes | Docs build, docs a11y route parity | Help docs guide |
-| Generated main/release changelog | N/A | N/A | N/A | N/A | Localized footer link | English/Arabic pages and root Markdown, with eligible Mac prereleases listed separately | Isolated Git/release fixtures, writer policy, rendered docs, footer navigation/input retention and accessibility | Generator, CI handoff, tracked-output policy and web/help guides |
+| Generated main/release changelog | N/A | N/A | N/A | N/A | Localized footer link | English/Arabic pages and root Markdown, with eligible desktop prereleases listed separately | Isolated Git/release fixtures, writer policy, rendered docs, footer navigation/input retention and accessibility | Generator, CI handoff, tracked-output policy and web/help guides |
 | Combined local static-site build | N/A | N/A | N/A | Rebuilt first | App built before help | English and Arabic in `web/dist/help/` | Task graph, destructive-writer rehearsal, final-route checks, actual combined builds | Web/help build contracts and verification guide |
 | Release CLI/TUI archives | N/A | Yes | Yes | N/A | N/A | Yes | Release workflow, package script, and relevant-PR Windows/native macOS CLI/TUI behavior jobs | Release guide; retain Linux/macOS/Windows host support |
 | Release input and permission policy | N/A | N/A | N/A | N/A | N/A | N/A | Workflow policy unit and repository tests, actionlint | Release workflow, version sources, and release guide |
@@ -65,11 +65,11 @@ Linux Rust CI runs the bridge policy guard, workspace tests and an isolated prot
 | Mac controls and layout | Contextual Open, focused share or recovered Save, Command+Return, Start over/Close, checked View and Share format menus, local Help/About, 704x508 initial window with 620x480 minimum, soft wrapping for share fields up to 8 KiB, temporary Copy checkmark and announcement, and Finder/Dock brand icon | Secondary clicks on mode tabs preserve the current mode and input. Focused Qt actions also cover initial fit, result scrolling, share reflow and exact selection copying, shortcut targets and cancellation, menu selection, local dialogs, Copy feedback timing and icon palette at 1x/2x; optional light/dark test-widget captures | Offscreen tests do not qualify native menus, Finder/Dock, or other platforms; no geometry persistence or Edit menu |
 | Distribution | [Public Mac ZIP](surfaces/release.md#mac-desktop-beta), Qt 6.9.1, ad hoc signature, macOS 15.5 build target | Release notes, checksums, notices and [library sources](desktop-macos-license-material.md#published-beta). Separate local tasks inspect the staged `.app`, relocated launch and license inventory | No notarization. Clean-host, offline, minimum-version, Gatekeeper and modified-library tests remain unverified. Printing and Qt 6.11 remain deferred. |
 
-## Windows development build
+## Windows desktop beta
 
 The [Windows Qt app](desktop-windows.md) shares the Mac app's Split and Combine screens, formats, passphrase handling, file workflows and Rust worker. It uses Windows clipboard and file APIs instead of AppKit and Unix file permissions. Exact-byte recovery uses Save.
 
-The experimental x64 and ARM64 builds stage a folder with the Qt and VC runtimes. The [portable Beta 1 candidate](desktop-windows.md#build-the-x64-portable-candidate) is x64 only. Windows CI checks simultaneous launches, extracted file hashes, private permissions, loaded DLLs and cleanup on x64. Mac test results do not qualify Windows. [Issue 148](https://github.com/connectedloops/safeparts/issues/148) tracks native acceptance, including clean-host offline use. Printing remains deferred. There is no Windows release or installer.
+The [Windows x64 beta](surfaces/release.md#windows-x64) offers a [portable EXE](desktop-windows.md#build-the-x64-portable-candidate) and a ZIP with the app and its Qt and VC runtimes. ARM64 stages a folder for development only. Windows CI checks simultaneous launches, extracted file hashes, private permissions, loaded DLLs and cleanup on x64. Mac test results do not qualify Windows. [Issue 148](https://github.com/connectedloops/safeparts/issues/148) tracks native acceptance, including clean-host offline use. Printing remains deferred.
 
 ## Required update checklist
 

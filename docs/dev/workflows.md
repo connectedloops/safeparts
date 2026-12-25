@@ -45,7 +45,7 @@ Use these checklists to keep future changes predictable.
 2. Add round-trip, malformed input, checksum, and auto-detection tests where relevant.
 3. Add CLI/TUI support if the encoding is part of the Rust toolchain.
 4. Add WASM support through the shared core encoding API.
-5. Decide whether the web or Mac app exposes it. Test each selected UI and its binding.
+5. Decide whether the web or Qt app exposes it. Test each selected UI and its binding.
 6. Update `docs/dev/feature-matrix.md`, `docs/dev/surfaces/core.md`, and affected surface guides.
 7. Update help docs only if the encoding becomes user-visible in a released surface.
 
@@ -57,6 +57,10 @@ Use these checklists to keep future changes predictable.
 4. Keep accessibility labels, live regions, keyboard behavior, and RTL support intact.
 5. Update help guidance when user-visible behavior changes. Retired applications have no parity requirement.
 6. Run web build, typecheck, and the relevant browser checks.
+
+## Work on the Qt Windows app
+
+Follow the [Windows build guide](desktop-windows.md) on a native host. Test both the staged folder and the portable launcher on x64. ARM64 builds use the staged folder only.
 
 ## Work on the Qt Mac app
 
@@ -92,7 +96,7 @@ Tauri, SwiftUI, WinUI, and their dedicated UniFFI bridge are retired. Preserve t
 ## Change CLI/TUI release packaging
 
 1. Preserve CLI/TUI archives for Linux, macOS, and Windows.
-2. Keep the `v*` workflow separate from the Mac beta and retired installers. Leave historical releases unchanged.
+2. Keep the `v*` workflow separate from the desktop betas and retired installers. Leave historical releases unchanged.
 3. Run the CLI/TUI package checks and `mise run workflow:check`.
 4. Verify archive layout, filenames, and the checksum manifest against the published asset set.
 5. Preserve pinned inputs, read-only assembly, tag-only publication permissions, and artifact-only web deployment.
