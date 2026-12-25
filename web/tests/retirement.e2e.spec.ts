@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
 
-const desktopRelease = 'https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.3'
-const macRelease = 'https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.2'
-const macZip = 'Safeparts-Desktop-0.1.0-beta.2-macos-arm64.zip'
+const desktopRelease = 'https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4'
+const releaseTitle = 'Safeparts Desktop 0.1.0 Beta 4'
+const macZip = 'Safeparts-Desktop-0.1.0-beta.4-macos-arm64.zip'
 const interfaces = ['web-ui', 'desktop', 'cli', 'tui']
 
 for (const locale of ['', 'ar/']) {
@@ -21,13 +21,15 @@ for (const locale of ['', 'ar/']) {
     )
     await expect(main).toContainText('safeparts-<version>-<platform>-<arch>')
     await expect(main.locator('#windows-beta')).toBeVisible()
-    await expect(main.locator(`a[href="${desktopRelease}"]`)).toBeVisible()
+    const releaseLinks = main.locator(`a[href="${desktopRelease}"]`)
+    await expect(releaseLinks).toHaveText([releaseTitle, releaseTitle])
+    for (const link of await releaseLinks.all()) await expect(link).toBeVisible()
     for (const file of ['Safeparts-Portable-x64.exe', 'Safeparts-folder-x64.zip']) {
       await expect(main).toContainText(`Get-FileHash -Algorithm SHA256 -LiteralPath .\\${file}`)
     }
     await expect(main).toContainText(locale ? 'غير موقّعة' : 'unsigned')
     await expect(main.locator('#mac-beta')).toHaveText(macTitle)
-    await expect(main.locator(`a[href="${macRelease}"]`)).toBeVisible()
+    await expect(main).toContainText('Third-Party-Licenses.txt')
     await expect(main).toContainText(`shasum -a 256 ${macZip}`)
     await expect(main).toContainText('SHA256SUMS.txt')
     await expect(main).toContainText(locale ? 'توقّف عند عدم التطابق أو غياب السطر' : 'Stop on a mismatch or missing entry')
@@ -57,11 +59,14 @@ for (const locale of ['', 'ar/']) {
     expect(response?.status()).toBe(200)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(desktopTitle)
     const main = page.locator('main')
-    await expect(main.locator(`a[href="${desktopRelease}"]`)).toHaveText('Safeparts Desktop for Windows 0.1.0 Beta 1')
+    await expect(main.locator(`a[href="${desktopRelease}"]`)).toHaveText(releaseTitle)
     await expect(main.locator('a[href="../build-and-run/#windows-beta"]')).toBeVisible()
     await expect(main).toContainText('Ctrl+O')
     await expect(main).toContainText('Ctrl+S')
-    await expect(main.locator(`a[href="${macRelease}"]`)).toHaveText('Safeparts Desktop for Mac 0.1.0 Beta 2')
+    for (const control of ['Needed to recover', 'Shares to create', 'Protect with passphrase', 'Inputs']) {
+      await expect(main.locator('samp').filter({ hasText: control }).first()).toBeVisible()
+    }
+    await expect(main).toContainText(locale ? 'قبل تغيير الوضع' : 'before switching modes')
     await expect(main.locator('a[href="../build-and-run/#mac-beta"]')).toBeVisible()
     await expect(main).toContainText(locale ? 'Apple silicon فقط' : 'Apple silicon only')
     await expect(main).toContainText('macOS 15.5')

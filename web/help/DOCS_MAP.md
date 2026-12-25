@@ -46,7 +46,7 @@ Keep English and Arabic routes aligned.
 | `/help/use-cases/` | Planners | Choose a practical recovery plan. | Threshold patterns, holder selection, drills. |
 | `/help/security/` | Users and reviewers | Understand risk boundaries. | Threat model, storage rules, passphrases, local execution. |
 | `/help/web-ui/` | Browser users | Use the web app safely. | Web-specific workflow and exposed encodings. |
-| `/help/desktop/` | Desktop beta and former desktop users | Try the Windows or Mac beta or recover from a retired app. | Windows x64 and Apple silicon prereleases, limitations, sample split and recovery, original retention, separate `#retired-apps` migration guidance. |
+| `/help/desktop/` | Desktop beta and former desktop users | Try the Windows or Mac beta or recover from a retired app. | Shared Windows x64 and Apple silicon prerelease, limitations, linked counts, passphrase switch, result navigation, sample split and recovery, original retention, separate `#retired-apps` migration guidance. |
 | `/help/cli/` | CLI users | Run split/combine commands. | CLI syntax, encodings, passphrase file usage. |
 | `/help/tui/` | Terminal users | Use the interactive terminal UI. | TUI features, offline workflow, shortcuts. |
 | `/help/it-devops-guide/` | Operators | Decide where Safeparts belongs operationally. | Operational fit and minimum runbook questions. |

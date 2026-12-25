@@ -21,8 +21,7 @@ If you only read one section, read "Non-negotiable safety rules".
 - Rust library for integration: `safeparts_core` (`crates/safeparts_core/`)
 - CLI: `safeparts` (`crates/safeparts/`)
 - TUI: `safeparts-tui` (`crates/safeparts_tui/`) + `safeparts tui` launcher
-- [Safeparts Desktop for Windows 0.1.0 Beta 1](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.3): unsigned portable x64 EXE and ZIP
-- [Safeparts Desktop for Mac 0.1.0 Beta 2](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.2): Qt Widgets, Apple silicon only
+- [Safeparts Desktop 0.1.0 Beta 4](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4): unsigned Windows x64 portable EXE and ZIP, plus an ad hoc signed, unnotarized Apple silicon Mac ZIP. Check all downloads against that release's `SHA256SUMS.txt`.
 - WASM bindings: `safeparts_wasm` (`crates/safeparts_wasm/`)
 - Web UI: `web/` (Vite + React; split/combine runs locally in the browser via WASM)
 - Help site: `web/help/` (Astro + Starlight; served under `/help/` and built into `web/dist/help/`)
@@ -255,6 +254,7 @@ Clipboard
 ### Windows and Mac desktop betas
 - [Qt](apps/desktop/AGENTS.md) handles editors and explicit OS I/O. One worker calls the [CXX adapter](crates/safeparts_desktop_bridge/AGENTS.md). Rust owns validation, packets, recovery state and recovered bytes.
 - Split UTF-8/LF text or one exact-byte file. Defaults: 2 of 3, Words, no passphrase. Support all four encodings and confirmed optional protection. Combine defaults to Auto for pasted or loaded shares.
+- Needed to recover cannot exceed Shares to create. The Protect with passphrase switch reveals both fields. Inputs returns to the form without clearing results. Editing inputs or changing settings clears results. Save before switching modes.
 - Use Save for exact recovered bytes. Copy is a text handoff. Direct writes can leave a partial destination. See [limits and clipboard behavior](docs/dev/desktop-text-round-trip.md).
 - Help: `/help/desktop/` and `/help/ar/desktop/`, with recovery from retired apps below the desktop instructions.
 
@@ -335,7 +335,7 @@ Basic Rust checks (not the complete CI suite)
 - `cargo fmt --all -- --check`
 - `cargo clippy --all-targets --all-features -- -D warnings`
 - `cargo test --all-features --workspace` (includes the Rust desktop bridge)
-- Linux Rust CI also runs `crates/safeparts_desktop_bridge/scripts/policy_guard.sh`. Run `mise run desktop:test` separately on the [development Mac](docs/dev/verification.md#mac-desktop-beta); CI and `mise run verify` do not build the Qt app.
+- Linux Rust CI also runs `crates/safeparts_desktop_bridge/scripts/policy_guard.sh`. Run `mise run desktop:test` separately on the [development Mac](docs/dev/verification.md#mac-desktop-beta). [Windows CI](.github/workflows/desktop-windows.yml) builds the Qt app and checks staging separately from `mise run verify`.
 
 Setup and verification are owned by `docs/dev/onboarding.md` and `docs/dev/verification.md`.
 - `mise run verify` runs Rust format/lint/tests, the combined static-site build, DX checks, and workflow policy/actionlint. It omits live RustSec/Trivy scans, coverage, WASM browser tests, browser e2e/accessibility, and Docker smoke.
