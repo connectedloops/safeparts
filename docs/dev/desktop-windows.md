@@ -36,7 +36,7 @@ Start with a clean checkout. Check that `git status --porcelain --untracked-file
 pwsh -NoProfile -File .\apps\desktop\scripts\build_windows.ps1 -Portable
 ```
 
-The last line gives the path to `Safeparts-Portable-x64.exe`. Its Windows properties identify it as 0.1.0 Windows Beta 1. The file `Safeparts-Portable-x64.exe.sha256` covers the unsigned launcher. `SHA256SUMS` covers the contents of the `Safeparts` folder. Keep that folder for tests with replacement Qt libraries.
+The last line gives the path to `Safeparts-Portable-x64.exe`. Check the Windows properties of both the launcher and the staged `Safeparts.exe` against the [release versions](surfaces/release.md#windows-x64). The file `Safeparts-Portable-x64.exe.sha256` covers the unsigned launcher. `SHA256SUMS` covers the contents of the `Safeparts` folder. Keep that folder for tests with replacement Qt libraries.
 
 After both smoke tests, the build checks the checkout again. It writes `build-info.json` beside the launcher with the Git commit and SHA-256 hashes of `Cargo.lock`, the portable EXE and `SHA256SUMS`. Keep this file with the test evidence.
 
@@ -51,7 +51,7 @@ $stage = 'target\desktop-windows\x64\stage-<id>'
 
 ## Check the staged app
 
-1. Enter a test note. Leave the default at 2 of 3 and Words. Select **Split** and save two different shares to new files on NTFS. If Save fails, choose a fresh filename in a local folder without links or junctions. Safeparts checks for private access before overwriting. A failed save can leave an empty or partial file.
+1. Enter a test note. Leave the default at 2 of 3 and Words. Select **Split**, choose **Inputs**, then scroll back to the same result cards. Save two different shares to new files on NTFS before switching modes. If Save fails, choose a fresh filename in a local folder without links or junctions. Safeparts checks for private access before overwriting. A failed save can leave an empty or partial file.
 2. Switch to **Combine** (`Ctrl+2`). This clears the Split session. Select **Load share files**, choose both files and leave the format on Auto. Confirm that the app waits until you press **Combine** (`Ctrl+Enter`) and then shows the original note.
 3. Select **Start over** and switch to **Split** (`Ctrl+1`). Choose a small synthetic binary file, enable **Protect with passphrase**, then repeat the round trip. Try a wrong passphrase before the right one. Save the recovered bytes to a new file and compare both files with `Get-FileHash`. Copy is for text only.
 4. Close and reopen the app. Check that it starts empty. Saved files and the clipboard are separate from app state.

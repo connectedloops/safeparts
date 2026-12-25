@@ -2,7 +2,7 @@
 
 ## Published beta
 
-The [Beta 2 release](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.2) includes `Third-Party-Licenses.txt` alongside `Safeparts.app` in the ZIP. The optional `LGPL-Sources.tar.xz` archive contains sources, patches and build instructions for GLib, GThread and GNU gettext's libintl. `SHA256SUMS.txt` covers both downloads.
+The [desktop prerelease](surfaces/release.md#desktop-prerelease) includes `Third-Party-Licenses.txt` alongside `Safeparts.app` in the ZIP. The optional `LGPL-Sources.tar.xz` archive contains sources, patches and build instructions for GLib, GThread and GNU gettext's libintl. Use the shared `SHA256SUMS.txt` for these and the Windows downloads.
 
 For Qt 6.9.1 (LGPL v3), follow the release notes for the [Qt source archive](https://download.qt.io/archive/qt/6.9/6.9.1/single/qt-everywhere-src-6.9.1.tar.xz), its checksum, the matching Homebrew recipe and patches. The notes describe replacing shared libraries and signing a copy of the app ad hoc. A modified library build has not been tested. Neither the release links nor the local inventory certify legal compliance.
 
