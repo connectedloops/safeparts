@@ -1,6 +1,7 @@
 #include "segmented_share_view.h"
 
 #include "clipboard.h"
+#include "desktop_style.h"
 
 #include <QAbstractListModel>
 #include <QAccessible>
@@ -11,7 +12,6 @@
 #include <QAccessibleWidget>
 #include <QApplication>
 #include <QContextMenuEvent>
-#include <QFontDatabase>
 #include <QKeyEvent>
 #include <QListView>
 #include <QMenu>
@@ -31,7 +31,7 @@ constexpr qsizetype kSegmentBytes = 64;
 constexpr int kHorizontalPadding = 8;
 constexpr qsizetype kAccessibilityEventChunkBytes = 64 * 1024;
 
-QFont segmentFont() { return QFontDatabase::systemFont(QFontDatabase::FixedFont); }
+QFont segmentFont() { return DesktopStyle::fixedFont(); }
 int segmentCharacterWidth() {
     return std::max(1, QFontMetrics(segmentFont()).horizontalAdvance(QLatin1Char('M')));
 }
