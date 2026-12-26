@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../../web/src/assets/lockup-white.svg" />
+  <img src="../../../web/src/assets/lockup.svg" width="144" height="34" alt="" />
+</picture>
+
 # Developer manuals
 
 These manuals cover integration and automation topics that need more detail than the surface guides.
