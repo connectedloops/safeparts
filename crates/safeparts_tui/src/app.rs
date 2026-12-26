@@ -918,7 +918,7 @@ impl App {
             .split(area);
 
         // Keep the five settings rows and at least one editor line at 80×24.
-        let tips_height = if layout[0].width < 54 { 6 } else { 4 };
+        let tips_height = if layout[0].width < 55 { 6 } else { 4 };
         let left = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
