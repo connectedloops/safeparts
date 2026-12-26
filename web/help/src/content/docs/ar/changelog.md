@@ -9,6 +9,10 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 تصف المدخلات التاريخية الدعم وقت كل تغيير، وليست توصيات تثبيت حالية. [التثبيت الحالي](https://safeparts-web.mustafamohsen.workers.dev/help/ar/build-and-run/) · [تطبيقات سطح المكتب والاسترداد](https://safeparts-web.mustafamohsen.workers.dev/help/ar/desktop/)
 
+## إصدارات سطح المكتب
+
+- [<span dir="ltr">Safeparts Desktop 0&#46;1&#46;0 for Windows and Mac (desktop&#45;v0&#46;1&#46;0)</span>](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0) (2026-12-26)
+
 ## إصدارات سطح المكتب التجريبية
 
 - [<span dir="ltr">Safeparts Desktop 0&#46;1&#46;0 Beta 6 for Windows and Mac (desktop&#45;v0&#46;1&#46;0&#45;beta&#46;6)</span>](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.6) (2026-12-26)
@@ -20,9 +24,19 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 ## غير مُصدر
 
+### ميزات
+
+- <span dir="ltr">feat&#40;changelog&#41;&#58; list official desktop releases separately from terminal history ([9fab93c](https://github.com/connectedloops/safeparts/commit/9fab93cbe8b522d6720072181b4d49d0b1290682))</span>
+
 ### التوثيق
 
+- <span dir="ltr">docs&#58; list both desktop platforms in issue templates ([9bd37ae](https://github.com/connectedloops/safeparts/commit/9bd37aee993bad9c1edebbcf88c57b9d53891ec3))</span>
+- <span dir="ltr">docs&#58; publish Desktop 0&#46;1&#46;0 download and verification guidance ([9a97e43](https://github.com/connectedloops/safeparts/commit/9a97e43d5d22a962d602a1857e4422af72b9c3f1))</span>
 - <span dir="ltr">docs&#58; point Safeparts app and help links to Cloudflare Workers ([3dd67a4](https://github.com/connectedloops/safeparts/commit/3dd67a414f551569709369818c31acb0d036ca03))</span>
+
+### الصيانة
+
+- <span dir="ltr">chore&#40;desktop&#41;&#58; prepare Safeparts Desktop 0&#46;1&#46;0 for Windows and Mac ([ed3e5b9](https://github.com/connectedloops/safeparts/commit/ed3e5b9f2fe6c62b140b19fb59beee69bd20ef4f))</span>
 
 ### تنسيق الشيفرة
 
