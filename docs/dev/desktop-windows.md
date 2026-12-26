@@ -34,7 +34,7 @@ For the full Qt action tests, run `./apps/desktop/scripts/build_windows.ps1 -Des
 
 ## Build the x64 portable candidate
 
-Start with a clean checkout on native x64. Check that `git status --porcelain --untracked-files=all` prints nothing. For Beta 5, use PowerShell 7, CMake 3.21 or newer, Ninja and Qt 6.9.1 (`win64_mingw`). Put Qt's MinGW-w64 GCC 13.1.0 and `windres` first on `PATH`. Use Rust 1.93.0 with host `x86_64-pc-windows-gnu` and its bundled LLD. Check `rustc -vV` and leave `CARGO_BUILD_TARGET` unset. Adjust the Qt paths to match your installation:
+Start with a clean checkout on native x64. Check that `git status --porcelain --untracked-files=all` prints nothing. For Beta 6, use PowerShell 7, CMake 3.21 or newer, Ninja and Qt 6.9.1 (`win64_mingw`). Put Qt's MinGW-w64 GCC 13.1.0 and `windres` first on `PATH`. Use Rust 1.93.0 with host `x86_64-pc-windows-gnu` and its bundled LLD. Check `rustc -vV` and leave `CARGO_BUILD_TARGET` unset. Adjust the Qt paths to match your installation:
 
 ```powershell
 $env:QT_ROOT_DIR = 'C:\Qt\6.9.1\mingw_64'
@@ -71,7 +71,7 @@ $stage = 'target\desktop-windows\mingw-only-x64\stage-<id>'
 
 ## Collect license material for review
 
-For Beta 5, compare the staged DLLs with the MinGW Qt kit and GCC installation. Review the Rust dependencies and match the [Windows notices and source archives](surfaces/release.md#windows-x64) to the binaries, including the launcher's statically linked runtime code. Test library replacement in the folder build. Safeparts' MIT license does not cover bundled dependencies.
+For Beta 6, compare the staged DLLs with the MinGW Qt kit and GCC installation. Review the Rust dependencies and match the [Windows notices and source archives](surfaces/release.md#windows-x64) to the binaries, including the launcher's statically linked runtime code. Test library replacement in the folder build. Safeparts' MIT license does not cover bundled dependencies.
 
 ### MSVC only
 
