@@ -613,7 +613,7 @@ private slots:
         dialogText.clear();
         QTimer::singleShot(0, &window, dismissDialog);
         about->trigger();
-        QTRY_VERIFY(dialogText.contains(QStringLiteral("Experimental")));
+        QTRY_VERIFY(dialogText.startsWith(QStringLiteral("Safeparts Desktop " SAFEPARTS_DESKTOP_VERSION "\n")));
     }
     void checkedFormatMenuSupportsKeyboardAndReset() {
         DesktopWindow window;

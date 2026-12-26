@@ -1018,7 +1018,8 @@ void DesktopWindow::buildUi() {
     aboutAction->setMenuRole(QAction::AboutRole);
     connect(aboutAction, &QAction::triggered, this, [this] {
         QMessageBox::about(this, QStringLiteral("About Safeparts"),
-                           QStringLiteral("Safeparts\nExperimental desktop app. Splitting and recovery run locally, without an account or internet connection."));
+                           QStringLiteral("Safeparts Desktop " SAFEPARTS_DESKTOP_VERSION "\n"
+                                          "Splitting and recovery run locally, without an account or internet connection."));
     });
 }
 
