@@ -134,6 +134,30 @@ class ChangelogTests(unittest.TestCase):
             self.assertLess(group.index('/releases/tag/' + direct + ') (2025-02-01)'),
                             group.index('/releases/tag/' + rebased + ') (2025-01-01)'))
 
+    def test_desktop_releases_leave_prereleases_and_terminal_history_intact(self):
+        self.commit('feat: shared change')
+        beta = 'desktop-v0.1.0-beta.6'
+        self.git('tag', beta)
+        self.git('tag', '-a', 'desktop-v0.1.0', '-m', 'First desktop release')
+        self.commit('fix: terminal change')
+        self.git('tag', 'v1')
+        self.commit('fix: still unreleased')
+        self.git('tag', 'desktop-v0.1.1')
+        releases = [dict(self.release(beta), prerelease=True),
+                    self.release('v1', '2025-03-01T00:00:00Z')]
+        baseline = self.generate(releases)
+        outputs = self.generate(releases + [self.release('desktop-v0.1.1', '2025-04-01T00:00:00Z'),
+                                            self.release('desktop-v0.1.0', '2025-02-01T00:00:00Z')])
+        for index, name in enumerate(OUTPUTS):
+            heading = '## إصدارات سطح المكتب\n' if index == 2 else '## Desktop releases\n'
+            betas = '## إصدارات سطح المكتب التجريبية' if index == 2 else '## Desktop prereleases'
+            intro, rest = outputs[name].split(heading)
+            desktop, history = rest.split(betas)
+            self.assertEqual(baseline[name], intro + betas + history)
+            self.assertNotIn('/commit/', desktop)
+            self.assertLess(desktop.index('/releases/tag/desktop-v0.1.1) (2025-04-01)'),
+                            desktop.index('/releases/tag/desktop-v0.1.0) (2025-02-01)'))
+
     def test_off_main_exception_requires_published_desktop_beta_and_identical_tree(self):
         self.commit('Initial import')
         self.git('checkout', '-b', 'side')
@@ -144,6 +168,8 @@ class ChangelogTests(unittest.TestCase):
         combined = 'desktop-v0.1.0-beta.3'
         self.git('tag', combined)
         releases.append(self.release(combined))
+        self.git('tag', 'desktop-v0.1.0')
+        releases.append(self.release('desktop-v0.1.0'))
         for tag in ('v2-preview', beta + '-other', 'desktop-macos-v0.1.0-beta.01',
                     combined + '-other', 'desktop-v0.1.0-beta.03', 'desktop-windows-v0.1.0-beta.3'):
             self.git('tag', tag)

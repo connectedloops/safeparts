@@ -33,7 +33,7 @@ Owns local developer-experience diagnostics and verification helpers.
 - Scripts must be deterministic and explicit about failures; generated reports belong under `target/`.
 - The changelog generator links current installation and desktop recovery guidance in each locale. Escape release names and original commit subjects.
 - Changelogs are intentional tracked outputs: root `CHANGELOG.md` and both help `changelog.md` pages. Generate them together; normal site builds consume the snapshots without Git or network access.
-- Assign commits by published-release ancestry on explicit main refs, never feature HEAD. List published combined and Mac-only desktop betas separately without assigning commits. Only these prereleases may qualify off main, by exact Git tree match. See [Changelog snapshots](README.md#changelog-snapshots) for tag and eligibility rules.
+- Assign commits by published-release ancestry on explicit main refs, never feature HEAD. List desktop releases and betas separately without assigning commits. Only desktop betas may qualify off main by exact Git tree match. See [Changelog snapshots](README.md#changelog-snapshots) for tag and eligibility rules.
 - Ignore only commits matching the generated-only contract; generation must remain byte-identical after those commits.
 - The changelog writer is restricted to this repository's main branch and the three explicit outputs. Use non-force pushes and the existing main-only Web dispatch; preserve its complete artifact verification/deployment gates.
 - Do not print secrets, share text, passphrases, or reconstructed secrets.
