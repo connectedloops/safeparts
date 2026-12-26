@@ -6,7 +6,7 @@
 
 Safeparts splits a secret into recovery shares. With a 2-of-3 setup, any two distinct, valid shares from the same split can recover it. If you enable passphrase protection, you also need the original passphrase.
 
-- [Safeparts Desktop 0.1.0 Beta 4](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4): split and recover notes or files on [Windows x64](#windows-app-beta) or [Apple silicon Macs](#mac-app-beta).
+- [Safeparts Desktop 0.1.0 Beta 5](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.5): split and recover notes or files on [Windows x64](#windows-app-beta) or [Apple silicon Macs](#mac-app-beta).
 - [Web app](https://safeparts.netlify.app): work with text locally in your browser.
 - [Stable terminal downloads](https://github.com/connectedloops/safeparts/releases/latest): CLI and TUI for Linux, macOS, and Windows.
 - Integration APIs: [Rust library](#rust-library) and [WASM bindings](docs/dev/surfaces/wasm.md).
@@ -30,7 +30,7 @@ Common starting points are 2 of 3 for personal recovery and 3 of 5 for teams. Pi
 
 ### Windows app (beta)
 
-On a Windows x64 PC, open the [desktop beta release](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4). Choose `Safeparts-Portable-x64.exe` for a single file, or `Safeparts-folder-x64.zip` if you prefer to unpack the app yourself. Both builds are unsigned. Windows may ask for confirmation.
+On a Windows x64 PC, open the [desktop beta release](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.5). Choose `Safeparts-Portable-x64.exe` for a single file, or `Safeparts-folder-x64.zip` if you prefer to unpack the app yourself. Both builds are unsigned. Windows may ask for confirmation.
 
 [Verify the checksum](https://safeparts.netlify.app/help/build-and-run/#windows-beta) before opening the EXE or extracting the ZIP. For the ZIP, keep the files together and run `Safeparts.exe` in the extracted folder.
 
@@ -38,9 +38,9 @@ Both Windows downloads include the MinGW-w64 runtime. You don't need the Visual 
 
 ### Mac app (beta)
 
-[Download the Mac ZIP](https://github.com/connectedloops/safeparts/releases/download/desktop-v0.1.0-beta.4/Safeparts-Desktop-0.1.0-beta.4-macos-arm64.zip) for Apple silicon. The build targets macOS 15.5. It has an ad hoc signature. Apple hasn't notarized it, so macOS may ask for approval or block launch. We haven't verified a clean install, offline use, the minimum macOS version or Gatekeeper behavior after download.
+[Download the Mac ZIP](https://github.com/connectedloops/safeparts/releases/download/desktop-v0.1.0-beta.5/Safeparts-Desktop-0.1.0-beta.5-macos-arm64.zip) for Apple silicon. The build targets macOS 15.5. It has an ad hoc signature. Apple hasn't notarized it, so macOS may ask for approval or block launch. We haven't verified a clean install, offline use, the minimum macOS version or Gatekeeper behavior after download.
 
-Compare the ZIP's SHA-256 with `SHA256SUMS.txt` on the [beta release page](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4). Unzip it and move `Safeparts.app` to Applications.
+Compare the ZIP's SHA-256 with `SHA256SUMS.txt` on the [beta release page](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.5). Unzip it and move `Safeparts.app` to Applications.
 
 ### Try the desktop app
 
@@ -165,4 +165,4 @@ Safeparts was created by [Mustafa Mohsen](https://github.com/mustafamohsen) and 
 
 ## License
 
-The [MIT license](LICENSE) covers Safeparts only. Bundled libraries have their own licenses. See the [desktop beta release](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4) for notices, sources and instructions for replacing shared libraries. For Windows, see `Windows-Third-Party-Notices.zip`, `MinGW-Sources.zip` and `qtbase-everywhere-src-6.9.1.tar.xz`. The Mac ZIP includes `Third-Party-Licenses.txt` alongside the app. We haven't tested a modified library build.
+The [MIT license](LICENSE) covers Safeparts only. Bundled libraries have their own licenses. See the [desktop beta release](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.5) for notices, sources and instructions for replacing shared libraries. For Windows, see `Windows-Third-Party-Notices.zip`, `MinGW-Sources.zip` and `qtbase-everywhere-src-6.9.1.tar.xz`. The Mac ZIP includes `Third-Party-Licenses.txt` alongside the app. We haven't tested a modified library build.
