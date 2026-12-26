@@ -198,6 +198,7 @@
   }
 
   .btn-primary {
+    @apply w-full sm:w-auto sm:justify-self-end;
     @apply min-h-12 min-w-40 bg-mint text-canvas enabled:hover:bg-mint/85 disabled:bg-muted/20 disabled:text-muted;
   }
 

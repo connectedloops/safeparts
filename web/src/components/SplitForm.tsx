@@ -443,7 +443,7 @@ export function SplitForm({ strings }: SplitFormProps) {
             data-keytip="Ctrl/Cmd+Enter"
             disabled={!canSplit || busy}
             onClick={onSplit}
-            className="btn-primary w-full"
+            className="btn-primary"
           >
             {busy ? strings.working : strings.splitCta}
           </button>

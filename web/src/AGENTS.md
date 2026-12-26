@@ -17,7 +17,8 @@ Owns the Vite + React browser application source and generated WASM package boun
 ## Local Contracts
 
 - Keep both input forms free of static subtitles. Use a visible Secret label with examples in the placeholder, a brief no-reset reminder beside passphrase confirmation, and the same compact inline Share format radios in both forms. Preserve conditional feedback and the custody warning on generated shares.
-- Split shows Secret, Threshold and Share count before the initially closed, borderless native Advanced disclosure. Keep its leading chevron beside the label, mirrored in RTL. Keep the Split button on its own full-width row below Advanced at every width, whether open or closed.
+- Split and Combine use the same primary button layout on a separate row. Use full width on mobile and compact, end-aligned buttons from `sm` up, mirrored in RTL. Split always sits below Advanced.
+- Split shows Secret, Threshold and Share count before the initially closed, borderless native Advanced disclosure. Keep its leading chevron beside the label, mirrored in RTL.
 - Advanced contains optional passphrase/confirmation and Words/Letters controls. Closing it retains settings and results. Passphrase mismatch feedback sits directly beneath confirmation and blocks Split even when Advanced is closed.
 - Split rejects CR/LF from native and button paste in either passphrase field. Rejection invalidates shares and blocks both submit paths until correction or explicit clearing; it is not an empty passphrase. Combine preserves pasted CR/LF for existing shares, announces their presence, and shows a read-only escaped representation until cleared. Never pass the display escapes to WASM.
 - Split/combine stays local to the browser through WASM.
