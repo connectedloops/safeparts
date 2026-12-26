@@ -59,8 +59,7 @@ export default defineConfig({
 					tag: 'script',
 					content: `
 ;(() => {
-  // Keep docs consistent with the main app (dark-only). Some mobile browsers
-  // default to light mode which makes callouts (note/warning/etc) too bright.
+  // Keep the help site dark even when the browser defaults to light mode.
   try {
     localStorage.setItem('starlight-theme', 'dark');
   } catch {

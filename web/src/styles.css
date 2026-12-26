@@ -72,11 +72,20 @@
   }
 
   .operation-tab {
-    @apply min-h-12 flex-1 border-b-[3px] border-line px-5 font-semibold text-muted transition-colors hover:border-graphic hover:text-action sm:min-w-28;
+    @apply relative min-h-12 flex-1 px-5 font-semibold text-muted transition-colors sm:min-w-28;
+  }
+
+  .operation-tab[aria-selected="false"]:hover {
+    @apply bg-mint text-navy;
   }
 
   .operation-tab[aria-selected="true"] {
-    @apply border-graphic text-action;
+    @apply text-action;
+  }
+
+  .operation-tab[aria-selected="true"]::after {
+    @apply absolute inset-x-0 bottom-0 border-b-[3px] border-graphic;
+    content: "";
   }
 
   .operation-panel {
@@ -125,7 +134,7 @@
   }
 
   textarea.input {
-    @apply resize-none;
+    @apply resize-none overflow-hidden;
   }
 
   .input-with-clear {
