@@ -19,7 +19,7 @@ Safety rules: treat share strings, SharePacket bytes, reconstructed secrets, cip
 - [CLI](crates/safeparts/src/main.rs): `safeparts split`, `safeparts combine`, and `safeparts tui` launcher.
 - [TUI domain rules](crates/safeparts_tui/src/domain.rs): Interactive parsing, encoding, and combine/split logic.
 - [TUI app](crates/safeparts_tui/src/app.rs): Key handling and terminal UI behavior.
-- [Safeparts Desktop 0.1.0 Beta 4](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4): unsigned [Windows x64](docs/dev/desktop-windows.md) portable EXE or ZIP and an unnotarized [Apple silicon Mac](docs/dev/desktop-text-round-trip.md) ZIP. Verify downloads against the same release's `SHA256SUMS.txt`.
+- [Safeparts Desktop 0.1.0 Beta 4](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4): unsigned [Windows x64](docs/dev/desktop-windows.md) MinGW-w64 portable EXE or ZIP (launcher, Qt and GNU runtime DLLs lack CFG and CET compatibility) and an unnotarized [Apple silicon Mac](docs/dev/desktop-text-round-trip.md) ZIP. Verify downloads against the same release's `SHA256SUMS.txt`.
 - [Qt app](apps/desktop/AGENTS.md) and [Rust CXX bridge](crates/safeparts_desktop_bridge/AGENTS.md): shared Split and Combine workflows. Save before switching modes.
 - [WASM bindings](crates/safeparts_wasm/src/lib.rs): Browser-facing `split_secret`, `combine_shares`, `combine_share_input`, `share_threshold`, `inspect_share`, and `inspect_share_input` exports.
 - [Web split flow](web/src/components/SplitForm.tsx): Browser split UX over WASM.

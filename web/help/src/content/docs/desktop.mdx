@@ -15,6 +15,8 @@ Safeparts Desktop splits a note or file into recovery shares. You choose how man
 
 Choose the portable EXE or the ZIP. Both are unsigned. Windows may ask for confirmation when you open the app. [Choose a download and verify its checksum](../build-and-run/#windows-beta).
 
+Both downloads include the MinGW-w64 runtime. You don't need the Visual C++ Redistributable. The portable launcher, Qt libraries and GNU runtime DLLs don't support two Windows security features: Control Flow Guard (CFG) and Control-flow Enforcement Technology (CET).
+
 ### Mac
 
 The Mac ZIP is for **Apple silicon only**. The build targets macOS 15.5. We haven't verified the minimum version, a clean install or offline use.

@@ -4,14 +4,15 @@ Contracts: [Qt app](../../../apps/desktop/AGENTS.md), [release scripts](../../..
 
 ## Desktop prerelease
 
-[Safeparts Desktop 0.1.0 Beta 4](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4) includes new Windows x64 and Apple silicon builds of the same Qt app. Use one GitHub prerelease and one `SHA256SUMS.txt` covering the three app downloads and the three notice and source archives below. Check the final files against that manifest, not the local staging hashes.
+[Safeparts Desktop 0.1.0 Beta 4](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4) includes new Windows x64 and Apple silicon builds of the same Qt app. Use one GitHub prerelease and one `SHA256SUMS.txt` covering the three app downloads and the four notice and source archives below. Check the final files against that manifest, not the local staging hashes.
 
 The `desktop-v0.1.0-beta.4` tag does not trigger `release.yml`. Local staging and CI do not publish or qualify desktop builds.
 
 ### Windows x64
 
 - Run `Safeparts-Portable-x64.exe` on its own, or extract `Safeparts-folder-x64.zip` and launch `Safeparts.exe` with its DLLs in place. Both executables are unsigned. Check for file version `0.1.0.4` and product version `0.1.0 Beta 4` on both. Windows ARM64 remains a development build.
-- `Windows-Third-Party-Notices.zip` contains Windows dependency notices. `qtbase-everywhere-src-6.9.1.tar.xz` provides Qt Base sources. Use the folder build to test replacement libraries.
+- Build both downloads with MinGW-w64 (`build_windows.ps1 -MinGW -Portable`). The default MSVC build and Windows CI do not verify these files. Disclose that the launcher, Qt and GNU runtime DLLs lack CFG and CET compatibility.
+- Safeparts' MIT license applies only to Safeparts. Include `Windows-Third-Party-Notices.zip` for dependency notices, `MinGW-Sources.zip` for MinGW runtime sources and `qtbase-everywhere-src-6.9.1.tar.xz` for Qt Base sources. Use the folder build to test replacement libraries.
 - See [Windows packaging and verification](../desktop-windows.md) for build requirements, runtime checks and remaining qualification work.
 
 ## Mac desktop beta
