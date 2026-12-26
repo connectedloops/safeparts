@@ -434,18 +434,16 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
           ) : null}
         </div>
 
-        <div className="flex justify-end">
-          <button
-            type="button"
-            data-shortcut="submit"
-            data-keytip="Ctrl/Cmd+Enter"
-            disabled={!canCombine || busy}
-            onClick={onCombine}
-            className="btn-primary w-full sm:w-auto"
-          >
-            {busy ? strings.working : strings.combineCta}
-          </button>
-        </div>
+        <button
+          type="button"
+          data-shortcut="submit"
+          data-keytip="Ctrl/Cmd+Enter"
+          disabled={!canCombine || busy}
+          onClick={onCombine}
+          className="btn-primary"
+        >
+          {busy ? strings.working : strings.combineCta}
+        </button>
 
         {error ? (
           <div className="alert-error" role="alert" aria-live="assertive">
