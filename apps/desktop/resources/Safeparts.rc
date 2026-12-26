@@ -1,6 +1,8 @@
 #include <winver.h>
 
-1 ICON "Safeparts.ico"
+// Qt's Windows plugin looks up the title bar icon by name, not by numeric ID.
+#undef IDI_ICON1
+IDI_ICON1 ICON "Safeparts.ico"
 
 #ifdef __MINGW32__
 // Match the default MSVC application manifest.
