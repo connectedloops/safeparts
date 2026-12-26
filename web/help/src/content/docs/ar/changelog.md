@@ -19,6 +19,7 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 ### ميزات
 
+- <span dir="ltr">feat&#40;desktop&#41;&#58; bring the polished Split and Combine design to Qt Widgets ([9f1e03d](https://github.com/connectedloops/safeparts/commit/9f1e03d1166f2a259e4bfebda3d502d0be984449))</span>
 - <span dir="ltr">feat&#40;desktop&#41;&#58; build and stage the native Windows Qt app ([c1daa5f](https://github.com/connectedloops/safeparts/commit/c1daa5ff7567ac0f943a8432d7e298841da71fc9))</span>
 - <span dir="ltr">feat&#40;desktop&#41;&#58; validate private Windows exports on the open handle ([5d76ced](https://github.com/connectedloops/safeparts/commit/5d76ceda06a4fd52478d71e142ef57ccae2aa700))</span>
 - <span dir="ltr">feat&#40;desktop&#41;&#58; bound Windows clipboard transfers and preserve failed cuts ([41b3bc2](https://github.com/connectedloops/safeparts/commit/41b3bc2ddee930489bfb94e8ab8663f8626d2f12))</span>
@@ -51,6 +52,16 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 ### إصلاحات
 
+- <span dir="ltr">fix&#40;desktop&#41;&#58; require deliberate correction after a rejected count ([a1b7126](https://github.com/connectedloops/safeparts/commit/a1b7126f6b34de75b8f58480a8ae4ea7db90d371))</span>
+- <span dir="ltr">fix&#40;desktop&#41;&#58; retain a visible share above the results scroll boundary ([2900fb6](https://github.com/connectedloops/safeparts/commit/2900fb65a6a8bd7693c7d96cd9179fa38429fd02))</span>
+- <span dir="ltr">fix&#40;desktop&#41;&#58; keep visible share cards in view on resize ([ce866b8](https://github.com/connectedloops/safeparts/commit/ce866b8f8a0f48b677c3646e200df317673b78bc))</span>
+- <span dir="ltr">fix&#40;desktop&#41;&#58; block Split after rejected share&#45;count edits ([d092bab](https://github.com/connectedloops/safeparts/commit/d092babeac1022461f31f70e97ea1ab79e6011a9))</span>
+- <span dir="ltr">fix&#40;desktop&#41;&#58; keep the recovery requirement within the share total ([1888761](https://github.com/connectedloops/safeparts/commit/1888761be6a7d5d4c59d77af6b8cd6cc8e44ebe9))</span>
+- <span dir="ltr">fix&#40;desktop&#41;&#58; inset stepper highlights and remove mode underlines ([9b1bc01](https://github.com/connectedloops/safeparts/commit/9b1bc0159b8e77ca739bc107ac63f1df2659facb))</span>
+- <span dir="ltr">fix&#40;desktop&#41;&#58; keep the passphrase switch in place as fields open ([a71bb4b](https://github.com/connectedloops/safeparts/commit/a71bb4b869de7e2f2fcdf7656f6bb90d67d27c10))</span>
+- <span dir="ltr">fix&#40;desktop&#41;&#58; keep repeated saves on the selected result card ([450c5ab](https://github.com/connectedloops/safeparts/commit/450c5abda8400825a18d59fde4fb309c35a774bb))</span>
+- <span dir="ltr">fix&#40;desktop&#41;&#58; preserve the active share and reveal results reliably ([840e603](https://github.com/connectedloops/safeparts/commit/840e603eab12ec3a8deecf89ed21950a4dee56f5))</span>
+- <span dir="ltr">fix&#40;desktop&#41;&#58; align native Mac controls with the Qt toolbar ([f4d13b5](https://github.com/connectedloops/safeparts/commit/f4d13b534fafb01f96de014f922a6fbe9429f1d4))</span>
 - <span dir="ltr">fix&#40;changelog&#41;&#58; group combined desktop betas with Mac prereleases ([9e1fcaa](https://github.com/connectedloops/safeparts/commit/9e1fcaae686697f44765ddb12825ff5f1f812812))</span>
 - <span dir="ltr">fix&#40;desktop&#41;&#58; remap local Rust source paths in Windows portable builds ([1fd4a70](https://github.com/connectedloops/safeparts/commit/1fd4a7086534933312471c11d6f600c3a3a602e3))</span>
 - <span dir="ltr">fix&#40;desktop&#41;&#58; support Home and End in Windows share format menus ([93000b5](https://github.com/connectedloops/safeparts/commit/93000b57c25c036c90406d0f43215e1602ab9d31))</span>
@@ -190,6 +201,10 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 ### التوثيق
 
+- <span dir="ltr">docs&#40;desktop&#41;&#58; document the MinGW&#45;w64 Windows x64 beta ([89db365](https://github.com/connectedloops/safeparts/commit/89db365a09b4967d4fda1895e57bd202d01b56f5))</span>
+- <span dir="ltr">docs&#40;desktop&#41;&#58; align Qt workflow and verification guidance ([856dd46](https://github.com/connectedloops/safeparts/commit/856dd46ea75dfe82969a54f538eb9227b5e8fb38))</span>
+- <span dir="ltr">docs&#40;desktop&#41;&#58; guide Windows and Mac users through Beta 4 ([2b0845e](https://github.com/connectedloops/safeparts/commit/2b0845e9019ae54c003f63c4401414f3f712090e))</span>
+- <span dir="ltr">docs&#40;desktop&#41;&#58; distinguish the Qt prototype from the public beta ([740bb12](https://github.com/connectedloops/safeparts/commit/740bb12d5bea5a7ee4966e4e016da171f9ad3e76))</span>
 - <span dir="ltr">docs&#40;desktop&#41;&#58; guide Windows and Mac users through beta downloads and recovery ([7a34c78](https://github.com/connectedloops/safeparts/commit/7a34c780adf34236e8160335f2b8e0ffcb9eef59))</span>
 - <span dir="ltr">docs&#40;desktop&#41;&#58; align release and verification guides for Windows and Mac ([f318da6](https://github.com/connectedloops/safeparts/commit/f318da696c34d139c80baf28f413e695aa484730))</span>
 - <span dir="ltr">docs&#40;desktop&#41;&#58; explain local Windows beta checks and license review ([667c4aa](https://github.com/connectedloops/safeparts/commit/667c4aa14f9c505959b0d6e2532cc38332edd093))</span>
@@ -258,6 +273,9 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 ### اختبارات
 
+- <span dir="ltr">test&#40;desktop&#41;&#58; load Windows system fonts for offscreen Qt checks ([cfbf840](https://github.com/connectedloops/safeparts/commit/cfbf840bf5097393422f344e5b44aec6c00d96b8))</span>
+- <span dir="ltr">test&#40;desktop&#41;&#58; cover Qt split requirements and result navigation ([5bafe6c](https://github.com/connectedloops/safeparts/commit/5bafe6cd1a1582afa530d4c2c21f31281bf112a1))</span>
+- <span dir="ltr">test&#40;desktop&#41;&#58; wait for live Qt controls in the Mac AX workflow ([345a211](https://github.com/connectedloops/safeparts/commit/345a21140fb4f0cfaa1137157a0c2dc9badea66a))</span>
 - <span dir="ltr">test&#40;desktop&#41;&#58; verify concurrent standalone Windows launches and cleanup ([9c72fdb](https://github.com/connectedloops/safeparts/commit/9c72fdb6f2ed4bf34583534d7567d8280caf16cd))</span>
 - <span dir="ltr">test&#40;desktop&#41;&#58; exercise redirected Windows exports without symlink privilege ([11f3d5e](https://github.com/connectedloops/safeparts/commit/11f3d5ec4d8ba2653b850aa03936f68b1c04dad3))</span>
 - <span dir="ltr">test&#40;desktop&#41;&#58; reject emulated Windows smoke launches ([20bb46b](https://github.com/connectedloops/safeparts/commit/20bb46bc3349f1c559a19d5aaf79301caf99b657))</span>
@@ -294,6 +312,7 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 ### البناء
 
+- <span dir="ltr">build&#40;desktop&#41;&#58; support all&#45;MinGW Windows x64 staging and packaging ([229d736](https://github.com/connectedloops/safeparts/commit/229d736bfb29ee0e8346e84f672b31b280e3cccf))</span>
 - <span dir="ltr">build&#40;desktop&#41;&#58; record the source and checked Windows portable payload ([d87017f](https://github.com/connectedloops/safeparts/commit/d87017fc77a8705fc53784cbd958d32f47fc6a82))</span>
 - <span dir="ltr">build&#40;desktop&#41;&#58; collect offline Windows license and source review material ([0a8d29d](https://github.com/connectedloops/safeparts/commit/0a8d29d733ee80b5a28cf6b44593e0cba68c4b0f))</span>
 - <span dir="ltr">build&#40;desktop&#41;&#58; package a local Windows x64 portable beta candidate ([f058b8c](https://github.com/connectedloops/safeparts/commit/f058b8cfcd21a2d00661527d318057c8733d6637))</span>
@@ -328,6 +347,7 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 ### الصيانة
 
+- <span dir="ltr">chore&#40;desktop&#41;&#58; align Mac and Windows metadata for 0&#46;1&#46;0 Beta 4 ([e4b0e22](https://github.com/connectedloops/safeparts/commit/e4b0e22a76bbb996417f2c85d77bf3e9fe0be5d7))</span>
 - <span dir="ltr">chore&#40;web&#41;&#58; remove unused Evervault card ([8b92492](https://github.com/connectedloops/safeparts/commit/8b924925f9c1821570e4b27e1ec2f53002d72e76))</span>
 - <span dir="ltr">chore&#40;github&#41;&#58; list the Mac desktop beta in issue templates ([fc9863e](https://github.com/connectedloops/safeparts/commit/fc9863e59ecbaf6f123e6e6c2bfc5a842ad17ba2))</span>
 - <span dir="ltr">chore&#40;automation&#41;&#58; retire desktop workloads and releases &#40;&#35;97&#41; ([e1bbac6](https://github.com/connectedloops/safeparts/commit/e1bbac6b2ba0a57de458438f50004da7fe4034b6))</span>
