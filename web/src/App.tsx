@@ -85,7 +85,7 @@ function ShieldIcon() {
     <svg
       viewBox="0 0 24 24"
       fill="none"
-      className="h-5 w-5 shrink-0 text-mint"
+      className="h-5 w-5 shrink-0"
       aria-hidden="true"
     >
       <path
@@ -182,7 +182,7 @@ export function App() {
                   href={helpUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="utility px-1 sm:px-3"
+                  className="utility px-1 text-mint sm:px-3"
                   aria-label={strings.help}
                   title={strings.help}
                 >
