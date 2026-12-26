@@ -31,7 +31,7 @@ With a passphrase, Safeparts derives a key using Argon2id and encrypts the secre
 
 ## Limits
 
-The core supports <span class="token" dir="ltr">1 &lt;= k &lt;= n &lt;= 255</span>. A threshold of 1 requires a single share, plus the passphrase if used. Plans that require cooperation start at 2.
+The [web app](../web-ui/) defaults to 2 of 3. If you lose one share, you can still recover the secret with the other two. With 2 of 2, you need both. You can create up to 255 shares and set the threshold anywhere from 2 to the total number of shares.
 
 Safeparts doesn't store, sync or refresh your shares. Creating a new set can't revoke old copies. To change who can recover a credential, rotate it with the issuing service, then split the replacement.
 
