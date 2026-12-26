@@ -76,20 +76,30 @@ struct Status {
 
 #[derive(Clone, Copy, Debug)]
 struct Theme {
-    accent: Color,
+    heading: Style,
+    accent: Style,
+    selected: Style,
+    focus_border: Style,
     dim: Color,
-    ok: Color,
-    err: Color,
+    err: Style,
     border: Color,
 }
 
 impl Default for Theme {
     fn default() -> Self {
+        let navy = Color::Rgb(0x10, 0x2c, 0x48);
+        let teal = Color::Rgb(0x02, 0x89, 0x78);
+        let deep_teal = Color::Rgb(0x00, 0x67, 0x5b);
+        let mint = Color::Rgb(0xe6, 0xf6, 0xf2);
+        let white = Color::Rgb(0xff, 0xff, 0xff);
+        let bold = Style::default().add_modifier(Modifier::BOLD);
         Self {
-            accent: Color::Cyan,
-            dim: Color::Gray,
-            ok: Color::Green,
-            err: Color::Red,
+            heading: bold.fg(white).bg(navy),
+            accent: Style::default().fg(navy).bg(mint),
+            selected: bold.fg(white).bg(deep_teal),
+            focus_border: bold.fg(teal),
+            dim: Color::Reset,
+            err: bold.fg(Color::Red),
             border: Color::DarkGray,
         }
     }
@@ -850,13 +860,10 @@ impl App {
                 Block::default()
                     .borders(Borders::ALL)
                     .title(" safeparts ")
+                    .title_style(self.theme.heading)
                     .border_style(Style::default().fg(self.theme.border)),
             )
-            .highlight_style(
-                Style::default()
-                    .fg(self.theme.accent)
-                    .add_modifier(Modifier::BOLD),
-            );
+            .highlight_style(self.theme.selected);
 
         f.render_widget(tabs, area);
     }
@@ -872,14 +879,14 @@ impl App {
         };
 
         let status_line = self.status.as_ref().map(|s| {
-            let (label, color) = match s.kind {
-                StatusKind::Info => ("info", self.theme.dim),
-                StatusKind::Ok => ("ok", self.theme.ok),
+            let (label, style) = match s.kind {
+                StatusKind::Info => ("info", self.theme.accent),
+                StatusKind::Ok => ("ok", self.theme.selected),
                 StatusKind::Error => ("error", self.theme.err),
             };
 
             Line::from(vec![
-                Span::styled(format!("[{label}] "), Style::default().fg(color)),
+                Span::styled(format!("[{label}] "), style),
                 Span::raw(&s.msg),
             ])
         });
@@ -964,9 +971,7 @@ impl App {
         let header = Paragraph::new(Line::from(vec![
             Span::styled(
                 format!("{} shares", self.split_shares.len()),
-                Style::default()
-                    .fg(self.theme.accent)
-                    .add_modifier(Modifier::BOLD),
+                self.theme.heading,
             ),
             Span::styled(
                 "  •  Ctrl+S exports one file/share",
@@ -985,11 +990,7 @@ impl App {
 
         let list = List::new(items)
             .block(self.block_for_focus(self.focus == Focus::SplitShares, "Share list"))
-            .highlight_style(
-                Style::default()
-                    .fg(self.theme.accent)
-                    .add_modifier(Modifier::BOLD),
-            )
+            .highlight_style(self.theme.selected)
             .highlight_symbol("▶ ");
 
         f.render_stateful_widget(list, right[1], &mut list_state(self.split_selected_share));
@@ -1088,14 +1089,11 @@ impl App {
         let meta = Paragraph::new(vec![
             Line::from(vec![
                 Span::styled("Detected: ", Style::default().fg(self.theme.dim)),
-                Span::styled(detected, Style::default().fg(self.theme.accent)),
+                Span::styled(detected, self.theme.accent),
             ]),
             Line::from(vec![
                 Span::styled("Bytes: ", Style::default().fg(self.theme.dim)),
-                Span::styled(
-                    recovered_len.to_string(),
-                    Style::default().fg(self.theme.accent),
-                ),
+                Span::styled(recovered_len.to_string(), self.theme.accent),
             ]),
             Line::from(Span::styled(
                 "Ctrl+C copies UTF-8 else base64",
@@ -1167,12 +1165,7 @@ impl App {
             .border_style(Style::default().fg(self.theme.border));
 
         let content = vec![
-            Line::from(Span::styled(
-                "safeparts-tui",
-                Style::default()
-                    .fg(self.theme.accent)
-                    .add_modifier(Modifier::BOLD),
-            )),
+            Line::from(Span::styled("safeparts-tui", self.theme.heading)),
             Line::from(""),
             Line::from(Span::styled(
                 "Navigation",
@@ -1262,7 +1255,8 @@ impl App {
             Block::default()
                 .borders(Borders::ALL)
                 .title(" Path ")
-                .border_style(Style::default().fg(theme.accent)),
+                .border_style(theme.focus_border)
+                .title_style(theme.selected),
         );
         f.render_widget(&modal.input, parts[1]);
 
@@ -1284,7 +1278,9 @@ impl App {
     fn block_for_focus(&self, active: bool, title: impl Into<String>) -> Block<'static> {
         let mut block = self.block(title);
         if active {
-            block = block.border_style(Style::default().fg(self.theme.accent));
+            block = block
+                .border_style(self.theme.focus_border)
+                .title_style(self.theme.selected);
         }
         block
     }
@@ -1296,11 +1292,9 @@ fn is_control_key(key: KeyEvent, character: char) -> bool {
 
 fn settings_row(label: &'static str, value: String, active: bool, theme: Theme) -> Row<'static> {
     let value_style = if active {
-        Style::default()
-            .fg(theme.accent)
-            .add_modifier(Modifier::BOLD)
+        theme.selected
     } else {
-        Style::default().fg(theme.accent)
+        Style::default()
     };
 
     Row::new(vec![
