@@ -20,7 +20,7 @@ labels: bug
 ## Environment
 
 - OS:
-- Safeparts interface: CLI / TUI / Mac desktop beta / web / help / WASM / core library
+- Safeparts interface: CLI / TUI / Windows desktop (x64) / Mac desktop (Apple silicon) / web / help / WASM / core library
 - Version or commit:
 
 ## Safety check
