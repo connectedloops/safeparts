@@ -204,6 +204,7 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Documentation
 
+- docs&#40;help&#41;&#58; clarify web split limits and the 2&#45;of&#45;3 default ([63d2460](https://github.com/connectedloops/safeparts/commit/63d2460cb769a90381af60c59184a9f2db3a21db))
 - docs&#40;help&#41;&#58; illustrate splitting&#44; recovery and packet layout in both languages ([ffba3fb](https://github.com/connectedloops/safeparts/commit/ffba3fb63fc8bc90b373d0832f7523ccc60a5e44))
 - docs&#40;help&#41;&#58; organize English and Arabic guides around recovery and practice ([fa166c1](https://github.com/connectedloops/safeparts/commit/fa166c14e9dffe3d80b17e9ba1ed0b91a490936a))
 - docs&#40;desktop&#41;&#58; document the MinGW&#45;w64 Windows x64 beta ([89db365](https://github.com/connectedloops/safeparts/commit/89db365a09b4967d4fda1895e57bd202d01b56f5))
