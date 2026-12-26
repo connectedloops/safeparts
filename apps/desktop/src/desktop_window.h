@@ -93,7 +93,6 @@ private:
     };
 
     void buildUi();
-    void refreshPageColors();
     void refreshFileActions();
     QPushButton *saveTarget() const;
     QWidget *buildCreatePage();

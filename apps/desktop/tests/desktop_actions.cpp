@@ -1534,6 +1534,37 @@ private slots:
         QVERIFY(status->text().contains(QStringLiteral("16 MiB")));
         QVERIFY(creates.isEmpty());
     }
+    void darkAppearanceIgnoresLightPalette() {
+        const auto original = QApplication::palette();
+        const auto restore = qScopeGuard([original] {
+            QApplication::styleHints()->unsetColorScheme();
+            QApplication::setPalette(original);
+        });
+        QPalette light(Qt::white);
+        light.setColor(QPalette::Window, Qt::white);
+        light.setColor(QPalette::Text, Qt::black);
+        QApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
+        QApplication::setPalette(light);
+        DesktopStyle::configureApplication();
+        QCOMPARE(QApplication::palette().color(QPalette::Window), QColor(0x0b1b2b));
+        QCOMPARE(QApplication::palette().color(QPalette::Highlight), QColor(0x82dfca));
+
+        DesktopWindow window;
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto *secret = required<ExactTextEdit>(&window, "secretInput");
+        const auto checkColors = [&] {
+            QCOMPARE(window.palette().color(QPalette::Window), QColor(0x0b1b2b));
+            QCOMPARE(secret->palette().color(QPalette::Text), QColor(0xf1f6fa));
+            QCOMPARE(secret->palette().color(QPalette::PlaceholderText), QColor(0xb4c5d4));
+            const auto image = secret->grab().toImage();
+            QCOMPARE(image.pixelColor(image.rect().center()), QColor(0x102c48));
+        };
+        checkColors();
+        QApplication::setPalette(light);
+        QCoreApplication::processEvents();
+        checkColors();
+    }
     void productPolishLayoutAndMenus() {
         DesktopWindow window;
         window.show();
@@ -1613,21 +1644,23 @@ private slots:
                     if (!evidence.isEmpty())
                         QTest::qWait(600);
                     const QImage rendered = window.grab().toImage();
-                    if (cocoa) {
-                        auto *editor = mode == split ? secret : required<ExactTextEdit>(&window, "recoveryShare1");
-                        QCOMPARE(editor->palette().color(QPalette::Text).lightnessF() > 0.5, dark);
-                        // Sample the blank editor and the card padding beside it, not the cached palette.
-                        const QPoint center = editor->rect().center();
-                        if (!editor->hasFocus()) {
-                            const auto edge = editor->mapTo(&window, QPoint(0, center.y())) * rendered.devicePixelRatio();
-                            QCOMPARE(rendered.pixelColor(edge).lightnessF() < 0.5, dark);
-                        }
-                        for (QPoint point : {center, QPoint(-8, center.y())}) {
-                            const QPoint pixel = editor->mapTo(&window, point) * rendered.devicePixelRatio();
-                            QVERIFY(rendered.rect().contains(pixel));
-                            QCOMPARE(rendered.pixelColor(pixel).lightnessF() < 0.5, dark);
-                        }
+                    auto *editor = mode == split ? secret : required<ExactTextEdit>(&window, "recoveryShare1");
+                    QCOMPARE(editor->palette().color(QPalette::Text), QColor(0xf1f6fa));
+                    // Both system appearances must render the same dark editor and surrounding padding.
+                    const QPoint center = editor->rect().center();
+                    const auto checkPixel = [&](QPoint point, QColor expected) {
+                        const QPoint pixel = editor->mapTo(&window, point) * rendered.devicePixelRatio();
+                        QVERIFY(rendered.rect().contains(pixel));
+                        QCOMPARE(rendered.pixelColor(pixel), expected);
+                    };
+                    if (!editor->hasFocus()) {
+                        // Fractional DPI blends the one-pixel outline into its dark background.
+                        const auto edge = editor->mapTo(&window, QPoint(0, center.y())) * rendered.devicePixelRatio();
+                        QVERIFY(rendered.rect().contains(edge));
+                        QVERIFY(rendered.pixelColor(edge).lightness() <= DesktopStyle::outline().lightness());
                     }
+                    checkPixel(center, QColor(0x102c48));
+                    checkPixel({-8, center.y()}, mode == split ? QColor(0x0b1b2b) : QColor(0x102c48));
                     if (!evidence.isEmpty()) {
                         QDir().mkpath(evidence);
                         QVERIFY(rendered.save(evidence + (mode == split ? "/split" : "/combine")

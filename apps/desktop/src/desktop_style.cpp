@@ -9,16 +9,46 @@
 
 namespace DesktopStyle {
 
-bool dark() {
-    const auto scheme = QGuiApplication::styleHints()->colorScheme();
-    return scheme == Qt::ColorScheme::Dark || (scheme == Qt::ColorScheme::Unknown
-        && QApplication::palette().color(QPalette::Window).lightnessF() < 0.5);
+QColor base() { return QColor(0x0b1b2b); }
+QColor text() { return QColor(0xf1f6fa); }
+QColor accent() { return QColor(0x82dfca); }
+QColor muted() { return QColor(0xb4c5d4); }
+
+namespace {
+QColor surface() { return QColor(0x102c48); }
+
+// Use opaque shades so stacked controls and their borders render consistently.
+QColor tintSurface(int percent) {
+    const auto mix = [percent](int a, int b) { return (a * (100 - percent) + b * percent) / 100; };
+    return QColor(mix(surface().red(), muted().red()), mix(surface().green(), muted().green()),
+                  mix(surface().blue(), muted().blue()));
 }
 
-QColor accent() { return dark() ? QColor(0xe6f6f2) : QColor(0x00675b); }
-QColor onAccent() { return dark() ? QColor(0x102c48) : QColor(Qt::white); }
-QColor graphic() { return dark() ? QColor(0x73dfcf) : QColor(0x028978); }
-QColor muted() { return dark() ? QColor(0xbbcfdf) : QColor(0x435e77); }
+QPalette darkPalette() {
+    QPalette palette(surface(), base());
+    for (auto role : {QPalette::Text, QPalette::WindowText, QPalette::ButtonText, QPalette::ToolTipText}) {
+        palette.setColor(role, text());
+        palette.setColor(QPalette::Disabled, role, muted());
+    }
+    palette.setColor(QPalette::Window, base());
+    palette.setColor(QPalette::Base, surface());
+    palette.setColor(QPalette::AlternateBase, base());
+    palette.setColor(QPalette::Button, surface());
+    palette.setColor(QPalette::ToolTipBase, surface());
+    palette.setColor(QPalette::PlaceholderText, muted());
+    palette.setColor(QPalette::HighlightedText, base());
+    for (auto role : {QPalette::Highlight, QPalette::Accent, QPalette::Link, QPalette::LinkVisited})
+        palette.setColor(role, accent());
+    return palette;
+}
+} // namespace
+
+QColor outline() { return tintSurface(58); }
+
+void configureApplication() {
+    QApplication::styleHints()->setColorScheme(Qt::ColorScheme::Dark);
+    QApplication::setPalette(darkPalette());
+}
 
 QFont font(int pixels, QFont::Weight weight) {
     QFont result = QApplication::font();
@@ -179,7 +209,7 @@ public:
 protected:
     void paintEvent(QPaintEvent *) override {
         QPainter painter(this);
-        icon(symbol_, graphic()).paint(&painter, rect());
+        icon(symbol_, muted()).paint(&painter, rect());
     }
 private:
     Symbol symbol_;
@@ -190,36 +220,17 @@ QIcon icon(Symbol symbol, QColor color) { return QIcon(new SymbolEngine(symbol, 
 QWidget *symbol(Symbol symbol, int size) { return new SymbolView(symbol, size); }
 
 void apply(QWidget *central) {
-    const bool night = dark();
-    QPalette palette = QApplication::palette();
-    const auto text = night ? QColor(Qt::white) : QColor(0x102c48);
-    const auto paper = night ? QColor(0x193955) : QColor(Qt::white);
-    const auto window = night ? QColor(0x102c48) : QColor(Qt::white);
-    for (auto role : {QPalette::Text, QPalette::WindowText, QPalette::ButtonText}) {
-        palette.setColor(role, text);
-        palette.setColor(QPalette::Disabled, role, muted());
-    }
-    palette.setColor(QPalette::PlaceholderText, muted());
-    palette.setColor(QPalette::Base, paper);
-    palette.setColor(QPalette::Button, paper);
-    palette.setColor(QPalette::Window, window);
-    palette.setColor(QPalette::Highlight, accent());
-    palette.setColor(QPalette::HighlightedText, onAccent());
-    palette.setColor(QPalette::Link, accent());
-    central->window()->setPalette(palette);
+    // Keep the window explicit even on platforms that ignore the application scheme.
+    central->window()->setPalette(darkPalette());
     central->setFont(font(13));
     QString style = QStringLiteral(R"(
         QWidget#desktop { background: %window; }
         QLabel, QCheckBox, QPlainTextEdit, QSpinBox, QLineEdit, QPushButton { color: %text; }
-        QFrame#toolbar { background: #102c48; border-bottom: 1px solid #32536e; }
-        QFrame#toolbar QLabel, QFrame#toolbar QPushButton { color: white; }
-        QFrame#toolbar QPushButton:hover { background: #274965; }
-        QFrame#toolbar QPushButton:pressed { background: #365b77; }
-        QFrame#toolbar QPushButton:focus { border-color: #e6f6f2; }
+        QFrame#toolbar { background: %paper; border-bottom: 1px solid %edge; }
         QFrame[paper="true"], QFrame#settings, QPlainTextEdit[boxed="true"] {
             background: %paper; border: 1px solid %outline; border-radius: 10px;
         }
-        QFrame#settings { background: %mint; border-color: %edge; }
+        QFrame#settings { border-color: %edge; }
         QFrame[rule="true"] { background: %edge; border: none; }
         QPlainTextEdit {
             border: none; background: transparent; placeholder-text-color: %muted;
@@ -227,48 +238,44 @@ void apply(QWidget *central) {
         }
         QPlainTextEdit[boxed="true"] { padding: 4px 10px; border-radius: 6px; }
         QPlainTextEdit#secretInput { padding: 14px 16px; border-radius: 10px; }
-        QPlainTextEdit[boxed="true"]:focus { border: 2px solid %focus; padding: 3px 9px; }
-        QPlainTextEdit#secretInput:focus { border: 2px solid %focus; padding: 13px 15px; }
+        QPlainTextEdit[boxed="true"]:focus { border: 2px solid %accent; padding: 3px 9px; }
+        QPlainTextEdit#secretInput:focus { border: 2px solid %accent; padding: 13px 15px; }
         QLabel[secondary="true"] { color: %muted; }
-        QLabel[result="true"], QLabel#detectedRecoveryEncoding { color: %accent; }
         QLabel[shareLabel="true"] {
-            color: %accent; background: %mint; border-radius: 5px; padding: 2px 8px;
+            background: %window; border-radius: 5px; padding: 2px 8px;
         }
-        QLabel[error="true"] { color: %error; }
+        QLabel[error="true"] { color: %text; font-weight: 600; }
         QPushButton, QFrame[stepper="true"] {
             background: %paper; border: 1px solid %outline; border-radius: 7px; padding: 0 12px;
         }
         QPushButton:flat { background: transparent; border-color: transparent; padding: 0 8px; }
-        QPushButton:hover { background: %mint; border-color: %accent; }
+        QPushButton:hover { background: %hover; border-color: %outline; }
         QPushButton:pressed { background: %pressed; }
         QPushButton:disabled { color: %muted; }
-        QPushButton:focus { border: 2px solid %focus; }
+        QPushButton:focus { border: 2px solid %accent; }
         QPushButton::menu-indicator { image: none; width: 0; }
         QPushButton#helpButton, QPushButton[step="true"], QFrame[stepper="true"] { padding: 0; }
         QPushButton[step="true"] { margin: 2px; border-radius: 4px; }
         QSpinBox { background: transparent; border: 1px solid transparent; border-radius: 4px; padding: 0; }
-        QSpinBox:focus { border: 2px solid %focus; }
+        QSpinBox:focus { border: 2px solid %accent; }
         QPushButton[primary="true"] { background: %accent; border: 1px solid transparent; border-radius: 8px; }
         QPushButton[primary="true"]:hover { background: %primaryHover; }
         QPushButton[primary="true"]:pressed { background: %primaryDown; }
         QPushButton[primary="true"]:disabled { background: %disabled; }
-        QPushButton[primary="true"]:focus { border: 2px solid %text; }
     )");
-    style.replace("%window", window.name());
-    style.replace("%text", text.name());
-    style.replace("%paper", paper.name());
-    style.replace("%mint", night ? "#164453" : "#e6f6f2");
-    style.replace("%edge", night ? "#3d6475" : "#b1d5d1");
-    style.replace("%outline", night ? "#7795aa" : "#7892a5");
-    style.replace("%pressed", night ? "#225968" : "#c8eae4");
-    style.replace("%disabled", night ? "#284b67" : "#e1ebf0");
+    style.replace("%window", base().name());
+    style.replace("%text", text().name());
+    style.replace("%paper", surface().name());
+    style.replace("%edge", tintSurface(25).name());
+    style.replace("%outline", outline().name());
+    style.replace("%hover", tintSurface(15).name());
+    style.replace("%pressed", tintSurface(24).name());
+    style.replace("%disabled", tintSurface(10).name());
     style.replace("%muted", muted().name());
     style.replace("%accent", accent().name());
-    style.replace("%onAccent", onAccent().name());
-    style.replace("%focus", graphic().name());
-    style.replace("%error", night ? "#ffb8b1" : "#a32b28");
-    style.replace("%primaryHover", night ? "#b6f1e8" : "#00584e");
-    style.replace("%primaryDown", night ? "#92e4d6" : "#004940");
+    style.replace("%onAccent", base().name());
+    style.replace("%primaryHover", accent().lighter(108).name());
+    style.replace("%primaryDown", accent().darker(115).name());
     central->setStyleSheet(style);
 }
 

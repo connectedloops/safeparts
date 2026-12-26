@@ -41,7 +41,6 @@
 #include <QScrollArea>
 #include <QSpinBox>
 #include <QStackedWidget>
-#include <QStyleHints>
 #include <QStyleOptionButton>
 #include <QUtf8StringView>
 #include <QTabBar>
@@ -109,7 +108,12 @@ protected:
     void paintEvent(QPaintEvent *event) override {
         QPushButton::paintEvent(event);
         QPainter p(this);
-        QColor color = isEnabled() ? DesktopStyle::onAccent() : DesktopStyle::muted();
+        QColor color = isEnabled() ? DesktopStyle::base() : DesktopStyle::muted();
+        if (hasFocus()) {
+            p.setRenderHint(QPainter::Antialiasing);
+            p.setPen(QPen(color, 2));
+            p.drawRoundedRect(rect().adjusted(3, 3, -3, -3), 5, 5);
+        }
         p.setPen(color);
         const int left = (width() - contentWidth()) / 2;
         p.drawText(rect().adjusted(left, 0, 0, 0), Qt::AlignVCenter | Qt::AlignLeft, text());
@@ -198,20 +202,19 @@ protected:
     void paintEvent(QPaintEvent *) override {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
-        DesktopStyle::icon(Symbol::Lock, DesktopStyle::graphic()).paint(&p, 18, (height() - 18) / 2, 18, 18);
+        DesktopStyle::icon(Symbol::Lock, DesktopStyle::muted()).paint(&p, 18, (height() - 18) / 2, 18, 18);
         p.setPen(palette().color(QPalette::WindowText));
         p.drawText(rect().adjusted(44, 0, -60, 0), Qt::AlignLeft | Qt::AlignVCenter, text());
         const auto shape = trackShape();
         const auto track = shape.boundingRect();
-        const bool dark = DesktopStyle::dark();
         if (hasFocus()) {
             p.setPen(QPen(DesktopStyle::accent(), 2));
             p.drawRoundedRect(track.adjusted(-3, -3, 3, 3), 14, 14);
         }
         p.setPen(Qt::NoPen);
-        p.setBrush(isChecked() ? DesktopStyle::accent() : QColor(dark ? 0x8ba9bc : 0x617e90));
+        p.setBrush(isChecked() ? DesktopStyle::accent() : DesktopStyle::outline());
         p.drawPath(shape);
-        p.setBrush(DesktopStyle::onAccent());
+        p.setBrush(DesktopStyle::base());
         p.drawEllipse(track.topLeft() + QPointF(isChecked() ? 25 : 11, 11), 9, 9);
     }
 private:
@@ -247,18 +250,18 @@ protected:
     void paintEvent(QPaintEvent *) override {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(QPen(QColor(0x66849d), 1));
-        painter.setBrush(QColor(0x193955));
+        painter.setPen(QPen(DesktopStyle::outline(), 1));
+        painter.setBrush(DesktopStyle::base());
         painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 18, 18);
         for (int i = 0; i < count(); ++i) {
             const bool active = i == currentIndex();
             const QRect tab(3 + i * 113, 3, 113, 30);
             if (active) {
                 painter.setPen(Qt::NoPen);
-                painter.setBrush(QColor(0xe6f6f2));
+                painter.setBrush(DesktopStyle::accent());
                 painter.drawRoundedRect(tab, 15, 15);
             }
-            const auto color = active ? QColor(0x102c48) : QColor(Qt::white);
+            const auto color = active ? DesktopStyle::base() : DesktopStyle::text();
             painter.setFont(DesktopStyle::font(14, active ? QFont::DemiBold : QFont::Normal));
             const int textWidth = painter.fontMetrics().horizontalAdvance(tabText(i));
             const int left = tab.x() + (tab.width() - textWidth - 22) / 2;
@@ -327,7 +330,6 @@ QLabel *heading(const QString &text, QWidget *result = nullptr) {
     title->setWordWrap(false);
     if (result) {
         title->setFocusPolicy(Qt::ClickFocus);
-        title->setProperty("result", true);
         result->setFocusProxy(title);
     }
     return title;
@@ -343,7 +345,7 @@ protected:
         if (focus && focus->parentWidget() == this && qobject_cast<QAbstractScrollArea *>(focus)) {
             QPainter p(this);
             p.setRenderHint(QPainter::Antialiasing);
-            p.setPen(QPen(DesktopStyle::graphic(), 2));
+            p.setPen(QPen(DesktopStyle::accent(), 2));
             p.drawRoundedRect(rect().adjusted(1, 1, -1, -1), 9, 9);
         }
     }
@@ -352,7 +354,7 @@ protected:
 class SymbolButton : public QPushButton {
 public:
     SymbolButton(const QString &text, Symbol symbol, bool plain = false)
-        : QPushButton(text), symbol_(symbol) {
+        : QPushButton(text) {
         setFlat(plain);
         setAutoDefault(false);
         setFixedHeight(30);
@@ -360,20 +362,8 @@ public:
         setFont(DesktopStyle::font(13, QFont::Medium));
         const int size = symbol == Symbol::Help ? 20 : 16;
         setIconSize(QSize(size, size));
-        refresh();
+        setIcon(DesktopStyle::icon(symbol, DesktopStyle::text()));
     }
-protected:
-    void changeEvent(QEvent *event) override {
-        QPushButton::changeEvent(event);
-        if (event->type() == QEvent::PaletteChange)
-            refresh();
-    }
-private:
-    void refresh() {
-        const bool toolbar = symbol_ == Symbol::Help || symbol_ == Symbol::Reset;
-        setIcon(DesktopStyle::icon(symbol_, toolbar ? QColor(Qt::white) : DesktopStyle::accent()));
-    }
-    Symbol symbol_;
 };
 
 QWidget *rule(bool vertical = false) {
@@ -836,9 +826,6 @@ DesktopWindow::DesktopWindow(std::shared_ptr<DesktopAllocationPolicy> allocation
     resize(width(), height() + menuHeight);
     setMinimumHeight(minimumHeight() + menuHeight);
 #endif
-    // Qt emits colorSchemeChanged before installing the new palette used by stylesheet brushes.
-    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this,
-            &DesktopWindow::refreshPageColors, Qt::QueuedConnection);
     switchMode(0);
 }
 
@@ -863,10 +850,6 @@ void DesktopWindow::setFileServicesForTests(std::shared_ptr<FileIo> fileIo, Open
     openFileDialog_ = std::move(openFile);
     openFilesDialog_ = std::move(openFiles);
     saveFileDialog_ = std::move(saveFile);
-}
-
-void DesktopWindow::refreshPageColors() {
-    DesktopStyle::apply(centralWidget());
 }
 
 QPushButton *DesktopWindow::saveTarget() const {
@@ -953,7 +936,7 @@ void DesktopWindow::buildUi() {
     root->addWidget(pages_, 1);
     setCentralWidget(central);
 
-    refreshPageColors();
+    DesktopStyle::apply(central);
 
     connect(modeSelector_, &QTabBar::currentChanged, this, &DesktopWindow::switchMode);
     connect(startOverButton, &QPushButton::clicked, this, &DesktopWindow::startOver);

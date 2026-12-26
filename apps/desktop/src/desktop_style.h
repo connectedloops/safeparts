@@ -10,10 +10,11 @@ enum class Symbol {
     Plus, Minus, Chevrons, Success, Inputs, Copy, Check, Save, Brand
 };
 
-bool dark();
+void configureApplication();
+QColor base();
+QColor text();
+QColor outline();
 QColor accent();
-QColor onAccent();
-QColor graphic();
 QColor muted();
 QFont font(int pixels, QFont::Weight weight = QFont::Normal);
 QFont fixedFont();
