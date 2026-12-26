@@ -1,10 +1,4 @@
-/* The help site stays dark, including while Starlight resolves the OS preference. */
 :root {
-  --help-navy: #102c48;
-  --help-teal: #028978;
-  --help-action: #00675b;
-  --help-mint: #e6f6f2;
-
   --sl-font: 'IBM Plex Sans';
   --sl-font-mono: 'JetBrains Mono';
   --sl-text-h1: 2rem;
@@ -25,51 +19,32 @@
 @media screen {
   :root {
     color-scheme: dark;
-    --sl-color-white: #fff;
-    --sl-color-gray-1: #edf5fa;
-    --sl-color-gray-2: #ccdeea;
-    --sl-color-gray-3: #a5bdd0;
-    --sl-color-gray-4: #7394ae;
-    --sl-color-gray-5: #31506b;
-    --sl-color-gray-6: #0a2036;
-    --sl-color-gray-7: var(--help-navy);
-    --sl-color-black: #071a2c;
+    --sl-color-black: #0b1b2b;
+    --sl-color-gray-6: #102c48;
+    --sl-color-white: #f1f6fa;
+    --sl-color-gray-2: #b4c5d4;
+    --sl-color-accent: #82dfca;
 
-    --sl-color-accent-low: #104b4b;
-    --sl-color-accent: #54caba;
-    --sl-color-accent-high: #91e6d6;
-    --sl-color-text-accent: var(--sl-color-accent-high);
-    --sl-color-text-invert: var(--help-navy);
-    --sl-color-bg-accent: var(--help-mint);
-    --sl-color-text: #dae8f3;
-    --sl-color-bg: #0c243b;
-    --sl-color-bg-sidebar: var(--sl-color-gray-6);
-    --sl-color-bg-nav: var(--help-navy);
-    --sl-color-bg-inline-code: #1a3852;
+    --sl-color-gray-1: var(--sl-color-white);
+    --sl-color-gray-3: var(--sl-color-gray-2);
+    --sl-color-gray-4: color-mix(in srgb, var(--sl-color-gray-2) 60%, transparent);
+    --sl-color-gray-5: color-mix(in srgb, var(--sl-color-gray-2) 22%, transparent);
+    --sl-color-gray-7: var(--sl-color-gray-6);
+    --sl-color-accent-low: color-mix(in srgb, var(--sl-color-accent) 10%, transparent);
+    --sl-color-accent-high: var(--sl-color-accent);
+    --sl-color-text-invert: var(--sl-color-black);
+    --sl-color-text: var(--sl-color-white);
+    --sl-color-bg-inline-code: var(--sl-color-gray-6);
     --sl-color-hairline: var(--sl-color-gray-5);
-    --sl-color-hairline-light: var(--sl-color-gray-5);
     --sl-color-hairline-shade: var(--sl-color-gray-5);
-    --sl-shadow-md: 0 0.5rem 1.5rem #04101d40;
-    --sl-shadow-lg: 0 1rem 3rem #04101d66;
-
-    /* Retain distinct safety signals for notes, tips, cautions and danger. */
-    --sl-color-blue-low: #143856;
-    --sl-color-blue: #7cc6ff;
-    --sl-color-blue-high: #c3e6ff;
-    --sl-color-purple-low: var(--sl-color-accent-low);
-    --sl-color-purple: var(--sl-color-accent);
-    --sl-color-purple-high: var(--help-mint);
-    --sl-color-orange-low: #403323;
-    --sl-color-orange: #ffbd68;
-    --sl-color-orange-high: #ffdda9;
-    --sl-color-red-low: #492635;
-    --sl-color-red: #ff9096;
-    --sl-color-red-high: #ffcdcf;
+    --sl-color-backdrop-overlay: color-mix(in srgb, var(--sl-color-black) 80%, transparent);
+    --sl-shadow-md: none;
+    --sl-shadow-lg: none;
   }
 
   ::selection {
-    background: var(--help-mint);
-    color: var(--help-navy);
+    background: var(--sl-color-gray-2);
+    color: var(--sl-color-black);
   }
 
   :focus-visible {
@@ -93,10 +68,6 @@
   flex: none;
 }
 
-starlight-theme-select {
-  display: none !important;
-}
-
 starlight-lang-select label,
 [data-open-modal] {
   color: var(--sl-color-gray-1);
@@ -104,13 +75,13 @@ starlight-lang-select label,
 
 [data-open-modal] > kbd {
   direction: ltr;
-  background: var(--help-navy);
+  background: var(--sl-color-gray-6);
   color: var(--sl-color-gray-2);
 }
 
 @media (min-width: 50rem) {
   [data-open-modal] {
-    background: var(--sl-color-gray-6);
+    background: var(--sl-color-bg);
     border: 1px solid var(--sl-color-gray-4);
     border-radius: 0.375rem;
   }
@@ -153,18 +124,14 @@ starlight-menu-button button:hover {
   background: var(--sl-color-gray-5);
 }
 
-site-search dialog::backdrop {
-  background: #04101dc9;
-}
-
 #starlight__search {
   --pagefind-ui-border: var(--sl-color-gray-4);
   --pagefind-ui-primary: var(--sl-color-accent-high);
 }
 
 #starlight__search mark {
-  background: var(--help-mint);
-  color: var(--help-navy);
+  background: var(--sl-color-gray-6);
+  color: var(--sl-color-white);
 }
 
 /* Mirror Pagefind's physical offsets and keep Starlight's space for Cancel. */
@@ -192,13 +159,13 @@ site-search dialog::backdrop {
 
 .group-label .large,
 .right-sidebar-panel h2 {
-  color: var(--sl-color-accent-high);
+  color: var(--sl-color-white);
   font-size: var(--sl-text-sm);
   line-height: 1.45;
 }
 
 .top-level summary:hover .large {
-  color: var(--sl-color-white);
+  color: var(--sl-color-accent);
 }
 
 .top-level ul li {
@@ -224,7 +191,7 @@ starlight-toc a {
 .top-level a:hover,
 starlight-toc a:hover,
 mobile-starlight-toc a:hover {
-  background: var(--sl-color-bg-inline-code);
+  background: var(--sl-color-accent-low);
   color: var(--sl-color-white);
 }
 
@@ -232,7 +199,7 @@ mobile-starlight-toc a:hover {
 starlight-toc a[aria-current='true'] {
   background: var(--sl-color-accent-low);
   border-inline-start-color: var(--sl-color-accent);
-  color: var(--help-mint);
+  color: var(--sl-color-accent);
   font-weight: 600;
 }
 
@@ -247,8 +214,9 @@ mobile-starlight-toc .toggle {
 main .hero {
   grid-template-columns: 100%;
   padding: clamp(1.125rem, 3vw, 2rem);
-  background: var(--help-mint);
-  border-block-start: 0.25rem solid var(--help-teal);
+  background: var(--sl-color-gray-6);
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.5rem;
 }
 
 .hero .stack {
@@ -261,12 +229,8 @@ main .hero {
   gap: 0.75rem;
 }
 
-.hero .tagline,
-.hero h1 {
-  color: var(--help-navy);
-}
-
 .hero .tagline {
+  color: var(--sl-color-gray-2);
   font-size: var(--sl-text-base);
   max-width: 60ch;
 }
@@ -274,15 +238,6 @@ main .hero {
 .hero .actions {
   justify-content: flex-start;
   gap: 0.75rem;
-}
-
-.hero :focus-visible {
-  outline-color: var(--help-navy);
-}
-
-.hero ::selection {
-  background: var(--help-navy);
-  color: #fff;
 }
 
 .sl-link-button {
@@ -298,24 +253,23 @@ main .hero {
 }
 
 .sl-link-button.primary {
-  color: var(--sl-color-white);
-  background: var(--help-action);
+  color: var(--sl-color-black);
+  background: var(--sl-color-accent);
   border-color: var(--sl-color-accent);
 }
 
-.hero .sl-link-button.primary {
-  border-color: var(--help-action);
-}
-
 .hero .sl-link-button.secondary {
-  border-color: var(--help-action);
-  color: var(--help-action);
+  border-color: var(--sl-color-gray-4);
+  color: var(--sl-color-white);
 }
 
-main .sl-link-button.primary:is(:hover, :active),
+.sl-link-button.primary:is(:hover, :active) {
+  background: color-mix(in srgb, var(--sl-color-white) 20%, var(--sl-color-accent));
+}
+
 .hero .sl-link-button.secondary:is(:hover, :active) {
-  color: #fff;
-  background: var(--help-navy);
+  border-color: var(--sl-color-accent);
+  background: var(--sl-color-accent-low);
 }
 
 @media (max-width: 32rem) {
@@ -354,7 +308,7 @@ main h1:lang(ar) {
 
 .sl-markdown-content var,
 .sl-markdown-content li::marker {
-  color: var(--sl-color-text-accent);
+  color: var(--sl-color-gray-2);
 }
 
 .sl-markdown-content a:not(.sl-link-button) {
@@ -366,20 +320,40 @@ main h1:lang(ar) {
   text-decoration-thickness: 2px;
 }
 
+.sl-markdown-content a[target="_blank"]:not(.sl-link-button) {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25em;
+}
+
+.sl-markdown-content a[target="_blank"] svg {
+  flex: none;
+  font-size: 1.125em;
+  align-self: center;
+}
+
 .sl-steps > li::before {
-  color: var(--help-navy);
-  background: var(--help-mint);
+  color: var(--sl-color-white);
+  background: var(--sl-color-gray-6);
   box-shadow: none;
 }
 
 .sl-steps > li::after {
-  background: var(--help-teal);
+  background: var(--sl-color-hairline);
 }
 
+/* The localized titles and icons distinguish the kinds of callout. */
 .starlight-aside {
+  --sl-color-asides-border: var(--sl-color-gray-2);
+  --sl-color-asides-text-accent: var(--sl-color-white);
+  background: var(--sl-color-gray-6);
   padding: 1rem 1.25rem;
   border-start-end-radius: 0.375rem;
   border-end-end-radius: 0.375rem;
+}
+
+.starlight-aside__content a {
+  color: var(--sl-color-text-accent);
 }
 
 /* Preserve Starlight's scrollable table wrapper for wide comparisons. */
@@ -401,7 +375,7 @@ main h1:lang(ar) {
 .sl-markdown-content th {
   background: var(--sl-color-gray-7);
   color: var(--sl-color-white);
-  border-block-end: 2px solid var(--help-teal);
+  border-block-end: 2px solid var(--sl-color-hairline);
 }
 
 .sl-markdown-content tbody tr:nth-child(even) {
@@ -416,6 +390,26 @@ main :is(pre, code, .expressive-code) {
 
 main :is(pre, .expressive-code) {
   text-align: left;
+}
+
+.expressive-code {
+  --ec-brdCol: var(--sl-color-hairline);
+  --ec-codeBg: var(--sl-color-gray-6);
+  --ec-codeFg: var(--sl-color-white);
+  --ec-focusBrd: var(--sl-color-accent);
+  --ec-frm-trmBg: var(--ec-codeBg);
+  --ec-frm-edBg: var(--ec-codeBg);
+  --ec-frm-trmTtbBg: var(--sl-color-bg);
+  --ec-frm-trmTtbDotsFg: var(--sl-color-gray-2);
+  --ec-frm-inlBtnBg: var(--sl-color-bg);
+  --ec-frm-inlBtnFg: var(--sl-color-white);
+  --ec-frm-inlBtnBrd: var(--sl-color-gray-2);
+  --ec-frm-tooltipSuccessBg: var(--sl-color-bg);
+  --ec-frm-tooltipSuccessFg: var(--sl-color-white);
+}
+
+.expressive-code .ec-line span {
+  color: inherit;
 }
 
 .expressive-code .frame {

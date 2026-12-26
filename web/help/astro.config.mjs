@@ -50,6 +50,8 @@ export default defineConfig({
 			customCss: ['./src/styles/theme.css'],
 			components: {
 				SocialIcons: './src/components/SocialIcons.astro',
+				ThemeProvider: './src/components/NoThemeSwitch.astro',
+				ThemeSelect: './src/components/NoThemeSwitch.astro',
 				Footer: './src/components/Footer.astro',
 			},
 			head: [
@@ -58,35 +60,11 @@ export default defineConfig({
 				{
 					tag: 'script',
 					content: `
-;(() => {
-  // Keep the help site dark even when the browser defaults to light mode.
-  try {
-    localStorage.setItem('starlight-theme', 'dark');
-  } catch {
-    // ignore
-  }
-
-  // Ensure the attribute-based theme is also dark.
-  // (Some tests assert on this, and it avoids a flash of light theme.)
-  try {
-    document.documentElement.setAttribute('data-theme', 'dark');
-  } catch {
-    // ignore
-  }
-
-  // Starlight still renders a theme select UI by default; remove it entirely.
-  // (CSS hiding keeps it in the DOM, which breaks our dark-only tests.)
-  const removeThemeUi = () => {
-    for (const el of document.querySelectorAll('starlight-theme-select')) {
-      el.remove();
-    }
-  };
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', removeThemeUi, { once: true });
-  } else {
-    removeThemeUi();
-  }
-})();
+try {
+  localStorage.setItem('starlight-theme', 'dark');
+} catch {
+  // The static HTML already uses dark mode when storage is unavailable.
+}
 `,
 				},
 				{

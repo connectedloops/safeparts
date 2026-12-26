@@ -71,7 +71,7 @@ Lowercase common concepts in running prose: secret, recovery share, threshold, s
 
 ## Links
 
-Keep ordinary references in the current tab. App-entry links open a new tab to preserve the current page; include a visible, localized new-tab notice and `rel="noopener noreferrer"` on those links. Accessible names must include the notice too.
+Keep ordinary references in the current tab. Links to the app use `target="_blank"` and `rel="noopener noreferrer"` so readers can keep the guide open. Show a short label and one decorative external-link icon. Put the new-tab notice only in the English or Arabic accessible name. Omit it from tooltips.
 
 ## Bilingual parity
 
