@@ -92,16 +92,8 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
   }, []);
 
   const encodingOptions: EncodingOption[] = [
-    {
-      value: "mnemo-words",
-      label: strings.encodingMnemoWords,
-      description: strings.encodingMnemoWordsDesc,
-    },
-    {
-      value: "base64url",
-      label: strings.encodingBase64url,
-      description: strings.encodingBase64urlDesc,
-    },
+    { value: "mnemo-words", label: strings.encodingMnemoWords },
+    { value: "base64url", label: strings.encodingBase64url },
   ];
 
   const triggerEncodingFlash = useCallback(() => {
@@ -311,82 +303,46 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
 
   return (
     <section className="operation-panel">
-      <h2 className="operation-heading">{strings.combineTitle}</h2>
-      <p className="mt-1">{strings.combineSubtitle}</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-4">
+        <h2 className="operation-heading">{strings.combineTitle}</h2>
+        <EncodingSelector
+          inlineLabel={strings.encodingLabel}
+          value={encoding}
+          onChange={(value) => {
+            invalidateRecoveryResult();
+            setEncoding(value);
+          }}
+          options={encodingOptions}
+          flash={encodingFlash}
+        />
+      </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-5">
-        <div className="block text-start">
-          <span className="field-label" id="encoding-label">{strings.encodingLabel}</span>
-          <EncodingSelector
-            value={encoding}
-            onChange={(value) => {
-              invalidateRecoveryResult();
-              setEncoding(value);
-            }}
-            options={encodingOptions}
-            flash={encodingFlash}
-          />
-        </div>
-
-        <div className="block text-start">
-          <label
-            className="field-label"
-            id="recover-passphrase-label"
-            htmlFor="recover-passphrase"
-          >
-            {strings.passphraseLabel}
-          </label>
-          <p className="field-hint mt-1" id="recover-passphrase-hint">
-            {strings.passphraseHint}
-          </p>
-          <PassphraseInput
-            id="recover-passphrase"
-            value={hasLineBreaks
-              ? passphrase.replaceAll("\\", "\\\\").replaceAll("\r", "\\r").replaceAll("\n", "\\n")
-              : passphrase}
-            readOnly={hasLineBreaks}
-            onChange={updatePassphrase}
-            autoComplete="current-password"
-            labelledBy="recover-passphrase-label"
-            describedBy={hasLineBreaks ? "recover-passphrase-breaks" : "recover-passphrase-hint"}
-            showLabel={strings.showPassphrase}
-            hideLabel={strings.hidePassphrase}
-            pasteLabel={strings.pastePassphrase}
-            clearLabel={strings.clearPassphrase}
-          />
-          {hasLineBreaks ? (
-            <p className="field-hint mt-1" id="recover-passphrase-breaks" role="status">
-              {strings.passphraseLineBreakNotice}
-            </p>
-          ) : null}
-        </div>
-
+      <div className="mt-4 grid grid-cols-1 gap-5">
         <div>
-          <div className="field-label" id="shares-label">{strings.sharesInputLabel}</div>
-          <div className="field-hint mt-1" id="shares-hint">{strings.sharesInputHint}</div>
-          <div className="mt-1 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4">
             {shareBoxes.map((box, i) => {
               const isInvalid = invalidShareBoxIds.includes(box.id);
               const isFlashing = shareBoxFlashIds.includes(box.id);
 
               return (
                 <div key={box.id}>
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="mb-2 flex items-center justify-between gap-3">
                     <div id={`share-${box.id}-label`} className="field-label">
                       {strings.shareNumber} {i + 1}
                     </div>
 
-                    <button
-                      type="button"
-                      className="icon-button h-11 w-11"
-                      onClick={() => removeShareBox(box.id)}
-                      disabled={shareBoxes.length <= 2}
-                      aria-label={strings.removeShare}
-                      title={strings.removeShare}
-                    >
-                      <MinusIcon />
-                      <span className="sr-only">{strings.removeShare}</span>
-                    </button>
+                    {shareBoxCount > 2 && (
+                      <button
+                        type="button"
+                        className="icon-button -my-2 h-11 w-11"
+                        onClick={() => removeShareBox(box.id)}
+                        aria-label={strings.removeShare}
+                        aria-describedby={`share-${box.id}-label`}
+                        title={strings.removeShare}
+                      >
+                        <MinusIcon />
+                      </button>
+                    )}
                   </div>
 
                   <div className="relative" dir="ltr">
@@ -404,11 +360,11 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
                       onPaste={() => {
                         pasteRequestedRef.current = true;
                       }}
-                      rows={3}
+                      rows={2}
                       className={`input input-with-clear ${isFlashing ? "flash" : ""}`}
                       aria-labelledby={`share-${box.id}-label`}
                       aria-describedby={
-                        isInvalid ? `share-${box.id}-error` : "shares-hint"
+                        isInvalid ? `share-${box.id}-error` : undefined
                       }
                       aria-invalid={isInvalid}
                     />
@@ -449,16 +405,46 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
               );
             })}
           </div>
-        </div>
-
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <button
             type="button"
-            className="btn-secondary"
+            className="btn-secondary mt-3 w-full sm:w-auto"
             onClick={addShareBox}
           >
             {strings.addShare}
           </button>
+        </div>
+
+        <div className="block text-start">
+          <label
+            className="field-label"
+            id="recover-passphrase-label"
+            htmlFor="recover-passphrase"
+          >
+            {strings.passphraseLabel}
+          </label>
+          <PassphraseInput
+            id="recover-passphrase"
+            value={hasLineBreaks
+              ? passphrase.replaceAll("\\", "\\\\").replaceAll("\r", "\\r").replaceAll("\n", "\\n")
+              : passphrase}
+            readOnly={hasLineBreaks}
+            onChange={updatePassphrase}
+            autoComplete="current-password"
+            labelledBy="recover-passphrase-label"
+            describedBy={hasLineBreaks ? "recover-passphrase-breaks" : undefined}
+            showLabel={strings.showPassphrase}
+            hideLabel={strings.hidePassphrase}
+            pasteLabel={strings.pastePassphrase}
+            clearLabel={strings.clearPassphrase}
+          />
+          {hasLineBreaks ? (
+            <p className="field-hint mt-1" id="recover-passphrase-breaks" role="status">
+              {strings.passphraseLineBreakNotice}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="flex justify-end">
           <button
             type="button"
             data-shortcut="submit"

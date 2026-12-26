@@ -25,7 +25,6 @@ export const STRINGS = {
     splitTitle: "Split",
     splitSubtitle: "Turn one secret into multiple shares.",
     combineTitle: "Combine",
-    combineSubtitle: "Paste shares to recover the secret.",
 
     secretLabel: "Secret",
     secretHint: "Anything: password, seed phrase, JSON…",
@@ -71,8 +70,6 @@ export const STRINGS = {
     shareNumber: "Recovery share",
     recoverySharesReady: "{count} Recovery shares ready.",
 
-    sharesInputLabel: "Shares",
-    sharesInputHint: "One share per box. You can add more as needed.",
     sharePlaceholder: "Paste a share here…",
     shareRequired: "Share content is required",
     addShare: "Add share",
@@ -139,7 +136,6 @@ export const STRINGS = {
     splitTitle: "تقسيم",
     splitSubtitle: "حول سرا واحدا إلى عدة حصص.",
     combineTitle: "استعادة",
-    combineSubtitle: "الصق الحصص لاستعادة السر.",
 
     secretLabel: "السر",
     secretHint: "أي شيء: كلمة مرور، seed phrase، JSON…",
@@ -185,8 +181,6 @@ export const STRINGS = {
     shareNumber: "حصة استرداد",
     recoverySharesReady: "{count} حصص استرداد جاهزة.",
 
-    sharesInputLabel: "الحصص",
-    sharesInputHint: "حصة واحدة في كل مربع. أضف المزيد عند الحاجة.",
     sharePlaceholder: "الصق الحصة هنا…",
     shareRequired: "محتوى الحصة مطلوب",
     addShare: "إضافة حصة",

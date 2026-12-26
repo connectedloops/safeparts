@@ -17,6 +17,7 @@ Owns browser smoke, end-to-end, docs route, and accessibility tests for the supp
 - Agents may run checked-in Playwright smoke and CI suites locally without prompting under the [root browser policy](../../AGENTS.md#checks-mirrors-ci). Manual smoke checks use isolated local Stagehand (`browse env local`) unless the user explicitly requests ad hoc Playwright.
 - Use synthetic fixtures and a mock or browser-isolated clipboard. Never access the system clipboard.
 - Sensitive-input coverage inspects live effective spellchecking and writing-assistance attributes in English and Arabic, including added Recovery-share fields, and checks exact input/paste content and Share encoding detection with synthetic data.
+- `recovery-errors.e2e.spec.ts` checks Combine’s localized format choices, full-width single-column Recovery shares at desktop and narrow widths, and accessible numbering after adding and removing fields.
 - `passphrase-line-breaks.e2e.spec.ts` uses a mock clipboard and native paste events with real WASM, zero retries, and both languages. Cover rejection in both Split fields, shortcut gating, output invalidation, and exact recovery of legacy multiline passphrases through Combine.
 - Active suites require only web/help servers. Retained desktop tests are not smoke/full verification or web parity requirements.
 - `docs.a11y.spec.ts` maps root and nested index pages to their directory URLs and requires HTTP 200 before checking each help page. Include both recovery guides in localized app-link checks.

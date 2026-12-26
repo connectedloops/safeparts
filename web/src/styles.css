@@ -201,8 +201,7 @@
     @apply border-mint ring-1 ring-inset ring-mint;
   }
 
-  .input.flash,
-  .encoding-option.selected.flash {
+  .input.flash {
     @apply border-mint bg-mint/15 ring-2 ring-mint;
   }
 
