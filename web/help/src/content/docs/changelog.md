@@ -54,6 +54,8 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Fixes
 
+- fix&#40;help&#41;&#58; restore mint cues in technical design diagrams ([6afabc5](https://github.com/connectedloops/safeparts/commit/6afabc54c18535cf6f72b523a4b2b6787cd42fba))
+- fix&#40;desktop&#41;&#58; retain system font metrics in segmented share view ([d2f81be](https://github.com/connectedloops/safeparts/commit/d2f81be3662e2dfa2f060b51f446653f1271d7ea))
 - fix&#40;desktop&#41;&#58; use Qt&#8217;s Windows title bar icon resource name ([0c52b79](https://github.com/connectedloops/safeparts/commit/0c52b7902c520d2070d4479b8ad5306f8172778e))
 - fix&#40;help&#41;&#58; keep Arabic search controls inside the input ([86cb949](https://github.com/connectedloops/safeparts/commit/86cb949e5106813039c1536735ea136b6293d3d5))
 - fix&#40;help&#41;&#58; fit both localized titles in the mobile header ([c1079fb](https://github.com/connectedloops/safeparts/commit/c1079fb69148ff3eb3beaf6d383bc96f412b9979))
@@ -357,11 +359,31 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Maintenance
 
+- chore&#40;desktop&#41;&#58; prepare 0&#46;1&#46;0 Beta 6 ([14e93d0](https://github.com/connectedloops/safeparts/commit/14e93d0191f134de3eba2c7ca28097e5474c7139))
+- chore&#40;release&#41;&#58; prepare CLI and TUI v0&#46;3&#46;2 ([13b0da6](https://github.com/connectedloops/safeparts/commit/13b0da65c739c8763ac2a4d7c48d9c546dda4c6a))
 - chore&#40;desktop&#41;&#58; prepare 0&#46;1&#46;0 Beta 5 ([fdbf68a](https://github.com/connectedloops/safeparts/commit/fdbf68a1ce334f3cd1fdee815cb2126eb566a85a))
 - chore&#40;desktop&#41;&#58; align Mac and Windows metadata for 0&#46;1&#46;0 Beta 4 ([e4b0e22](https://github.com/connectedloops/safeparts/commit/e4b0e22a76bbb996417f2c85d77bf3e9fe0be5d7))
 - chore&#40;web&#41;&#58; remove unused Evervault card ([8b92492](https://github.com/connectedloops/safeparts/commit/8b924925f9c1821570e4b27e1ec2f53002d72e76))
 - chore&#40;github&#41;&#58; list the Mac desktop beta in issue templates ([fc9863e](https://github.com/connectedloops/safeparts/commit/fc9863e59ecbaf6f123e6e6c2bfc5a842ad17ba2))
 - chore&#40;automation&#41;&#58; retire desktop workloads and releases &#40;&#35;97&#41; ([e1bbac6](https://github.com/connectedloops/safeparts/commit/e1bbac6b2ba0a57de458438f50004da7fe4034b6))
+
+### Code style
+
+- style&#40;web&#41;&#58; match header icon emphasis across surfaces ([fdb32cb](https://github.com/connectedloops/safeparts/commit/fdb32cb8eb4dedaa68fe69ac73b4a424e06b244d))
+- style&#40;desktop&#41;&#58; keep Qt dark across system appearance changes ([bd8346f](https://github.com/connectedloops/safeparts/commit/bd8346f7ad0292e572a3200efa5a5d12f0eb745f))
+- style&#40;help&#41;&#58; keep bilingual guides dark and mark app links with an icon ([32b516a](https://github.com/connectedloops/safeparts/commit/32b516a4bb40e3765508c23911a002ab393084d2))
+- style&#40;web&#41;&#58; keep the Five Bars app dark across system preferences ([9539a27](https://github.com/connectedloops/safeparts/commit/9539a273cf07067d8124d5dd5a0c89b95b48c77c))
+- style&#40;tui&#41;&#58; account for both borders when wrapping copy tips ([e46c7d5](https://github.com/connectedloops/safeparts/commit/e46c7d5659ab813b6e21ada54c708d73eddabef0))
+- style&#40;tui&#41;&#58; fit settings and help in 80x24 terminals ([701d9ad](https://github.com/connectedloops/safeparts/commit/701d9adb666ef7ce9128a9e637e90d43effdb3f0))
+- style&#40;docs&#41;&#58; add Five Bars mastheads to help and automation guides ([18a6c9f](https://github.com/connectedloops/safeparts/commit/18a6c9f86d03459141d68fbb11f32c7324e70868))
+- style&#40;web&#41;&#58; distinguish tab selection and keep auto&#45;sized inputs scrollbar&#45;free ([14fb7c3](https://github.com/connectedloops/safeparts/commit/14fb7c32260458010285c8deee47eb247d01b222))
+- style&#40;desktop&#41;&#58; apply Five Bars identity to the Qt interface ([2f9846e](https://github.com/connectedloops/safeparts/commit/2f9846e8bd6ad68e5448fe66111cc6f5ade09b19))
+- style&#40;web&#41;&#58; apply the Five Bars identity to split and recovery ([88b178b](https://github.com/connectedloops/safeparts/commit/88b178b6b57ceeef798b5c341e60ea556fa8a606))
+- style&#40;help&#41;&#58; apply Five Bars typography and navy navigation to bilingual guides ([9e136cd](https://github.com/connectedloops/safeparts/commit/9e136cdc46d686f5112829efc8081325630ddea6))
+- style&#40;docs&#41;&#58; add Five Bars mastheads to contributor guides ([d8ee87c](https://github.com/connectedloops/safeparts/commit/d8ee87c8c32b904301630322de1cf06a81072b63))
+- style&#40;tui&#41;&#58; apply Safeparts palette to headings&#44; focus and status ([7bd6668](https://github.com/connectedloops/safeparts/commit/7bd6668de347c3f83dd44163e991233d493d2bd6))
+- style&#40;readme&#41;&#58; pair the title with the light and dark Five Bars marks ([0ec2639](https://github.com/connectedloops/safeparts/commit/0ec26398d6379a144cc1242f46463739ad4fa06e))
+- style&#40;brand&#41;&#58; apply Five Bars to web&#44; help&#44; and desktop icons ([b58e040](https://github.com/connectedloops/safeparts/commit/b58e040c4a73877453464d2c063b2b53e2e3e6a1))
 
 ### Other changes
 
