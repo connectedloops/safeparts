@@ -119,8 +119,8 @@ test.describe('Split touch focus @smoke', () => {
     await waitForWasmReady(page)
     await openSplitOptions(page)
     // Freeze the browser clock so tab navigation and remount finish before focus work runs.
-    await page.clock.install()
-    await page.clock.pauseAt(new Date())
+    await page.clock.install({ time: '2025-01-01T00:00:00Z' })
+    await page.clock.pauseAt('2025-01-01T00:01:00Z')
 
     for (const id of ['split-k', 'split-n']) {
       const original = await page.locator(`#${id}`).elementHandle()
