@@ -888,6 +888,17 @@ private slots:
         QCOMPARE(window.focusWidget(), result->focusProxy());
         window.resize(large);
         QTRY_COMPARE(result->mapTo(viewport, QPoint()).y(), 0);
+        auto *first = required<QPlainTextEdit>(&window, "generatedShare1");
+        first->setFocus();
+        page->verticalScrollBar()->setValue(result->y() - 24);
+        QCOMPARE(result->mapTo(viewport, QPoint()).y(), 24);
+        QVERIFY(fullyVisible(first->parentWidget()));
+        window.resize(window.minimumSize());
+        QCoreApplication::processEvents();
+        QVERIFY(fullyVisible(first->parentWidget()));
+        QCOMPARE(window.focusWidget(), first);
+        QCOMPARE(save->text(), QStringLiteral("Save Share 1…"));
+        window.resize(large);
         share->setFocus();
         page->ensureWidgetVisible(card);
         QVERIFY(fullyVisible(card));
