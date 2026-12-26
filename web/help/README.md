@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../src/assets/lockup-white.svg" />
+  <img src="../src/assets/lockup.svg" width="144" height="34" alt="" />
+</picture>
+
 # Safeparts Help (Starlight)
 
 This is the Safeparts help website, built with Astro Starlight.

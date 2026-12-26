@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../web/src/assets/lockup-white.svg" />
+  <img src="../../web/src/assets/lockup.svg" width="144" height="34" alt="" />
+</picture>
+
 # CLI and TUI release builds
 
 Safeparts publishes archives containing `safeparts` and `safeparts-tui` for Linux, Windows, Intel macOS, and Apple Silicon macOS. The web UI and help are deployed separately.
