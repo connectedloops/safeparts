@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 
 import { expectNoA11yViolations, waitForWasmReady } from './a11y-utils'
 
@@ -14,6 +14,13 @@ test.beforeAll(async () => {
 function failure(operation: () => unknown): unknown {
   try { operation() } catch (error) { return error }
   throw new Error('Expected recovery to fail')
+}
+
+function bounds(field: Locator) {
+  return field.evaluate(element => {
+    const { left, width, top, bottom } = element.getBoundingClientRect()
+    return { left, width, top, bottom }
+  })
 }
 
 test('public WASM recovery errors expose only stable codes and safe counts', () => {
@@ -59,20 +66,36 @@ for (const locale of ['en', 'ar'] as const) {
     }
   })
 
-  test(`${locale}: Recovery-share accessible names follow visible field order`, async ({ page }) => {
+  test(`${locale}: Combine keeps concise format options and full-width shares in numbered order`, async ({ page }) => {
     await page.goto('/')
     await waitForWasmReady(page)
     if (locale === 'ar') await page.getByRole('button', { name: 'العربية' }).click()
     await page.getByRole('tab', { name: /combine|استعادة/i }).click()
     const panel = page.locator('#combine-panel')
+    const format = panel.getByRole('radiogroup', { name: locale === 'en' ? 'Share format' : 'صيغة الحصة', exact: true })
+    await expect(format.getByRole('radio', { name: locale === 'en' ? 'Words' : 'كلمات', exact: true })).toBeChecked()
+    await expect(format.getByRole('radio', { name: locale === 'en' ? 'Letters' : 'أحرف', exact: true })).toBeVisible()
     const name = locale === 'en' ? 'Recovery share' : 'حصة استرداد'
-    await expect(panel.getByRole('textbox', { name: `${name} 1`, exact: true })).toBeVisible()
-    await expect(panel.getByRole('textbox', { name: `${name} 2`, exact: true })).toBeVisible()
+    const share = (number: number) => panel.getByRole('textbox', { name: `${name} ${number}`, exact: true })
+    await expect(share(1)).toBeVisible()
+    await expect(share(2)).toBeVisible()
     await panel.getByRole('button', { name: locale === 'en' ? 'Add share' : 'إضافة حصة', exact: true }).click()
-    await panel.getByRole('textbox', { name: `${name} 3`, exact: true }).fill('synthetic third field')
+    await share(3).fill('synthetic third field')
+
+    for (const width of [1280, 320]) {
+      await page.setViewportSize({ width, height: 800 })
+      const passphrase = await bounds(panel.locator('#recover-passphrase'))
+      const boxes = await Promise.all([share(1), share(2), share(3)].map(bounds))
+      for (const [index, box] of boxes.entries()) {
+        expect(box.left).toBeCloseTo(passphrase.left)
+        expect(box.width).toBeCloseTo(passphrase.width)
+        if (index > 0) expect(box.top).toBeGreaterThanOrEqual(boxes[index - 1].bottom)
+      }
+    }
+
     await panel.getByRole('button', { name: locale === 'en' ? 'Remove' : 'حذف', exact: true }).nth(1).click()
-    await expect(panel.getByRole('textbox', { name: `${name} 2`, exact: true })).toHaveValue('synthetic third field')
-    await expect(panel.getByRole('textbox', { name: `${name} 3`, exact: true })).toHaveCount(0)
+    await expect(share(2)).toHaveValue('synthetic third field')
+    await expect(share(3)).toHaveCount(0)
     await expectNoA11yViolations(page)
   })
 

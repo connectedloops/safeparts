@@ -39,7 +39,7 @@ type PassphraseInputProps = {
   onClear?: () => void;
   autoComplete: "new-password" | "current-password";
   labelledBy: string;
-  describedBy: string;
+  describedBy?: string;
   showLabel: string;
   hideLabel: string;
   pasteLabel: string;
