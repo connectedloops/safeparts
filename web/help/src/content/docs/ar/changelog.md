@@ -53,6 +53,7 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 ### إصلاحات
 
+- <span dir="ltr">fix&#40;desktop&#41;&#58; use Qt&#8217;s Windows title bar icon resource name ([0c52b79](https://github.com/connectedloops/safeparts/commit/0c52b7902c520d2070d4479b8ad5306f8172778e))</span>
 - <span dir="ltr">fix&#40;help&#41;&#58; keep Arabic search controls inside the input ([86cb949](https://github.com/connectedloops/safeparts/commit/86cb949e5106813039c1536735ea136b6293d3d5))</span>
 - <span dir="ltr">fix&#40;help&#41;&#58; fit both localized titles in the mobile header ([c1079fb](https://github.com/connectedloops/safeparts/commit/c1079fb69148ff3eb3beaf6d383bc96f412b9979))</span>
 - <span dir="ltr">fix&#40;desktop&#41;&#58; require deliberate correction after a rejected count ([a1b7126](https://github.com/connectedloops/safeparts/commit/a1b7126f6b34de75b8f58480a8ae4ea7db90d371))</span>
@@ -279,6 +280,7 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 ### اختبارات
 
+- <span dir="ltr">test&#40;web&#41;&#58; prevent split touch focus clock race ([66ba0f2](https://github.com/connectedloops/safeparts/commit/66ba0f201e526d57d51fa2e7aa574b2d37bef2f4))</span>
 - <span dir="ltr">test&#40;help&#41;&#58; check guide directory URLs and localized recovery links ([c47e194](https://github.com/connectedloops/safeparts/commit/c47e1946ab2528fa430aea9534634acfadd06c30))</span>
 - <span dir="ltr">test&#40;desktop&#41;&#58; load Windows system fonts for offscreen Qt checks ([cfbf840](https://github.com/connectedloops/safeparts/commit/cfbf840bf5097393422f344e5b44aec6c00d96b8))</span>
 - <span dir="ltr">test&#40;desktop&#41;&#58; cover Qt split requirements and result navigation ([5bafe6c](https://github.com/connectedloops/safeparts/commit/5bafe6cd1a1582afa530d4c2c21f31281bf112a1))</span>
@@ -354,6 +356,7 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 ### الصيانة
 
+- <span dir="ltr">chore&#40;desktop&#41;&#58; prepare 0&#46;1&#46;0 Beta 5 ([fdbf68a](https://github.com/connectedloops/safeparts/commit/fdbf68a1ce334f3cd1fdee815cb2126eb566a85a))</span>
 - <span dir="ltr">chore&#40;desktop&#41;&#58; align Mac and Windows metadata for 0&#46;1&#46;0 Beta 4 ([e4b0e22](https://github.com/connectedloops/safeparts/commit/e4b0e22a76bbb996417f2c85d77bf3e9fe0be5d7))</span>
 - <span dir="ltr">chore&#40;web&#41;&#58; remove unused Evervault card ([8b92492](https://github.com/connectedloops/safeparts/commit/8b924925f9c1821570e4b27e1ec2f53002d72e76))</span>
 - <span dir="ltr">chore&#40;github&#41;&#58; list the Mac desktop beta in issue templates ([fc9863e](https://github.com/connectedloops/safeparts/commit/fc9863e59ecbaf6f123e6e6c2bfc5a842ad17ba2))</span>
