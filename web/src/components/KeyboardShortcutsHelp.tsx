@@ -115,7 +115,7 @@ export function KeyboardShortcutsHelp({
         type="button"
         aria-label={strings.shortcutClose}
         tabIndex={-1}
-        className="absolute inset-0 bg-navy/65"
+        className="absolute inset-0 bg-canvas/80"
         onClick={onClose}
       />
 
@@ -125,7 +125,7 @@ export function KeyboardShortcutsHelp({
           role="dialog"
           aria-modal="true"
           aria-label={strings.keyboardShortcuts}
-          className="max-h-[calc(100dvh-3rem)] w-full overflow-y-auto rounded-xl bg-white p-4 shadow-xl sm:p-6"
+          className="max-h-[calc(100dvh-3rem)] w-full overflow-y-auto rounded-xl border border-muted/25 bg-navy p-4 shadow-xl sm:p-6"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="text-start">
@@ -148,7 +148,7 @@ export function KeyboardShortcutsHelp({
             </button>
           </div>
 
-          <div className="mt-4 divide-y divide-line border-y border-line">
+          <div className="mt-4 divide-y divide-muted/25 border-y border-muted/25">
             {rows.map((row) => (
               <div
                 key={`${row.keys}-${row.action}`}

@@ -441,7 +441,7 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
                     )}
                   </div>
                   {isInvalid && (
-                    <p className="mt-1 text-sm text-danger" id={`share-${box.id}-error`} role="alert">
+                    <p className="mt-1 field-error" id={`share-${box.id}-error`} role="alert">
                       {strings.shareRequired}
                     </p>
                   )}

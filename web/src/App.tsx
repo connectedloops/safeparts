@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import logoUrl from "./assets/logo.svg";
+import logoUrl from "./assets/logo-white.svg";
 
 import { CombineForm } from "./components/CombineForm";
 import { KeytipsOverlay } from "./components/KeytipsOverlay";
@@ -48,7 +48,7 @@ function Background() {
   return (
     <div
       data-testid="background-gradient"
-      className="pointer-events-none fixed inset-0 -z-10 bg-white"
+      className="pointer-events-none fixed inset-0 -z-10 bg-canvas"
       aria-hidden="true"
     />
   );
@@ -85,7 +85,7 @@ function ShieldIcon() {
     <svg
       viewBox="0 0 24 24"
       fill="none"
-      className="h-5 w-5 shrink-0 text-graphic"
+      className="h-5 w-5 shrink-0 text-mint"
       aria-hidden="true"
     >
       <path
@@ -151,14 +151,14 @@ export function App() {
 
       <LiveRegionProvider announce={announce}>
         <header>
-          <div className="bg-navy text-white">
+          <div className="bg-navy">
             <div className="page-width masthead">
               <h1 className="wordmark" dir="ltr">
                 <img
                   src={logoUrl}
                   alt="Safeparts"
                   aria-hidden="true"
-                  className="h-full w-auto shrink-0 brightness-0 invert"
+                  className="h-full w-auto shrink-0"
                   width={36}
                   height={36}
                   decoding="async"

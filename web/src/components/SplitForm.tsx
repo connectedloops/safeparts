@@ -377,7 +377,7 @@ export function SplitForm({ strings }: SplitFormProps) {
             </label>
           </div>
           {!countsValid ? (
-            <p id={countErrorId} role="alert" className="mt-2 text-sm text-danger">
+            <p id={countErrorId} role="alert" className="mt-2 field-error">
               {validK && validN ? strings.tooFewShares : strings.invalidCounts}
             </p>
           ) : null}
@@ -408,7 +408,7 @@ export function SplitForm({ strings }: SplitFormProps) {
                   clearLabel={strings.clearPassphrase}
                 />
                 {passphrase === null ? (
-                  <p className="mt-1 text-sm text-danger" id="split-passphrase-error" role="alert">
+                  <p className="mt-1 field-error" id="split-passphrase-error" role="alert">
                     {strings.passphraseLineBreakError}
                   </p>
                 ) : null}
@@ -441,7 +441,7 @@ export function SplitForm({ strings }: SplitFormProps) {
                     invalid={!passphrasesMatch}
                   />
                   {!passphrasesMatch ? (
-                    <p className="mt-1 text-sm text-danger" id="split-passphrase-mismatch" role="alert">
+                    <p className="mt-1 field-error" id="split-passphrase-mismatch" role="alert">
                       {passphraseConfirmation === null ? strings.passphraseLineBreakError : strings.passphraseMismatch}
                     </p>
                   ) : null}
@@ -488,7 +488,7 @@ export function SplitForm({ strings }: SplitFormProps) {
           <h3 className="section-heading">{strings.sharesTitle}</h3>
           <p className="field-hint mt-1">{strings.sharesHint}</p>
 
-          <div className="mt-4 divide-y divide-line">
+          <div className="mt-4 divide-y divide-muted/25">
             {shares.map((s, i) => (
               <div
                 key={`${i}-${s.slice(0, 16)}`}

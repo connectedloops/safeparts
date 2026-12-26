@@ -80,7 +80,7 @@ export function KeytipsOverlay({ active, lang, strings }: KeytipsOverlayProps) {
 
   return (
     <div className={className} aria-hidden="true">
-      <div className="absolute inset-0 bg-navy/50" />
+      <div className="absolute inset-0 bg-canvas/60" />
 
       {tips.map((tip) => {
         // Prefer the top-right corner (reads like a "key hint" badge).
@@ -102,7 +102,7 @@ export function KeytipsOverlay({ active, lang, strings }: KeytipsOverlayProps) {
 
       <div
         dir={lang === 'ar' ? 'rtl' : 'ltr'}
-        className="fixed inset-x-4 bottom-4 mx-auto max-w-3xl rounded-xl border border-line bg-white p-4 shadow-xl"
+        className="fixed inset-x-4 bottom-4 mx-auto max-w-3xl rounded-xl border border-muted/25 bg-navy p-4 shadow-xl"
       >
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
           <div className="inline-flex items-center gap-2">
