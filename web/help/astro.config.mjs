@@ -54,7 +54,7 @@ export default defineConfig({
 			},
 			head: [
 				{ tag: 'meta', attrs: { name: 'color-scheme', content: 'dark' } },
-				{ tag: 'meta', attrs: { name: 'theme-color', content: '#000000' } },
+				{ tag: 'meta', attrs: { name: 'theme-color', content: '#102C48' } },
 				{
 					tag: 'script',
 					content: `
@@ -105,7 +105,7 @@ export default defineConfig({
 					attrs: {
 						rel: 'stylesheet',
 						href:
-							'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap',
+							'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Sans+Arabic:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap',
 					},
 				},
 			],
