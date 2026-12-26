@@ -121,6 +121,21 @@ test.describe('Docs Site Accessibility @full', () => {
   })
 
   for (const locale of ['', 'ar/']) {
+    test(`Full help title fits at 320px: ${locale || 'en'}`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 })
+      await gotoDocs(page, `/help/${locale}`)
+      // Reserve the space a non-overlay scrollbar takes in a desktop browser.
+      await page.addStyleTag({ content: 'html { scrollbar-gutter: stable }' })
+      const title = page.locator('header .site-title span')
+      await expect(title).toBeVisible()
+      await expect(title).toHaveText(locale ? 'مساعدة Safeparts' : 'Safeparts Help')
+      const { scrollWidth, clientWidth } = await title.evaluate(async (element) => {
+        await document.fonts.ready
+        return { scrollWidth: element.scrollWidth, clientWidth: element.clientWidth }
+      })
+      expect(scrollWidth).toBeLessThanOrEqual(clientWidth)
+    })
+
     const notice = locale ? 'علامة تبويب جديدة' : 'new tab'
     for (const slug of ['', 'getting-started/', 'recover/', 'web-ui/', 'technical-design/']) {
       test(`Predictable localized links: ${locale}${slug || 'index'}`, async ({ page }) => {
