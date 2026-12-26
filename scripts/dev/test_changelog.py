@@ -81,8 +81,9 @@ class ChangelogTests(unittest.TestCase):
         for index, name in enumerate(OUTPUTS):
             text = outputs[name]
             locale = 'ar/' if index == 2 else ''
-            self.assertIn(f'https://safeparts.netlify.app/help/{locale}build-and-run/', text)
-            self.assertIn(f'https://safeparts.netlify.app/help/{locale}desktop/', text)
+            help_url = f'https://safeparts-web.mustafamohsen.workers.dev/help/{locale}'
+            self.assertIn(f'{help_url}build-and-run/', text)
+            self.assertIn(f'{help_url}desktop/', text)
             self.assertIn(subject, html.unescape(text))
             self.assertEqual(1, text.count('/commit/' + sha))
         self.assertIn('not current installation recommendations', outputs[OUTPUTS[0]])

@@ -7,7 +7,7 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 سجل كامل للتغييرات في الفرع الرئيسي والإصدارات المنشورة. عناوين التغييرات بلغتها الأصلية.
 
-تصف المدخلات التاريخية الدعم وقت كل تغيير، وليست توصيات تثبيت حالية. [التثبيت الحالي](https://safeparts.netlify.app/help/ar/build-and-run/) · [تطبيقات سطح المكتب والاسترداد](https://safeparts.netlify.app/help/ar/desktop/)
+تصف المدخلات التاريخية الدعم وقت كل تغيير، وليست توصيات تثبيت حالية. [التثبيت الحالي](https://safeparts-web.mustafamohsen.workers.dev/help/ar/build-and-run/) · [تطبيقات سطح المكتب والاسترداد](https://safeparts-web.mustafamohsen.workers.dev/help/ar/desktop/)
 
 ## إصدارات سطح المكتب التجريبية
 

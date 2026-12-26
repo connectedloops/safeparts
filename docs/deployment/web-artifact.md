@@ -29,12 +29,12 @@ Netlify uses:
 
 - `NETLIFY_AUTH_TOKEN` secret
 - `NETLIFY_SITE_ID` secret
-- `NETLIFY_SITE_URL` repository variable, such as `https://safeparts.netlify.app`
+- `NETLIFY_SITE_URL` repository variable for the Netlify site's production URL
 
 Cloudflare Workers uses:
 
 - `CLOUDFLARE_API_TOKEN` secret
-- `CLOUDFLARE_SITE_URL` repository variable for the configured Worker or custom domain
+- `CLOUDFLARE_SITE_URL` repository variable for the configured Worker or custom domain, such as `https://safeparts-web.mustafamohsen.workers.dev/`
 
 Use the narrowest deployment permissions each provider supports. Before enabling deployment, have the credential owner verify the selected Netlify site/team or Cloudflare account/Worker and record the granted scope. This guide has not verified provider-specific minimum permissions or whether either token can be limited to a single site; do not assume site-only access. That permission review remains a deployment prerequisite, not a claim about existing credentials.
 
