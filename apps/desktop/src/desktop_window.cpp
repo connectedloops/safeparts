@@ -485,10 +485,44 @@ public:
         setFixedSize(50, 26);
         setFont(DesktopStyle::font(14, QFont::DemiBold));
         setFocusPolicy(Qt::StrongFocus);
+
+        // textEdited precedes textChanged and selectionChanged. Only an erase or
+        // replacement corrects a rejection, not more digits in the same entry.
+        const auto rememberEdit = [this] {
+            hadSelection_ = lineEdit()->hasSelectedText();
+            previousLength_ = lineEdit()->text().size();
+        };
+        rememberEdit();
+        connect(lineEdit(), &QLineEdit::inputRejected, this, [this] {
+            rejected = true;
+            rejectedKey_ = true;
+        });
+        connect(lineEdit(), &QLineEdit::selectionChanged, this, rememberEdit);
+        connect(lineEdit(), &QLineEdit::textChanged, this, rememberEdit);
+        connect(lineEdit(), &QLineEdit::textEdited, this, [this](const QString &text) {
+            if (hadSelection_ || text.size() < previousLength_)
+                rejected = false;
+        });
     }
-    int rejectedValue = 0;
+    bool rejected = false;
 protected:
+    void keyPressEvent(QKeyEvent *event) override {
+        rejectedKey_ = false;
+        QSpinBox::keyPressEvent(event);
+        // Qt can restore the old selection after rejecting the first digit.
+        if (rejectedKey_)
+            lineEdit()->deselect();
+    }
+    void stepBy(int steps) override {
+        if ((steps > 0 && value() < maximum()) || (steps < 0 && value() > minimum()))
+            rejected = false;
+        QSpinBox::stepBy(steps);
+    }
     void wheelEvent(QWheelEvent *event) override { event->ignore(); }
+private:
+    bool rejectedKey_ = false;
+    bool hadSelection_ = false;
+    qsizetype previousLength_ = 0;
 };
 
 class EncodingButton final : public QPushButton {
@@ -1201,23 +1235,13 @@ QWidget *DesktopWindow::buildCreatePage() {
     });
     for (auto *input : {threshold_, shareCount_}) {
         auto *edit = input->findChild<QLineEdit *>();
-        // Qt can reject the last digit but leave a valid, unintended prefix in the spin box.
-        connect(edit, &QLineEdit::inputRejected, this, [this, input] {
-            input->rejectedValue = input->value();
-            createInputChanged();
-        });
-        connect(input, &QSpinBox::valueChanged, this, [this, input](int value) {
-            // Return can emit valueChanged even when the value hasn't changed.
-            if (value != input->rejectedValue)
-                input->rejectedValue = 0;
-            createInputChanged();
-        });
+        connect(edit, &QLineEdit::inputRejected, this, &DesktopWindow::createInputChanged);
+        connect(input, &QSpinBox::valueChanged, this, &DesktopWindow::createInputChanged);
         // A blank spin box keeps its last value and does not emit valueChanged.
         connect(edit, &QLineEdit::textEdited, this, [this, input] {
             if (!input->hasAcceptableInput())
                 createInputChanged();
             else {
-                input->rejectedValue = 0;
                 refreshCreateState();
                 refreshFileActions();
             }
@@ -1562,7 +1586,7 @@ void DesktopWindow::loadShareFiles() {
 }
 
 void DesktopWindow::createShares() {
-    if (threshold_->rejectedValue || shareCount_->rejectedValue
+    if (threshold_->rejected || shareCount_->rejected
         || !threshold_->hasAcceptableInput() || !shareCount_->hasAcceptableInput())
         return;
     if (!allocationPolicy_->allow(DesktopAllocationBoundary::EditorUtf8)) {
@@ -2073,8 +2097,8 @@ void DesktopWindow::clearVisibleState() {
         chooseSecretFileButton_->setText(QStringLiteral("Choose file…"));
         useTextSecretButton_->hide();
     }
-    threshold_->rejectedValue = 0;
-    shareCount_->rejectedValue = 0;
+    threshold_->rejected = false;
+    shareCount_->rejected = false;
     // From 1 of 1, make room for the default threshold first.
     if (shareCount_->value() == 1)
         shareCount_->setValue(3);
@@ -2146,9 +2170,9 @@ void DesktopWindow::refreshCreateState() {
                                             : QStringLiteral("Recover with %1.")).arg(requirement));
     const auto bytes = usesSecretFile_ ? secretFileBytes_.size() : secretInput_->exactUtf8Size();
     QString issue;
-    if (threshold_->rejectedValue)
+    if (threshold_->rejected)
         issue = QStringLiteral("Re-enter Needed to recover (1–%1).").arg(count);
-    else if (shareCount_->rejectedValue)
+    else if (shareCount_->rejected)
         issue = QStringLiteral("Re-enter Shares to create (%1–255).").arg(needed);
     else if (!threshold_->hasAcceptableInput())
         issue = QStringLiteral("Needed to recover: 1–%1.").arg(count);
