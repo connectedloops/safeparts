@@ -76,15 +76,7 @@ export function ClearButton({
       onClick={onClick}
       aria-label={label}
       title={label}
-      className={cn(
-        "inline-flex items-center justify-center rounded-lg",
-        "h-9 w-9",
-        "text-slate-400 transition-colors hover:text-slate-200",
-        "bg-transparent hover:bg-transparent",
-        "focus-visible:outline-none focus-visible:text-slate-100",
-        "disabled:opacity-25 disabled:hover:text-slate-400",
-        className,
-      )}
+      className={cn("icon-button", className)}
     >
       <Icon />
       <span className="sr-only">{label}</span>

@@ -107,7 +107,7 @@ export function PassphraseInput({
           title={revealLabel}
           aria-controls={id}
           aria-pressed={revealed}
-          className="inline-flex h-auto w-8 items-center justify-center rounded-lg bg-transparent text-slate-400 transition-colors hover:bg-transparent hover:text-slate-200 focus-visible:outline-none focus-visible:text-slate-100"
+          className="icon-button h-auto"
         >
           <EyeIcon hidden={!revealed} />
           <span className="sr-only">{revealLabel}</span>
@@ -116,13 +116,13 @@ export function PassphraseInput({
           <PasteButton
             label={pasteLabel}
             onPaste={onChange}
-            className="h-auto w-8 hover:bg-transparent"
+            className="h-auto"
           />
         ) : (
           <ClearButton
             label={clearLabel}
             onClick={clear}
-            className="h-auto w-8 hover:bg-transparent"
+            className="h-auto"
           />
         )}
       </div>

@@ -310,17 +310,11 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
   const hasLineBreaks = /[\r\n]/.test(passphrase);
 
   return (
-    <section className="glass p-4 sm:p-6">
-      <div className="dir-row items-start justify-between gap-4">
-        <div className="text-start">
-          <h2 className="text-lg font-semibold">{strings.combineTitle}</h2>
-          <p className="mt-1 text-sm text-slate-300">
-            {strings.combineSubtitle}
-          </p>
-        </div>
-      </div>
+    <section className="operation-panel">
+      <h2 className="operation-heading">{strings.combineTitle}</h2>
+      <p className="mt-1">{strings.combineSubtitle}</p>
 
-      <div className="mt-6 grid grid-cols-1 gap-4">
+      <div className="mt-6 grid grid-cols-1 gap-5">
         <div className="block text-start">
           <span className="field-label" id="encoding-label">{strings.encodingLabel}</span>
           <EncodingSelector
@@ -368,28 +362,23 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
         </div>
 
         <div>
-          <div className="dir-row items-start justify-between gap-3">
-            <div className="text-start">
-              <div className="field-label" id="shares-label">{strings.sharesInputLabel}</div>
-              <div className="field-hint mt-1" id="shares-hint">{strings.sharesInputHint}</div>
-            </div>
-          </div>
-
-          <div className="mt-3 divide-y divide-emerald-500/10">
+          <div className="field-label" id="shares-label">{strings.sharesInputLabel}</div>
+          <div className="field-hint mt-1" id="shares-hint">{strings.sharesInputHint}</div>
+          <div className="mt-1 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
             {shareBoxes.map((box, i) => {
               const isInvalid = invalidShareBoxIds.includes(box.id);
               const isFlashing = shareBoxFlashIds.includes(box.id);
 
               return (
-                <div key={box.id} className="py-4 first:pt-0 last:pb-0">
-                  <div className="dir-row items-center justify-between gap-3">
-                    <div id={`share-${box.id}-label`} className="text-start text-xs font-semibold text-slate-200">
+                <div key={box.id}>
+                  <div className="flex items-center justify-between gap-3">
+                    <div id={`share-${box.id}-label`} className="field-label">
                       {strings.shareNumber} {i + 1}
                     </div>
 
                     <button
                       type="button"
-                      className="btn-ghost h-11 w-11 min-h-[44px] px-0 text-slate-400 transition-colors hover:bg-transparent hover:text-slate-200 focus-visible:text-slate-100 disabled:opacity-25 disabled:hover:text-slate-400"
+                      className="icon-button h-11 w-11"
                       onClick={() => removeShareBox(box.id)}
                       disabled={shareBoxes.length <= 2}
                       aria-label={strings.removeShare}
@@ -400,7 +389,7 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
                     </button>
                   </div>
 
-                  <div className="relative mt-2" dir="ltr">
+                  <div className="relative" dir="ltr">
                     <textarea
                       ref={(textarea) => setShareTextareaRef(box.id, textarea)}
                       dir="ltr"
@@ -416,11 +405,7 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
                         pasteRequestedRef.current = true;
                       }}
                       rows={3}
-                      className={`input input-with-clear input-with-clear-ltr resize-none overflow-hidden font-mono text-xs leading-relaxous transition-colors duration-700 ${
-                        isInvalid
-                          ? "border-rose-400 focus:border-rose-400 focus:ring-rose-500/15"
-                          : ""
-                      } ${isFlashing ? "border-emerald-300/70 bg-emerald-500/15" : ""}`}
+                      className={`input input-with-clear ${isFlashing ? "flash" : ""}`}
                       aria-labelledby={`share-${box.id}-label`}
                       aria-describedby={
                         isInvalid ? `share-${box.id}-error` : "shares-hint"
@@ -431,7 +416,7 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
                       <span
                         aria-hidden="true"
                         dir={lang === "ar" ? "rtl" : "ltr"}
-                        className={`pointer-events-none absolute inset-x-3 top-2 overflow-hidden pe-12 text-sm text-slate-400 ${
+                        className={`pointer-events-none absolute left-3 right-12 top-3 overflow-hidden text-muted ${
                           lang === "ar" ? "text-right" : "text-left"
                         }`}
                       >
@@ -456,7 +441,7 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
                     )}
                   </div>
                   {isInvalid && (
-                    <p className="mt-1 text-xs text-rose-400" id={`share-${box.id}-error`} role="alert">
+                    <p className="mt-1 text-sm text-danger" id={`share-${box.id}-error`} role="alert">
                       {strings.shareRequired}
                     </p>
                   )}
@@ -464,19 +449,16 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
               );
             })}
           </div>
-
-          <div className="dir-row mt-3 justify-start">
-            <button
-              type="button"
-              className="btn-secondary w-full px-3 py-2 text-xs sm:w-auto"
-              onClick={addShareBox}
-            >
-              {strings.addShare}
-            </button>
-          </div>
         </div>
 
-        <div className="dir-row flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={addShareBox}
+          >
+            {strings.addShare}
+          </button>
           <button
             type="button"
             data-shortcut="submit"
@@ -497,13 +479,13 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
       </div>
 
       {secret ? (
-        <div className="mt-6 rounded-2xl border border-emerald-500/15 bg-black/35 p-3">
-          <div className="dir-row items-start justify-between gap-3">
+        <div className="results">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="text-start">
-              <h3 className="text-sm font-semibold text-slate-200">
+              <h3 className="section-heading">
                 {strings.recoveredTitle}
               </h3>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="field-hint mt-1">
                 {strings.recoveredHint}
               </p>
             </div>
@@ -522,7 +504,7 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
 
           <div
             dir="auto"
-            className="input mt-3 min-h-[120px] resize-y font-mono text-xs text-slate-200 leading-relaxed whitespace-pre-wrap break-words"
+            className="input result-text mt-3 min-h-[120px] resize-y"
           >
             {secret}
           </div>
