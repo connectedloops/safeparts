@@ -11,6 +11,7 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 ## إصدارات سطح المكتب التجريبية
 
+- [<span dir="ltr">Safeparts Desktop 0&#46;1&#46;0 Beta 5 for Windows and Mac (desktop&#45;v0&#46;1&#46;0&#45;beta&#46;5)</span>](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.5) (2026-12-26)
 - [<span dir="ltr">Safeparts Desktop 0&#46;1&#46;0 Beta 4 for Windows and Mac (desktop&#45;v0&#46;1&#46;0&#45;beta&#46;4)</span>](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4) (2026-12-26)
 - [<span dir="ltr">Safeparts Desktop 0&#46;1&#46;0 Beta 3 for Windows and Mac (desktop&#45;v0&#46;1&#46;0&#45;beta&#46;3)</span>](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.3) (2026-12-25)
 - [<span dir="ltr">Safeparts Desktop for Mac 0&#46;1&#46;0 Beta 2 (desktop&#45;macos&#45;v0&#46;1&#46;0&#45;beta&#46;2)</span>](https://github.com/connectedloops/safeparts/releases/tag/desktop-macos-v0.1.0-beta.2) (2026-12-23)
