@@ -16,7 +16,8 @@ Owns the Vite + React browser application source and generated WASM package boun
 
 ## Local Contracts
 
-- Split shows the original Secret, Threshold, Share count, and Split controls. Both count inputs sit directly below Secret, before one initially closed native Advanced disclosure containing optional passphrase/confirmation and Words/Letters controls. Closing Advanced retains settings and results. Passphrase mismatch feedback sits directly beneath the confirmation input inside Advanced; Split stays disabled while confirmation mismatches, including when Advanced is closed.
+- Keep both input forms free of static subtitles. Use a visible Secret label with examples in the placeholder, a brief no-reset reminder beside passphrase confirmation, and the same compact inline Share format radios in both forms. Preserve conditional feedback and the custody warning on generated shares.
+- Split shows the original Secret, Threshold, Share count, and Split controls. Both count inputs sit directly below Secret, before one initially closed, borderless native Advanced disclosure containing optional passphrase/confirmation and Words/Letters controls. Closing Advanced retains settings and results. Passphrase mismatch feedback sits directly beneath the confirmation input inside Advanced; Split stays disabled while confirmation mismatches, including when Advanced is closed.
 - Split rejects CR/LF from native and button paste in either passphrase field. Rejection invalidates shares and blocks both submit paths until correction or explicit clearing; it is not an empty passphrase. Combine preserves pasted CR/LF for existing shares, announces their presence, and shows a read-only escaped representation until cleared. Never pass the display escapes to WASM.
 - Split/combine stays local to the browser through WASM.
 - Do not hand-edit `wasm_pkg/` unless the task explicitly targets generated artifacts.
@@ -30,7 +31,7 @@ Owns the Vite + React browser application source and generated WASM package boun
 - Keep changelog discovery unobtrusive in the footer. Use the existing help base/locale and a separate tab with opener isolation so in-progress input stays in place.
 - Secret, Recovery-share (including dynamically added fields), and passphrase inputs explicitly disable spellchecking, autocorrection, and autocapitalization in both languages. Preserve entered text; browser settings are a mitigation, not a guarantee against extensions, provider features, or clipboard exposure.
 - Recovery guidance uses validated WASM error codes and safe counts, never English prose matching or raw exception display/logging. Legacy string errors and unknown failures use a localized fallback.
-- Combine stacks full-width Recovery shares above the optional passphrase at every width. Keep Share format compact beside the heading when space permits. Omit static instructions and option descriptions, preserving conditional warnings and errors.
+- Combine stacks full-width Recovery shares above the optional passphrase at every width. Place Share format beside the heading when space permits.
 - Each Recovery-share textarea is named by its localized visible field number; numbering follows current field order after add/remove.
 - Recovery of non-UTF-8 output directs users to CLI/TUI file output in both languages. Dormant desktop mirrors are not parity targets.
 - Editing Share count never changes the Threshold. Preserve drafts and invalidate results on every edit. Until both counts are integers satisfying `2 ≤ k ≤ n ≤ 255`, show localized feedback and block Split by button and shortcut.

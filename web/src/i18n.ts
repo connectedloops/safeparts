@@ -23,11 +23,10 @@ export const STRINGS = {
       "Runs locally in your browser. Your secret never leaves your device.",
 
     splitTitle: "Split",
-    splitSubtitle: "Turn one secret into multiple shares.",
     combineTitle: "Combine",
 
     secretLabel: "Secret",
-    secretHint: "Anything: password, seed phrase, JSON…",
+    secretPlaceholder: "Password, seed phrase, JSON…",
 
     kLabel: "Minimum shares to recover (k)",
     nLabel: "Total shares to create (n)",
@@ -35,13 +34,10 @@ export const STRINGS = {
     tooFewShares: "Total shares must be at least the minimum needed to recover.",
     encodingLabel: "Share format",
     encodingBase64url: "Letters",
-    encodingBase64urlDesc: "Compact alphanumeric",
     encodingMnemoWords: "Words",
-    encodingMnemoWordsDesc: "Easy to write mnemonic words",
     advancedLabel: "Advanced",
     passphraseLabel: "Passphrase (optional)",
-    passphraseHint:
-      "Passphrase protection requires this exact value for recovery. Safeparts cannot reset it.",
+    passphraseNoReset: "Can’t be reset",
     confirmPassphraseLabel: "Confirm passphrase",
     passphraseMismatch: "Passphrases must match exactly.",
     passphraseLineBreakError: "Paste rejected. Enter the passphrase without line breaks. Clearing the first passphrase field turns off protection.",
@@ -134,11 +130,10 @@ export const STRINGS = {
     privacyNote: "يعمل محليا في المتصفح. الأسرار لا تغادر جهازك.",
 
     splitTitle: "تقسيم",
-    splitSubtitle: "حول سرا واحدا إلى عدة حصص.",
     combineTitle: "استعادة",
 
     secretLabel: "السر",
-    secretHint: "أي شيء: كلمة مرور، seed phrase، JSON…",
+    secretPlaceholder: "كلمة مرور، عبارة استرداد، JSON…",
 
     kLabel: "الحد الأدنى للاستعادة (k)",
     nLabel: "إجمالي الحصص (n)",
@@ -146,13 +141,10 @@ export const STRINGS = {
     tooFewShares: "يجب ألا يقل إجمالي الحصص عن الحد الأدنى للاستعادة.",
     encodingLabel: "صيغة الحصة",
     encodingBase64url: "أحرف",
-    encodingBase64urlDesc: "أحرف وأرقام مضغوطة",
     encodingMnemoWords: "كلمات",
-    encodingMnemoWordsDesc: "كلمات سهلة الكتابة",
     advancedLabel: "متقدم",
     passphraseLabel: "عبارة مرور (اختياري)",
-    passphraseHint:
-      "تتطلب حماية عبارة المرور هذه القيمة نفسها للاسترداد. لا يمكن لـ Safeparts إعادة تعيينها.",
+    passphraseNoReset: "لا يمكن إعادة تعيينها",
     confirmPassphraseLabel: "تأكيد عبارة المرور",
     passphraseMismatch: "يجب أن تتطابق عبارتا المرور تماماً.",
     passphraseLineBreakError: "رُفض اللصق. أدخل عبارة المرور دون فواصل الأسطر. مسح الحقل الأول لعبارة المرور يلغي الحماية.",
