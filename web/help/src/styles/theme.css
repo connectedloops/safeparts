@@ -113,6 +113,17 @@ body::after {
   backdrop-filter: blur(10px);
 }
 
+/* Fit both localized titles beside search and the menu on narrow phones. */
+@media (max-width: 23rem) {
+  header.header {
+    --sl-nav-gap: 0.5rem;
+  }
+
+  .site-title {
+    font-size: var(--sl-text-lg);
+  }
+}
+
 /* The help home keeps the sidebar and has no artwork beside the introduction. */
 [data-has-sidebar] main .hero {
   grid-template-columns: 100%;
