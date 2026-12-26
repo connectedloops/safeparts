@@ -50,7 +50,7 @@ For the Qt app and CXX bridge, see [Mac desktop beta](#mac-desktop-beta) and [Wi
 
 ## Mac desktop beta
 
-[Safeparts Desktop 0.1.0 Beta 5](surfaces/release.md#desktop-prerelease) pairs the Apple silicon ZIP with the Windows x64 builds under one tag and checksum manifest. Split defaults to 2 of 3, Words and no passphrase. Combine defaults to Auto. The [English](https://safeparts.netlify.app/help/desktop/) and [Arabic](https://safeparts.netlify.app/help/ar/desktop/) guides also cover recovery from older apps.
+[Safeparts Desktop 0.1.0 Beta 6](surfaces/release.md#desktop-prerelease) pairs the Apple silicon ZIP with the Windows x64 builds under one tag and checksum manifest. Split defaults to 2 of 3, Words and no passphrase. Combine defaults to Auto. The [English](https://safeparts.netlify.app/help/desktop/) and [Arabic](https://safeparts.netlify.app/help/ar/desktop/) guides also cover recovery from older apps.
 
 Linux Rust CI runs the bridge policy guard, workspace tests and an isolated protected recovery test. The native macOS job tests `desktop-file-io` and `desktop-paste-admission` without building the Qt app. The [local Qt checks](verification.md#mac-desktop-beta) below cover development builds, not every workflow in the release ZIP.
 

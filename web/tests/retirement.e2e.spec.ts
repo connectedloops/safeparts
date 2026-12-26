@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
 
-const desktopRelease = 'https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.5'
-const releaseTitle = 'Safeparts Desktop 0.1.0 Beta 5'
-const macZip = 'Safeparts-Desktop-0.1.0-beta.5-macos-arm64.zip'
+const desktopRelease = 'https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.6'
+const releaseTitle = 'Safeparts Desktop 0.1.0 Beta 6'
+const macZip = 'Safeparts-Desktop-0.1.0-beta.6-macos-arm64.zip'
 const interfaces = ['web-ui', 'desktop', 'cli', 'tui']
 
 for (const locale of ['', 'ar/']) {
