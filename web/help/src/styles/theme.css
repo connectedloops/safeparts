@@ -1,120 +1,133 @@
-/* Starlight theme: align with the main Safeparts web UI (emerald-on-black). */
+/* The help site stays dark, including while Starlight resolves the OS preference. */
+:root {
+  --help-navy: #102c48;
+  --help-teal: #028978;
+  --help-action: #00675b;
+  --help-mint: #e6f6f2;
 
-:root,
-:root[data-theme='light'] {
   --sl-font: 'IBM Plex Sans';
-  --sl-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
-    Consolas, 'Liberation Mono', 'Courier New', monospace;
-
-  --sl-color-white: hsl(0 0% 100%);
-  --sl-color-black: hsl(0 0% 0%);
-
-  /* Slate-ish scale */
-  --sl-color-gray-1: hsl(215 20% 92%);
-  --sl-color-gray-2: hsl(215 16% 80%);
-  --sl-color-gray-3: hsl(215 14% 62%);
-  --sl-color-gray-4: hsl(215 14% 44%);
-  --sl-color-gray-5: hsl(215 18% 18%);
-  --sl-color-gray-6: hsl(215 22% 12%);
-  --sl-color-gray-7: hsl(215 26% 8%);
-
-  /* Emerald accent */
-  --sl-color-accent-low: hsl(163 70% 14%);
-  --sl-color-accent: hsl(160 84% 39%);
-  --sl-color-accent-high: hsl(158 82% 86%);
-
-  /*
-    Starlight uses semantic color scales for callouts (note/info/warning/etc)
-    and badges. If the theme resolves to `data-theme='light'` (common on mobile
-    when the OS is in light mode), Starlight's defaults make these surfaces very
-    bright against our always-dark background.
-
-    We define these scales explicitly so callouts remain readable and consistent
-    across devices, regardless of the selected theme.
-  */
-  --sl-color-blue-low: hsl(204 70% 14%);
-  --sl-color-blue: hsl(204 88% 48%);
-  --sl-color-blue-high: hsl(204 92% 86%);
-
-  --sl-color-green-low: hsl(142 60% 14%);
-  --sl-color-green: hsl(142 71% 45%);
-  --sl-color-green-high: hsl(141 75% 86%);
-
-  --sl-color-orange-low: hsl(28 70% 14%);
-  --sl-color-orange: hsl(28 90% 52%);
-  --sl-color-orange-high: hsl(30 94% 86%);
-
-  --sl-color-red-low: hsl(0 62% 14%);
-  --sl-color-red: hsl(0 84% 60%);
-  --sl-color-red-high: hsl(0 93% 86%);
-
-  --sl-color-purple-low: hsl(265 55% 14%);
-  --sl-color-purple: hsl(265 82% 62%);
-  --sl-color-purple-high: hsl(266 92% 88%);
-
-  --sl-color-text: hsl(215 20% 82%);
-  --sl-color-text-accent: hsl(158 82% 86%);
-  --sl-color-bg: hsl(0 0% 0%);
-  --sl-color-bg-nav: hsl(0 0% 0% / 0.72);
-  --sl-color-bg-sidebar: hsl(0 0% 0% / 0.72);
-  --sl-color-bg-inline-code: hsl(215 18% 16%);
-  --sl-color-hairline: hsl(160 84% 39% / 0.16);
-  --sl-color-hairline-light: hsl(160 84% 39% / 0.12);
-  --sl-color-hairline-shade: hsl(0 0% 0%);
-
-  --sl-shadow-md: 0px 10px 30px hsl(160 84% 39% / 0.07);
-}
-
-html {
-  font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system,
-    BlinkMacSystemFont, 'Segoe UI', sans-serif;
-}
-
-html[lang='ar'] {
-  font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', ui-sans-serif,
-    system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --sl-font-mono: 'JetBrains Mono';
+  --sl-text-h1: 2rem;
+  --sl-text-h2: 1.25rem;
+  --sl-text-h3: 1.125rem;
+  --sl-text-h4: 1rem;
+  --sl-text-h5: 1rem;
+  --sl-text-code-sm: var(--sl-text-sm);
+  --sl-line-height: 1.5;
+  --sl-line-height-headings: 1.4;
 }
 
 :root:lang(ar) {
-  --sl-font: 'IBM Plex Sans Arabic';
+  --sl-font: 'IBM Plex Sans Arabic', 'IBM Plex Sans';
+  --sl-line-height: 1.7;
 }
 
-/* Match the web app's "atmosphere" without hurting readability. */
-body {
-  background: hsl(0 0% 0%);
+@media screen {
+  :root {
+    color-scheme: dark;
+    --sl-color-white: #fff;
+    --sl-color-gray-1: #edf5fa;
+    --sl-color-gray-2: #ccdeea;
+    --sl-color-gray-3: #a5bdd0;
+    --sl-color-gray-4: #7394ae;
+    --sl-color-gray-5: #31506b;
+    --sl-color-gray-6: #0a2036;
+    --sl-color-gray-7: var(--help-navy);
+    --sl-color-black: #071a2c;
+
+    --sl-color-accent-low: #104b4b;
+    --sl-color-accent: #54caba;
+    --sl-color-accent-high: #91e6d6;
+    --sl-color-text-accent: var(--sl-color-accent-high);
+    --sl-color-text-invert: var(--help-navy);
+    --sl-color-bg-accent: var(--help-mint);
+    --sl-color-text: #dae8f3;
+    --sl-color-bg: #0c243b;
+    --sl-color-bg-sidebar: var(--sl-color-gray-6);
+    --sl-color-bg-nav: var(--help-navy);
+    --sl-color-bg-inline-code: #1a3852;
+    --sl-color-hairline: var(--sl-color-gray-5);
+    --sl-color-hairline-light: var(--sl-color-gray-5);
+    --sl-color-hairline-shade: var(--sl-color-gray-5);
+    --sl-shadow-md: 0 0.5rem 1.5rem #04101d40;
+    --sl-shadow-lg: 0 1rem 3rem #04101d66;
+
+    /* Retain distinct safety signals for notes, tips, cautions and danger. */
+    --sl-color-blue-low: #143856;
+    --sl-color-blue: #7cc6ff;
+    --sl-color-blue-high: #c3e6ff;
+    --sl-color-purple-low: var(--sl-color-accent-low);
+    --sl-color-purple: var(--sl-color-accent);
+    --sl-color-purple-high: var(--help-mint);
+    --sl-color-orange-low: #403323;
+    --sl-color-orange: #ffbd68;
+    --sl-color-orange-high: #ffdda9;
+    --sl-color-red-low: #492635;
+    --sl-color-red: #ff9096;
+    --sl-color-red-high: #ffcdcf;
+  }
+
+  ::selection {
+    background: var(--help-mint);
+    color: var(--help-navy);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--sl-color-accent-high);
+  }
+
+  .site-title img {
+    filter: brightness(0) invert(1);
+  }
 }
 
-body::before,
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
+/* Header, search and language controls. */
+.site-title {
+  gap: 0.5rem;
+  font-size: var(--sl-text-2xl);
+  color: var(--sl-color-white);
 }
 
-body::before {
-  background:
-    radial-gradient(circle at top, hsl(160 84% 39% / 0.18), transparent 55%),
-    radial-gradient(circle at bottom, hsl(142 71% 45% / 0.12), transparent 55%),
-    linear-gradient(to bottom, transparent, transparent, hsl(0 0% 0%));
+.site-title img {
+  height: 2rem;
+  flex: none;
 }
 
-body::after {
-  opacity: 0.1;
-  background-image:
-    linear-gradient(to right, hsl(160 84% 39% / 0.22) 1px, transparent 1px),
-    linear-gradient(to bottom, hsl(160 84% 39% / 0.18) 1px, transparent 1px);
-  background-size: 36px 36px;
+starlight-theme-select {
+  display: none !important;
 }
 
-/* Keep docs feeling like "an app" by tightening nav chrome. */
-.header {
-  backdrop-filter: blur(10px);
+starlight-lang-select label,
+[data-open-modal] {
+  color: var(--sl-color-gray-1);
 }
 
-/* Fit both localized titles beside search and the menu on narrow phones. */
-@media (max-width: 23rem) {
+[data-open-modal] > kbd {
+  direction: ltr;
+  background: var(--help-navy);
+  color: var(--sl-color-gray-2);
+}
+
+@media (min-width: 50rem) {
+  [data-open-modal] {
+    background: var(--sl-color-gray-6);
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 0.375rem;
+  }
+
+  [data-open-modal]:hover {
+    border-color: var(--sl-color-accent-high);
+  }
+}
+
+/* Release the sidebar alignment before the Arabic app link crowds search. */
+@media (min-width: 50rem) and (max-width: 60rem) {
+  header.header > .header {
+    grid-template-columns: auto 1fr auto;
+  }
+}
+
+@media (max-width: 60rem) {
   header.header {
     --sl-nav-gap: 0.5rem;
   }
@@ -122,6 +135,36 @@ body::after {
   .site-title {
     font-size: var(--sl-text-lg);
   }
+
+  .site-title img {
+    height: 1.5rem;
+  }
+}
+
+starlight-menu-button button {
+  background: transparent;
+  color: var(--sl-color-white);
+  border-radius: 0.375rem;
+  box-shadow: none;
+}
+
+starlight-menu-button[aria-expanded='true'] button,
+starlight-menu-button button:hover {
+  background: var(--sl-color-gray-5);
+}
+
+site-search dialog::backdrop {
+  background: #04101dc9;
+}
+
+#starlight__search {
+  --pagefind-ui-border: var(--sl-color-gray-4);
+  --pagefind-ui-primary: var(--sl-color-accent-high);
+}
+
+#starlight__search mark {
+  background: var(--help-mint);
+  color: var(--help-navy);
 }
 
 /* Mirror Pagefind's physical offsets and keep Starlight's space for Cancel. */
@@ -137,179 +180,298 @@ body::after {
   inset-inline-start: auto;
 }
 
-/* The help home keeps the sidebar and has no artwork beside the introduction. */
-[data-has-sidebar] main .hero {
+/* Section index and on-page navigation. */
+.sidebar-content,
+.right-sidebar-panel {
+  padding-block-start: 1.5rem;
+}
+
+.top-level > li + li {
+  margin-top: 1rem;
+}
+
+.group-label .large,
+.right-sidebar-panel h2 {
+  color: var(--sl-color-accent-high);
+  font-size: var(--sl-text-sm);
+  line-height: 1.45;
+}
+
+.top-level summary:hover .large {
+  color: var(--sl-color-white);
+}
+
+.top-level ul li {
+  padding-inline-start: 0;
+  border: 0;
+  margin-inline-start: 0;
+}
+
+.top-level a,
+starlight-toc a {
+  line-height: 1.45;
+  padding-block: 0.375rem;
+  border-inline-start: 2px solid transparent;
+}
+
+starlight-toc a {
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-2);
+  border-inline-start-color: var(--sl-color-hairline);
+  border-radius: 0;
+}
+
+.top-level a:hover,
+starlight-toc a:hover,
+mobile-starlight-toc a:hover {
+  background: var(--sl-color-bg-inline-code);
+  color: var(--sl-color-white);
+}
+
+.top-level a[aria-current='page'],
+starlight-toc a[aria-current='true'] {
+  background: var(--sl-color-accent-low);
+  border-inline-start-color: var(--sl-color-accent);
+  color: var(--help-mint);
+  font-weight: 600;
+}
+
+mobile-starlight-toc .toggle {
+  border-color: var(--sl-color-gray-4);
+  border-radius: 0.375rem;
+  background: var(--sl-color-gray-6);
+  color: var(--sl-color-white);
+}
+
+/* Both home pages open with the same two recovery and practice paths. */
+main .hero {
   grid-template-columns: 100%;
-  padding-block: 1rem;
-  border-block-end: 1px solid var(--sl-color-hairline);
+  padding: clamp(1.125rem, 3vw, 2rem);
+  background: var(--help-mint);
+  border-block-start: 0.25rem solid var(--help-teal);
 }
 
-[data-has-sidebar] main .hero h1 {
+.hero .stack {
+  text-align: start;
+  gap: 1.5rem;
+}
+
+.hero .copy {
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.hero .tagline,
+.hero h1 {
+  color: var(--help-navy);
+}
+
+.hero .tagline {
+  font-size: var(--sl-text-base);
+  max-width: 60ch;
+}
+
+.hero .actions {
+  justify-content: flex-start;
+  gap: 0.75rem;
+}
+
+.hero :focus-visible {
+  outline-color: var(--help-navy);
+}
+
+.hero ::selection {
+  background: var(--help-navy);
+  color: #fff;
+}
+
+.sl-link-button {
+  justify-content: center;
+  padding: 0.6875rem 1rem;
+  border-radius: 0.375rem;
+  line-height: 1.4;
+  font-size: var(--sl-text-base);
+  font-weight: 600;
+  text-align: center;
+  max-width: 100%;
+  margin-inline-end: 0;
+}
+
+.sl-link-button.primary {
+  color: var(--sl-color-white);
+  background: var(--help-action);
+  border-color: var(--sl-color-accent);
+}
+
+.hero .sl-link-button.primary {
+  border-color: var(--help-action);
+}
+
+.hero .sl-link-button.secondary {
+  border-color: var(--help-action);
+  color: var(--help-action);
+}
+
+main .sl-link-button.primary:is(:hover, :active),
+.hero .sl-link-button.secondary:is(:hover, :active) {
+  color: #fff;
+  background: var(--help-navy);
+}
+
+@media (max-width: 32rem) {
+  .hero .sl-link-button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 23rem) {
+  .hero h1 {
+    font-size: 1.75rem;
+  }
+}
+
+/* Article titles, section dividers and body copy. */
+main h1 {
+  margin-top: 0;
   font-size: var(--sl-text-h1);
+  line-height: 1.25;
+  text-wrap: balance;
 }
 
-/* Let filenames and signatures wrap on narrow screens without changing code blocks. */
-:where(main) :not(pre) > code {
-  overflow-wrap: anywhere;
+main h1:lang(ar) {
+  line-height: 1.45;
 }
 
-/* Starlight renders a theme picker by default; we keep docs consistent with the app. */
-starlight-theme-select {
-  display: none !important;
+.sl-markdown-content > .level-h2:not(:first-child) {
+  margin-block-start: 2rem;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--sl-color-hairline);
 }
 
-/*
-  Starlight can still set `data-theme="light"` automatically based on the
-  user's OS preference. Since the docs are designed to visually match the main
-  (always-dark) web app, we restate our dark palette for the light theme too.
-  This keeps callouts (info/warning/etc) and other surfaces consistent on mobile.
-*/
-:root[data-theme='light'] {
-  color-scheme: dark;
-
-  --sl-color-white: hsl(0 0% 100%);
-  --sl-color-black: hsl(0 0% 0%);
-
-  --sl-color-gray-1: hsl(215 20% 92%);
-  --sl-color-gray-2: hsl(215 16% 80%);
-  --sl-color-gray-3: hsl(215 14% 62%);
-  --sl-color-gray-4: hsl(215 14% 44%);
-  --sl-color-gray-5: hsl(215 18% 18%);
-  --sl-color-gray-6: hsl(215 22% 12%);
-  --sl-color-gray-7: hsl(215 26% 8%);
-
-  --sl-color-accent-low: hsl(163 70% 14%);
-  --sl-color-accent: hsl(160 84% 39%);
-  --sl-color-accent-high: hsl(158 82% 86%);
-
-  --sl-color-blue-low: hsl(204 70% 14%);
-  --sl-color-blue: hsl(204 88% 48%);
-  --sl-color-blue-high: hsl(204 92% 86%);
-
-  --sl-color-green-low: hsl(142 60% 14%);
-  --sl-color-green: hsl(142 71% 45%);
-  --sl-color-green-high: hsl(141 75% 86%);
-
-  --sl-color-orange-low: hsl(28 70% 14%);
-  --sl-color-orange: hsl(28 90% 52%);
-  --sl-color-orange-high: hsl(30 94% 86%);
-
-  --sl-color-red-low: hsl(0 62% 14%);
-  --sl-color-red: hsl(0 84% 60%);
-  --sl-color-red-high: hsl(0 93% 86%);
-
-  --sl-color-purple-low: hsl(265 55% 14%);
-  --sl-color-purple: hsl(265 82% 62%);
-  --sl-color-purple-high: hsl(266 92% 88%);
-
-  --sl-color-text: hsl(215 20% 82%);
-  --sl-color-text-accent: hsl(158 82% 86%);
-  --sl-color-bg: hsl(0 0% 0%);
-  --sl-color-bg-nav: hsl(0 0% 0% / 0.72);
-  --sl-color-bg-sidebar: hsl(0 0% 0% / 0.72);
-  --sl-color-bg-inline-code: hsl(215 18% 16%);
-  --sl-color-hairline: hsl(160 84% 39% / 0.16);
-  --sl-color-hairline-light: hsl(160 84% 39% / 0.12);
-  --sl-color-hairline-shade: hsl(0 0% 0%);
+.sl-markdown-content :is(strong, b, dt, var) {
+  font-weight: 600;
 }
 
-/* Subtle rounding similar to the app. */
-.card,
-.sl-link-card {
-  border-radius: 1rem;
+.sl-markdown-content var,
+.sl-markdown-content li::marker {
+  color: var(--sl-color-text-accent);
 }
 
-/* Expressive Code frames include a header; round the container, not the <pre>. */
-.expressive-code .frame {
-  border-radius: 0.5rem;
-  overflow: hidden;
+.sl-markdown-content a:not(.sl-link-button) {
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
 }
 
-.expressive-code .frame > .header {
-  border-top-left-radius: 0.5rem;
-  border-top-right-radius: 0.5rem;
+.sl-markdown-content a:not(.sl-link-button):hover {
+  text-decoration-thickness: 2px;
 }
 
-.expressive-code .frame > pre {
-  border-bottom-left-radius: 0.5rem;
-  border-bottom-right-radius: 0.5rem;
+.sl-steps > li::before {
+  color: var(--help-navy);
+  background: var(--help-mint);
+  box-shadow: none;
 }
 
-/*
-  Inline semantic tokens
+.sl-steps > li::after {
+  background: var(--help-teal);
+}
 
-  These docs frequently mention variables, UI labels, keystrokes, and sample values.
-  Use semantic HTML (<var>, <kbd>, <samp>) and lightweight pills instead of <code>
-  when the content is not actually code or a terminal command.
-*/
+.starlight-aside {
+  padding: 1rem 1.25rem;
+  border-start-end-radius: 0.375rem;
+  border-end-end-radius: 0.375rem;
+}
 
-/* Keep whole inline flags and API expressions in reading order within Arabic prose. */
-:where(html[lang='ar'] main) :not(pre) > code {
+/* Preserve Starlight's scrollable table wrapper for wide comparisons. */
+.sl-markdown-content table {
+  max-inline-size: 100%;
+  font-size: 0.9375rem;
+  border-spacing: 0;
+}
+
+.sl-markdown-content :is(th, td) {
+  padding: 0.75rem clamp(0.5rem, 2vw, 0.75rem);
+  vertical-align: top;
+}
+
+.sl-markdown-content th:first-child {
+  min-inline-size: 7rem;
+}
+
+.sl-markdown-content th {
+  background: var(--sl-color-gray-7);
+  color: var(--sl-color-white);
+  border-block-end: 2px solid var(--help-teal);
+}
+
+.sl-markdown-content tbody tr:nth-child(even) {
+  background: var(--sl-color-gray-6);
+}
+
+/* Keep commands and expressions in reading order, including in RTL prose. */
+main :is(pre, code, .expressive-code) {
   direction: ltr;
   unicode-bidi: isolate;
 }
 
-:where(main) var {
-  font-style: italic;
-  font-weight: 650;
-  color: var(--sl-color-text-accent);
+main :is(pre, .expressive-code) {
+  text-align: left;
 }
 
-/* Starlight's spacing between blocks also matches consecutive inline labels. */
-:where(main) :is(kbd, samp) {
+.expressive-code .frame {
+  border-radius: 0.375rem;
+  overflow: hidden;
+}
+
+.expressive-code pre {
+  line-height: 1.57;
+}
+
+main :not(pre) > code,
+main :is(samp, .token, kbd) {
+  overflow-wrap: anywhere;
+  border-radius: 0.25rem;
+}
+
+main :is(samp, .token, kbd) {
   margin-block: 0;
+  padding: 0.05em 0.35em;
+  background: var(--sl-color-bg-inline-code);
+  color: var(--sl-color-gray-1);
+  font-size: var(--sl-text-code-sm);
 }
 
-:where(main) kbd {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.12em 0.45em;
-  border-radius: 0.45rem;
-  border: 1px solid var(--sl-color-hairline);
-  background: hsl(215 22% 12% / 0.65);
-  color: var(--sl-color-text);
-  font-family: var(--sl-font-mono);
-  font-size: 0.85em;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-:where(main) samp {
-  display: inline-block;
-  padding: 0.12em 0.4em;
-  border-radius: 0.45rem;
-  border: 1px solid hsl(204 88% 48% / 0.28);
-  background: hsl(204 70% 14% / 0.55);
-  color: var(--sl-color-text);
-  font-family: var(--sl-font-mono);
-  font-size: 0.9em;
-  line-height: 1.2;
-}
-
-/* Keep connected Arabic lettering for UI labels. LTR error strings stay monospace. */
-:where(main) samp:lang(ar):not([dir="ltr"]) {
+main .token,
+main samp:lang(ar):not([dir='ltr']) {
   font-family: inherit;
-  line-height: 1.5;
+  font-weight: 600;
 }
 
-:where(main) .token {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.12em 0.5em;
-  border-radius: 999px;
-  border: 1px solid var(--sl-color-hairline);
-  background: hsl(215 22% 12% / 0.55);
-  color: var(--sl-color-text);
-  font-weight: 650;
-  font-size: 0.92em;
-  line-height: 1;
+main :is(.token--mono, kbd, samp) {
+  font-family: var(--__sl-font-mono);
+  font-weight: 400;
+}
+
+main kbd {
   white-space: nowrap;
-  /* inline-flex pills tend to sit a hair low; nudge to match text baseline */
-  vertical-align: 0.075em;
+  border: 1px solid var(--sl-color-gray-4);
+  border-bottom-width: 2px;
 }
 
-:where(main) .token.token--mono {
-  font-family: var(--sl-font-mono);
-  font-weight: 550;
-  font-size: 0.88em;
+.pagination-links a {
+  box-shadow: none;
+  color: var(--sl-color-gray-2);
+  font-size: var(--sl-text-sm);
+  background: var(--sl-color-gray-7);
+}
+
+.pagination-links .link-title {
+  color: var(--sl-color-text-accent);
+  font-weight: 600;
+  font-size: var(--sl-text-lg);
+}
+
+.pagination-links a:hover {
+  border-color: var(--sl-color-accent);
+  background: var(--sl-color-accent-low);
 }
