@@ -200,15 +200,11 @@ export function SplitForm({ strings }: SplitFormProps) {
   }
 
   return (
-    <section className="glass p-4 sm:p-6">
-      <div className="dir-row items-start justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-semibold">{strings.splitTitle}</h2>
-          <p className="mt-1 text-sm text-slate-300">{strings.splitSubtitle}</p>
-        </div>
-      </div>
+    <section className="operation-panel">
+      <h2 className="operation-heading">{strings.splitTitle}</h2>
+      <p className="mt-1">{strings.splitSubtitle}</p>
 
-      <div className="mt-6 grid grid-cols-1 gap-4">
+      <div className="mt-6 grid grid-cols-1 gap-5">
         <label className="block">
           <span className="field-label" id="secret-label">{strings.secretLabel}</span>
           <span className="field-hint mt-1 block" id="secret-hint">{strings.secretHint}</span>
@@ -224,7 +220,7 @@ export function SplitForm({ strings }: SplitFormProps) {
                 resizeTextarea(e.currentTarget);
               }}
               rows={4}
-              className="input input-with-clear min-h-[120px] resize-none overflow-hidden font-mono text-xs leading-relaxed"
+              className="input input-with-clear min-h-[120px]"
               aria-labelledby="secret-label"
               aria-describedby="secret-hint"
             />
@@ -259,9 +255,9 @@ export function SplitForm({ strings }: SplitFormProps) {
         </label>
 
         <div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 sm:gap-6">
             <label className="block" htmlFor="split-k">
-              <span className="field-label block sm:min-h-10" id="k-label">
+              <span className="field-label" id="k-label">
                 {strings.kLabel}
               </span>
               {isCoarsePointer ? (
@@ -284,7 +280,7 @@ export function SplitForm({ strings }: SplitFormProps) {
                   <div className="stepper-controls items-center gap-1 p-1">
                     <button
                       type="button"
-                      className="grid h-10 w-10 place-items-center rounded-lg border border-emerald-500/15 bg-black/35 text-sm text-slate-200 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="stepper-button"
                       onClick={() => updateK(String(k - 1))}
                       disabled={!validK || k <= 2}
                       aria-label={strings.decrement}
@@ -294,7 +290,7 @@ export function SplitForm({ strings }: SplitFormProps) {
                     </button>
                     <button
                       type="button"
-                      className="grid h-10 w-10 place-items-center rounded-lg border border-emerald-500/15 bg-black/35 text-sm text-slate-200 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="stepper-button"
                       onClick={() => updateK(String(k + 1))}
                       disabled={!validK || k >= maxK}
                       aria-label={strings.increment}
@@ -321,7 +317,7 @@ export function SplitForm({ strings }: SplitFormProps) {
             </label>
 
             <label className="block" htmlFor="split-n">
-              <span className="field-label block sm:min-h-10" id="n-label">
+              <span className="field-label" id="n-label">
                 {strings.nLabel}
               </span>
               {isCoarsePointer ? (
@@ -344,7 +340,7 @@ export function SplitForm({ strings }: SplitFormProps) {
                   <div className="stepper-controls items-center gap-1 p-1">
                     <button
                       type="button"
-                      className="grid h-10 w-10 place-items-center rounded-lg border border-emerald-500/15 bg-black/35 text-sm text-slate-200 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="stepper-button"
                       onClick={() => updateN(String(n - 1))}
                       disabled={!validN || n <= 2}
                       aria-label={strings.decrement}
@@ -354,7 +350,7 @@ export function SplitForm({ strings }: SplitFormProps) {
                     </button>
                     <button
                       type="button"
-                      className="grid h-10 w-10 place-items-center rounded-lg border border-emerald-500/15 bg-black/35 text-sm text-slate-200 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="stepper-button"
                       onClick={() => updateN(String(n + 1))}
                       disabled={!validN || n >= 255}
                       aria-label={strings.increment}
@@ -381,7 +377,7 @@ export function SplitForm({ strings }: SplitFormProps) {
             </label>
           </div>
           {!countsValid ? (
-            <p id={countErrorId} role="alert" className="mt-2 text-xs text-rose-400">
+            <p id={countErrorId} role="alert" className="mt-2 text-sm text-danger">
               {validK && validN ? strings.tooFewShares : strings.invalidCounts}
             </p>
           ) : null}
@@ -390,7 +386,7 @@ export function SplitForm({ strings }: SplitFormProps) {
         <div className="split-options">
           <details data-testid="split-advanced-options">
             <summary>{strings.advancedLabel}</summary>
-            <div className="grid gap-4 pt-3">
+            <div className="grid gap-4 pt-2">
               <div className="block">
                 <label className="field-label" id="split-passphrase-label" htmlFor="split-passphrase">
                   {strings.passphraseLabel}
@@ -412,7 +408,7 @@ export function SplitForm({ strings }: SplitFormProps) {
                   clearLabel={strings.clearPassphrase}
                 />
                 {passphrase === null ? (
-                  <p className="mt-1 text-xs text-rose-400" id="split-passphrase-error" role="alert">
+                  <p className="mt-1 text-sm text-danger" id="split-passphrase-error" role="alert">
                     {strings.passphraseLineBreakError}
                   </p>
                 ) : null}
@@ -445,7 +441,7 @@ export function SplitForm({ strings }: SplitFormProps) {
                     invalid={!passphrasesMatch}
                   />
                   {!passphrasesMatch ? (
-                    <p className="text-xs text-rose-400" id="split-passphrase-mismatch" role="alert">
+                    <p className="mt-1 text-sm text-danger" id="split-passphrase-mismatch" role="alert">
                       {passphraseConfirmation === null ? strings.passphraseLineBreakError : strings.passphraseMismatch}
                     </p>
                   ) : null}
@@ -453,7 +449,7 @@ export function SplitForm({ strings }: SplitFormProps) {
               ) : null}
             </div>
 
-            <div className="pt-3">
+            <div className="pb-5 pt-4">
               <div className="block">
                 <span className="field-label block" id="encoding-label">
                   {strings.encodingLabel}
@@ -464,7 +460,7 @@ export function SplitForm({ strings }: SplitFormProps) {
           </details>
         </div>
 
-        <div className="dir-row flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex justify-end">
           <button
             type="button"
             data-shortcut="submit"
@@ -485,29 +481,21 @@ export function SplitForm({ strings }: SplitFormProps) {
       </div>
 
       {shares.length > 0 ? (
-        <div className="mt-6">
+        <div className="results">
           <div role="status" className="sr-only">
             {strings.recoverySharesReady.replace("{count}", String(shares.length))}
           </div>
-          <div className="dir-row items-start justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-semibold text-slate-200">
-                {strings.sharesTitle}
-              </h3>
-              <p className="mt-1 text-xs text-slate-400">
-                {strings.sharesHint}
-              </p>
-            </div>
-          </div>
+          <h3 className="section-heading">{strings.sharesTitle}</h3>
+          <p className="field-hint mt-1">{strings.sharesHint}</p>
 
-          <div className="mt-3 divide-y divide-emerald-500/10">
+          <div className="mt-4 divide-y divide-line">
             {shares.map((s, i) => (
               <div
                 key={`${i}-${s.slice(0, 16)}`}
                 className="py-4 first:pt-0 last:pb-0"
               >
-                <div className="dir-row items-center justify-between gap-3">
-                  <div className="text-xs font-semibold text-slate-200">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="field-label">
                     {strings.shareNumber} {i + 1}
                   </div>
                   <CopyButton
@@ -521,7 +509,7 @@ export function SplitForm({ strings }: SplitFormProps) {
 
                 <div
                   dir="ltr"
-                  className="input mt-2 font-mono text-xs text-slate-200 leading-relaxed whitespace-pre-wrap break-words"
+                  className="input result-text mt-2"
                 >
                   {s}
                 </div>

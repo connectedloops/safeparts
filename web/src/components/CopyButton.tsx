@@ -111,7 +111,7 @@ export function CopyButton({
       data-keytip={keytip}
       data-shortcut={shortcut}
       aria-label={accessibleLabel}
-      className={`btn-secondary px-3 py-2.5 text-xs min-h-[44px] min-w-[44px] ${className ? className : ''}`}
+      className={`btn-secondary ${className ? className : ''}`}
       onClick={onCopy}
     >
       {copied ? <CheckIcon /> : <CopyIcon />}

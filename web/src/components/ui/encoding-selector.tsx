@@ -28,7 +28,7 @@ export function EncodingSelector({
   const groupId = useId();
 
   return (
-    <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup">
+    <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-6" role="radiogroup">
       {options.map((opt) => {
         const isSelected = opt.value === value;
         const optionId = `${groupId}-${opt.value}`;
@@ -38,12 +38,9 @@ export function EncodingSelector({
             key={opt.value}
             htmlFor={optionId}
             className={cn(
-              "cursor-pointer rounded-xl border px-3 py-2.5 text-start transition-colors duration-200",
-              "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-emerald-400 has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-black",
-              isSelected
-                ? "border-emerald-500/40 bg-emerald-500/10 text-slate-100"
-                : "border-emerald-500/15 bg-black/40 text-slate-300 hover:bg-black/60",
-              flash && isSelected && "border-emerald-300/70 bg-emerald-500/20"
+              "encoding-option",
+              isSelected && "selected",
+              flash && isSelected && "flash",
             )}
           >
             <input
@@ -53,11 +50,11 @@ export function EncodingSelector({
               value={opt.value}
               checked={isSelected}
               onChange={() => onChange(opt.value)}
-              className="sr-only"
+              className="mt-0.5 h-4 w-4 accent-action"
             />
-            <span className="block text-sm font-medium">{opt.label}</span>
-            <span className="mt-0.5 block text-xs text-slate-400">
-              {opt.description}
+            <span>
+              <span className="field-label">{opt.label}</span>
+              <span className="field-hint block">{opt.description}</span>
             </span>
           </label>
         );

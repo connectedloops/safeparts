@@ -3,80 +3,154 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    color-scheme: dark;
-  }
-
   html {
-    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    @apply font-sans;
+    color-scheme: light;
   }
 
-  html[lang='ar'] {
-    font-family: "IBM Plex Sans Arabic", "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-      "Segoe UI", sans-serif;
+  html[lang="ar"] {
+    font-family: "IBM Plex Sans Arabic", theme(fontFamily.sans);
   }
 
   body {
-    @apply min-h-screen bg-black text-slate-100 antialiased;
+    @apply min-h-screen bg-white text-base text-navy antialiased;
   }
 
   ::selection {
-    @apply bg-emerald-500/25 text-emerald-50;
+    @apply bg-action text-white;
   }
 
-  code {
-    @apply font-mono;
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-action;
+  }
+
+  button:disabled {
+    @apply cursor-not-allowed;
   }
 }
 
 @layer components {
-  .glass {
-    @apply rounded-2xl border border-emerald-500/15 bg-black/55 shadow-lg shadow-emerald-500/5 backdrop-blur-md;
+  .page-width {
+    @apply mx-auto max-w-5xl px-4 sm:px-8;
+  }
+
+  .masthead {
+    @apply flex flex-wrap items-center gap-x-2 gap-y-2 py-4 lg:flex-nowrap lg:gap-x-5 lg:py-5;
+  }
+
+  .wordmark {
+    @apply flex h-6 items-center gap-1.5 font-sans text-lg font-semibold sm:h-9 sm:gap-[9px] sm:text-[26px];
+  }
+
+  .tagline {
+    @apply order-last basis-full text-sm text-mint lg:order-none lg:flex-1 lg:border-s lg:border-white/30 lg:ps-5;
+  }
+
+  .utilities,
+  .languages {
+    @apply flex items-center;
+  }
+
+  .utilities {
+    @apply ms-auto text-sm font-semibold sm:text-base;
+  }
+
+  .utility {
+    @apply grid min-h-9 min-w-9 place-items-center rounded-md transition-colors hover:bg-white/10 focus-visible:outline-white sm:min-h-11 sm:min-w-11;
+  }
+
+  .languages {
+    @apply ms-1 gap-0.5 border-s border-white/30 ps-1 text-sm sm:ms-3 sm:ps-3;
+  }
+
+  .languages [aria-pressed="true"] {
+    @apply bg-mint text-navy;
+  }
+
+  .operations {
+    @apply my-4 flex flex-col gap-3 sm:my-6 sm:flex-row sm:items-center sm:justify-between sm:gap-6;
+  }
+
+  .operation-tab {
+    @apply min-h-12 flex-1 border-b-[3px] border-line px-5 font-semibold text-muted transition-colors hover:border-graphic hover:text-action sm:min-w-28;
+  }
+
+  .operation-tab[aria-selected="true"] {
+    @apply border-graphic text-action;
+  }
+
+  .operation-panel {
+    @apply rounded-xl bg-mint px-4 py-5 sm:p-8;
+  }
+
+  .operation-heading {
+    @apply text-[2rem] font-semibold leading-10;
+  }
+
+  .section-heading {
+    @apply text-xl font-semibold;
   }
 
   .field-label {
-    @apply text-sm font-medium text-slate-200;
+    @apply block text-sm font-semibold;
   }
 
   .field-hint {
-    @apply text-xs text-slate-400;
+    @apply text-muted;
+  }
+
+  .input,
+  .input-stepper-shell,
+  .encoding-option {
+    @apply w-full rounded-lg border border-field bg-white;
+  }
+
+  .input,
+  .input-stepper-shell {
+    @apply min-h-12 focus-within:border-action focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-action;
   }
 
   .input {
-    @apply w-full rounded-xl border border-emerald-500/15 bg-black/40 px-3 py-2 text-sm text-slate-100 shadow-sm outline-none placeholder:text-slate-500 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/15;
+    @apply block px-3 py-2.5;
   }
 
-  /* Extra padding for an in-field clear button (RTL-safe). */
+  .input[aria-invalid="true"],
+  .input-stepper-shell:has([aria-invalid="true"]) {
+    @apply border-danger outline-danger;
+  }
+
+  textarea.input,
+  .result-text {
+    @apply font-mono sm:text-sm sm:leading-[1.375rem];
+  }
+
+  textarea.input {
+    @apply resize-none;
+  }
+
   .input-with-clear {
-    padding-right: 3rem;
+    @apply pe-12;
   }
 
-  /* Space for reveal plus paste/clear actions on Passphrase protection fields. */
+  /* The reveal and clear buttons follow the page even for LTR escaped text. */
   .input-with-passphrase-actions {
-    padding-right: 4.5rem;
+    @apply pr-20;
   }
 
-  :dir(rtl) .input-with-clear {
-    padding-left: 3rem;
-    padding-right: 0.75rem;
+  html[dir="rtl"] .input-with-passphrase-actions {
+    @apply pl-20 pr-3;
   }
 
-  :dir(rtl) .input-with-passphrase-actions {
-    padding-left: 4.5rem;
-    padding-right: 0.75rem;
+  .input-stepper-shell {
+    @apply flex items-stretch;
   }
 
-  .input-with-clear.input-with-clear-ltr {
-    padding-left: 0.75rem;
-    padding-right: 3rem;
+  .input-stepper-field {
+    @apply min-w-0 flex-1 appearance-none border-0 bg-transparent px-3 py-2 outline-none;
   }
 
-  /*
-   * Mobile: numeric inputs have poor affordances on iOS (no steppers).
-   * Use custom +/- controls on coarse pointers.
-   */
   .stepper-controls {
-    display: flex;
+    @apply flex;
   }
 
   @media (pointer: fine) {
@@ -85,101 +159,81 @@
     }
   }
 
-  .input-stepper-shell {
-    @apply w-full rounded-xl border border-emerald-500/15 bg-black/40 text-sm text-slate-100 shadow-sm outline-none;
-    @apply focus-within:border-emerald-400 focus-within:ring-4 focus-within:ring-emerald-500/15;
-    display: flex;
-    align-items: stretch;
+  .stepper-button {
+    @apply grid h-10 w-10 place-items-center rounded-md bg-mint text-lg font-semibold text-action disabled:opacity-50;
   }
 
-  .input-stepper-field {
-    flex: 1 1 auto;
-    min-width: 0;
-    background: transparent;
-    border: 0;
-    outline: none;
-    padding: 0.5rem 0.75rem;
-    color: inherit;
-    font-size: inherit;
-    line-height: inherit;
-    -webkit-appearance: none;
-    appearance: none;
+  .split-options {
+    @apply border-y border-line;
   }
 
-  .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium shadow-sm transition active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60;
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black;
+  .split-options summary {
+    @apply flex min-h-12 cursor-pointer list-none items-center justify-between px-1 font-semibold text-action hover:text-navy;
+  }
+
+  .split-options summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .split-options summary::after {
+    @apply mx-1 h-2.5 w-2.5 -translate-y-0.5 rotate-45 border-b-2 border-r-2 border-current;
+    content: "";
+  }
+
+  .split-options details[open] summary::after {
+    @apply translate-y-0.5 rotate-[225deg];
+  }
+
+  .encoding-option {
+    @apply flex cursor-pointer items-start gap-3 p-3 transition-colors hover:border-action;
+  }
+
+  .encoding-option.selected {
+    @apply border-action ring-1 ring-inset ring-action;
+  }
+
+  .flash {
+    @apply border-graphic bg-[#C5EFE6] ring-2 ring-graphic;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 font-semibold transition-colors;
   }
 
   .btn-primary {
-    @apply btn bg-emerald-500 text-black shadow-emerald-500/15 hover:bg-emerald-400;
+    @apply min-h-12 min-w-40 bg-action text-white enabled:hover:bg-navy disabled:bg-[#526F78];
   }
 
   .btn-secondary {
-    @apply btn border border-emerald-500/15 bg-black/35 text-slate-100 hover:bg-black/55;
+    @apply border border-action bg-white text-action hover:bg-action hover:text-white;
   }
 
-  .btn-ghost {
-    @apply btn bg-transparent text-slate-200 shadow-none hover:bg-white/5;
+  .icon-button {
+    @apply inline-flex h-9 w-9 items-center justify-center rounded-md text-action transition-colors enabled:hover:bg-mint disabled:opacity-40;
   }
 
-  .pill {
-    @apply inline-flex items-center gap-1 rounded-xl border border-emerald-500/15 bg-black/35 p-1 text-sm text-slate-100;
-  }
-
-  .pill-btn {
-    @apply rounded-lg px-4 py-2.5 text-xs font-medium transition min-h-[44px];
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black;
-  }
-
-  .pill-btn-active {
-    @apply bg-emerald-500 text-black shadow-sm;
-  }
-
-  .pill-btn-inactive {
-    @apply text-slate-200 hover:bg-white/5;
+  .icon-button svg {
+    @apply h-5 w-5;
   }
 
   .alert-error {
-    @apply rounded-xl border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-sm text-rose-200;
+    @apply rounded-lg border-s-4 border-danger bg-white px-4 py-3 text-danger;
   }
 
-  .alert-info {
-    @apply rounded-xl border border-emerald-500/15 bg-emerald-500/5 px-3 py-2 text-xs text-slate-200;
+  .results {
+    @apply mt-6 border-t border-line pt-6;
   }
 
-  .dir-row {
-    display: flex;
+  .result-text {
+    @apply whitespace-pre-wrap break-words;
   }
 
-  /* Screen reader only - visually hidden but accessible to assistive tech */
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border-width: 0;
+  .keycap {
+    @apply inline-block whitespace-nowrap rounded-md border border-line bg-mint px-2 py-1 font-mono text-sm leading-[1.375rem] text-navy;
   }
-}
 
-/* Split disclosures retain their inputs when closed. */
-.split-options > details {
-  border-top: 1px solid rgb(16 185 129 / 0.1);
-  padding-block: 0.75rem;
-}
-
-.split-options summary {
-  cursor: pointer;
-  color: #cbd5e1;
-  font-size: 0.875rem;
-}
-
-.split-options summary:focus-visible {
-  outline: 2px solid #34d399;
-  outline-offset: 4px;
-  border-radius: 0.25rem;
+  .footer-link {
+    @apply text-action underline underline-offset-4 hover:text-navy;
+  }
 }

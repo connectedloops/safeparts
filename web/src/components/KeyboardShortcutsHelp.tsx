@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 
 import type { Lang, Strings } from "../i18n";
-import { cn } from "../lib/cn";
 
 type ShortcutRow = {
   keys: string;
@@ -19,12 +18,12 @@ function kbdLabel(keys: string) {
   return (
     <span
       dir="ltr"
-      className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-200"
+      className="inline-flex flex-wrap items-center gap-1"
     >
       {keys.split("+").map((k, i) => (
         <span
           key={`${i}-${k}`}
-          className="rounded-md border border-emerald-500/20 bg-black/40 px-2 py-1"
+          className="keycap"
         >
           {k.trim()}
         </span>
@@ -116,7 +115,7 @@ export function KeyboardShortcutsHelp({
         type="button"
         aria-label={strings.shortcutClose}
         tabIndex={-1}
-        className="absolute inset-0 bg-black/55 backdrop-blur-sm"
+        className="absolute inset-0 bg-navy/65"
         onClick={onClose}
       />
 
@@ -126,14 +125,14 @@ export function KeyboardShortcutsHelp({
           role="dialog"
           aria-modal="true"
           aria-label={strings.keyboardShortcuts}
-          className="glass w-full p-4 sm:p-6"
+          className="max-h-[calc(100dvh-3rem)] w-full overflow-y-auto rounded-xl bg-white p-4 shadow-xl sm:p-6"
         >
-          <div className="dir-row items-start justify-between gap-4">
+          <div className="flex items-start justify-between gap-3">
             <div className="text-start">
-              <h2 className="text-lg font-semibold text-emerald-100">
+              <h2 className="section-heading">
                 {strings.keyboardShortcuts}
               </h2>
-              <p className="mt-1 text-xs text-slate-300">
+              <p className="mt-1 text-muted">
                 {lang === "en"
                   ? "These shortcuts work on desktop keyboards."
                   : "تعمل هذه الاختصارات على لوحات المفاتيح."}
@@ -143,32 +142,25 @@ export function KeyboardShortcutsHelp({
               ref={closeButtonRef}
               type="button"
               onClick={onClose}
-              className={cn(
-                "btn-ghost h-11 min-w-[44px] px-3 py-2 text-xs",
-                "shrink-0"
-              )}
+              className="btn-secondary shrink-0"
             >
               {strings.shortcutClose}
             </button>
           </div>
 
-          <div className="mt-4 overflow-hidden rounded-xl border border-emerald-500/15 bg-black/35">
-            <div className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 p-3 sm:p-4">
-              {rows.map((row) => (
-                <div
-                  key={`${row.keys}-${row.action}`}
-                  className="contents"
-                >
-                  <div className="text-start">{kbdLabel(row.keys)}</div>
-                  <div className="text-start text-sm text-slate-200">
-                    {row.action}
-                  </div>
-                </div>
-              ))}
-            </div>
+          <div className="mt-4 divide-y divide-line border-y border-line">
+            {rows.map((row) => (
+              <div
+                key={`${row.keys}-${row.action}`}
+                className="grid items-center gap-x-4 gap-y-1 py-3 sm:grid-cols-[13rem_1fr]"
+              >
+                <div>{kbdLabel(row.keys)}</div>
+                <div>{row.action}</div>
+              </div>
+            ))}
           </div>
 
-          <p className="mt-3 text-xs text-slate-400">
+          <p className="mt-4 text-muted">
             {lang === "en"
               ? "Tip: use Left/Right arrows on the Split/Combine tabs."
               : "تلميح: استخدم السهمين يمينا ويسارا على تبويبات التقسيم والاستعادة."}
