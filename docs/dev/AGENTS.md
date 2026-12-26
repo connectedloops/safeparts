@@ -14,7 +14,7 @@ Owns contributor onboarding, local workflow docs, feature coverage maps, and sur
 - `change-checklist.md`: multi-surface feature checklist template.
 - `verification.md`: exact local aggregate gate, additional CI checks, and development-server versus built-site browser recipes.
 - `desktop-text-round-trip.md`: Qt Mac beta development, local packaging and qualification limits.
-- `desktop-windows.md`: Windows Qt builds, x64 beta packaging, license inventory and outstanding native checks.
+- `desktop-windows.md`: MinGW-w64 x64 beta packaging and native checks, default MSVC development builds and the MSVC-only license script. Windows CI covers MSVC only.
 - `desktop-macos-license-material.md`: published library sources, local bundle inventory and untested library replacement.
 - `dependency-scans.md`: local supported dependency scope, scanner/database contract, fail-closed exits, artifacts and explicit retired-source coverage gaps.
 - `generated-artifacts.md`: generated/tracked artifact policy.

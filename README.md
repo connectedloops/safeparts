@@ -34,6 +34,8 @@ On a Windows x64 PC, open the [desktop beta release](https://github.com/connecte
 
 [Verify the checksum](https://safeparts.netlify.app/help/build-and-run/#windows-beta) before opening the EXE or extracting the ZIP. For the ZIP, keep the files together and run `Safeparts.exe` in the extracted folder.
 
+Both Windows downloads include the MinGW-w64 runtime. You don't need the Visual C++ Redistributable. The portable launcher, Qt libraries and GNU runtime DLLs don't support two Windows security features: Control Flow Guard (CFG) and Control-flow Enforcement Technology (CET).
+
 ### Mac app (beta)
 
 [Download the Mac ZIP](https://github.com/connectedloops/safeparts/releases/download/desktop-v0.1.0-beta.4/Safeparts-Desktop-0.1.0-beta.4-macos-arm64.zip) for Apple silicon. The build targets macOS 15.5. It has an ad hoc signature. Apple hasn't notarized it, so macOS may ask for approval or block launch. We haven't verified a clean install, offline use, the minimum macOS version or Gatekeeper behavior after download.
@@ -163,4 +165,4 @@ Safeparts was created by [Mustafa Mohsen](https://github.com/mustafamohsen) and 
 
 ## License
 
-Safeparts uses the [MIT license](LICENSE). See the [desktop beta release](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4) for notices, sources and instructions for replacing shared libraries. The Mac ZIP includes `Third-Party-Licenses.txt` alongside the app. We haven't tested a modified library build.
+The [MIT license](LICENSE) covers Safeparts only. Bundled libraries have their own licenses. See the [desktop beta release](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4) for notices, sources and instructions for replacing shared libraries. For Windows, see `Windows-Third-Party-Notices.zip`, `MinGW-Sources.zip` and `qtbase-everywhere-src-6.9.1.tar.xz`. The Mac ZIP includes `Third-Party-Licenses.txt` alongside the app. We haven't tested a modified library build.

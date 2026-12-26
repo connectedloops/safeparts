@@ -25,7 +25,7 @@ Run the checks for the area you changed. The local aggregate gate is:
 mise run verify
 ```
 
-[Verification](docs/dev/verification.md#one-command-checks) lists exactly what this gate runs and the additional CI checks it omits. For desktop changes, follow the [Mac](docs/dev/verification.md#mac-desktop-beta) or [Windows](docs/dev/verification.md#windows-desktop-beta) checks. Windows CI builds the Qt app and tests staging separately from `mise run verify`.
+[Verification](docs/dev/verification.md#one-command-checks) lists exactly what this gate runs and the additional CI checks it omits. For desktop changes, follow the [Mac](docs/dev/verification.md#mac-desktop-beta) or [Windows](docs/dev/verification.md#windows-desktop-beta) checks. Windows CI tests MSVC builds on x64 and ARM64 separately from `mise run verify`. Run the [MinGW-w64 checks](docs/dev/desktop-windows.md#build-the-x64-portable-candidate) locally for the Windows x64 beta.
 
 ## Security-sensitive work
 

@@ -335,7 +335,7 @@ Basic Rust checks (not the complete CI suite)
 - `cargo fmt --all -- --check`
 - `cargo clippy --all-targets --all-features -- -D warnings`
 - `cargo test --all-features --workspace` (includes the Rust desktop bridge)
-- Linux Rust CI also runs `crates/safeparts_desktop_bridge/scripts/policy_guard.sh`. Run `mise run desktop:test` separately on the [development Mac](docs/dev/verification.md#mac-desktop-beta). [Windows CI](.github/workflows/desktop-windows.yml) builds the Qt app and checks staging separately from `mise run verify`.
+- Linux Rust CI also runs `crates/safeparts_desktop_bridge/scripts/policy_guard.sh`. Run `mise run desktop:test` separately on the [development Mac](docs/dev/verification.md#mac-desktop-beta). [Windows CI](.github/workflows/desktop-windows.yml) checks MSVC staging on x64 and ARM64 separately from `mise run verify`. It does not verify MinGW-w64.
 
 Setup and verification are owned by `docs/dev/onboarding.md` and `docs/dev/verification.md`.
 - `mise run verify` runs Rust format/lint/tests, the combined static-site build, DX checks, and workflow policy/actionlint. It omits live RustSec/Trivy scans, coverage, WASM browser tests, browser e2e/accessibility, and Docker smoke.
@@ -387,7 +387,8 @@ Add binary-secret support to the web UI
 
 ## Release packaging
 - `scripts/release/package.py` and the `v*` workflow package CLI/TUI binaries for Linux, macOS and Windows. Web deployment is separate.
-- The [Windows prerelease](docs/dev/desktop-windows.md) targets x64. ARM64 remains a development build. Verify SHA-256 before launching the portable EXE or extracting the ZIP.
+- The [Windows prerelease](docs/dev/desktop-windows.md) uses `build_windows.ps1 -MinGW -Portable` on x64. Both downloads include GNU runtime DLLs and need no Visual C++ Redistributable. The portable launcher, Qt and GNU runtime DLLs lack CFG and CET compatibility. ARM64 remains a development build. Verify SHA-256 before launching the portable EXE or extracting the ZIP.
+- The MIT license covers Safeparts only. See the [Windows release assets](docs/dev/surfaces/release.md#windows-x64): `Windows-Third-Party-Notices.zip`, `MinGW-Sources.zip` and `qtbase-everywhere-src-6.9.1.tar.xz`.
 - The [Mac prerelease](docs/dev/surfaces/release.md#mac-desktop-beta) targets macOS 15.5 and is not notarized. Development-host tests do not verify clean installs, offline use, minimum macOS or Gatekeeper. Local `.app` staging does not produce the published ZIP. See [library sources and replacement limits](docs/dev/desktop-macos-license-material.md#published-beta).
 
 ## Ignore / low-signal directories

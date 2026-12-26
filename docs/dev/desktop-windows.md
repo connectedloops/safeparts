@@ -4,6 +4,10 @@ The [Windows x64 beta](surfaces/release.md#windows-x64) shares the [Qt app](../.
 
 ## Build and launch
 
+Use [MinGW-w64 for the x64 beta](#build-the-x64-portable-candidate). The default development build and GitHub-hosted Windows CI use MSVC on x64 and ARM64. They don't verify the MinGW build.
+
+### MSVC development build
+
 Install the Visual Studio C++ desktop workload with the VS 2022 (v143) tools, Windows SDK and matching VC redistributable files. You also need PowerShell 7, CMake 3.21 or newer, Ninja, Rust 1.93.0 and the Qt 6.9.1 MSVC desktop kit. Match the CPU across the developer shell, Rust host (`rustc -vV`) and Qt kit:
 
 | Machine | Rust host | Qt kit |
@@ -30,11 +34,19 @@ For the full Qt action tests, run `./apps/desktop/scripts/build_windows.ps1 -Des
 
 ## Build the x64 portable candidate
 
-Start with a clean checkout. Check that `git status --porcelain --untracked-files=all` prints nothing. Run the build with `-Portable` in the same developer shell. This also creates the usual staged folder. ARM64 builds use the folder format only.
+Start with a clean checkout on native x64. Check that `git status --porcelain --untracked-files=all` prints nothing. For Beta 4, use PowerShell 7, CMake 3.21 or newer, Ninja and Qt 6.9.1 (`win64_mingw`). Put Qt's MinGW-w64 GCC 13.1.0 and `windres` first on `PATH`. Use Rust 1.93.0 with host `x86_64-pc-windows-gnu` and its bundled LLD. Check `rustc -vV` and leave `CARGO_BUILD_TARGET` unset. Adjust the Qt paths to match your installation:
 
 ```powershell
-pwsh -NoProfile -File .\apps\desktop\scripts\build_windows.ps1 -Portable
+$env:QT_ROOT_DIR = 'C:\Qt\6.9.1\mingw_64'
+$env:PATH = "C:\Qt\Tools\mingw1310_64\bin;$env:PATH"
+pwsh -NoProfile -File .\apps\desktop\scripts\build_windows.ps1 -MinGW -Portable
 ```
+
+This builds both the launcher and app with MinGW-w64 under `target/desktop-windows/mingw-only-x64`. The offscreen tests cover the bridge contract, file I/O, paste admission, file round trip and format menu. The app ships with Qt, `libgcc_s_seh-1.dll`, `libstdc++-6.dll` and `libwinpthread-1.dll`. It uses Windows' `msvcrt.dll` and needs no Visual C++ Redistributable.
+
+The launcher allows only listed Windows system DLL imports, restricts dependent loads to System32 and retains high-entropy ASLR and NX. The launcher, Qt and GNU runtime DLLs lack Control Flow Guard (CFG) and Control-flow Enforcement Technology (CET) compatibility.
+
+For an MSVC development comparison, use `build_windows.ps1 -Portable` in the x64 developer shell. ARM64 builds use the folder format only.
 
 The last line gives the path to `Safeparts-Portable-x64.exe`. Check the Windows properties of both the launcher and the staged `Safeparts.exe` against the [release versions](surfaces/release.md#windows-x64). The file `Safeparts-Portable-x64.exe.sha256` covers the unsigned launcher. `SHA256SUMS` covers the contents of the `Safeparts` folder. Keep that folder for tests with replacement Qt libraries.
 
@@ -42,11 +54,12 @@ After both smoke tests, the build checks the checkout again. It writes `build-in
 
 Copy just the portable EXE to try it elsewhere. Each launch needs a writable `%LOCALAPPDATA%\Temp` on a fixed drive with persistent access controls. The launcher unpacks the app and runtime into a new folder private to your account. After the app closes it removes unchanged runtime files and empty folders. A locked file or forced termination can leave files behind.
 
-The build tests two concurrent launches from a path with spaces and non-ASCII characters. It checks native x64, runtime hashes, file permissions, loaded DLL paths and cleanup. To repeat the test, set `$stage` to the exact directory from that build, replacing `<id>` below.
+The build tests two concurrent launches from a path with spaces and non-ASCII characters. It checks native x64, runtime hashes, file permissions, loaded DLL paths and cleanup. To repeat the test, set `$stage` to the exact directory from that build, replacing `<id>` below. For the separate smoke test, point `-AppDir` at the extracted app folder.
 
 ```powershell
-$stage = 'target\desktop-windows\x64\stage-<id>'
-.\apps\desktop\scripts\test_portable_windows.ps1 -StageDir $stage
+$stage = 'target\desktop-windows\mingw-only-x64\stage-<id>'
+.\apps\desktop\scripts\test_portable_windows.ps1 -StageDir $stage -MinGW
+.\apps\desktop\scripts\smoke_windows.ps1 -AppDir 'C:\Test\Safeparts' -MinGW
 ```
 
 ## Check the staged app
@@ -58,9 +71,13 @@ $stage = 'target\desktop-windows\x64\stage-<id>'
 
 ## Collect license material for review
 
-Use Windows `tar.exe` with `.7z` and `.tar.xz` support. Check that the Rust toolchain includes its license files under `share/doc/rust` in the directory printed by `rustc --print sysroot`.
+For Beta 4, compare the staged DLLs with the MinGW Qt kit and GCC installation. Review the Rust dependencies and match the [Windows notices and source archives](surfaces/release.md#windows-x64) to the binaries, including the launcher's statically linked runtime code. Test library replacement in the folder build. Safeparts' MIT license does not cover bundled dependencies.
 
-Keep the original [Qt 6.9.1 x64 kit archive](https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_691/qt6_691/qt.qt6.691.win64_msvc2022_64/6.9.1-0-202505291653qtbase-Windows-Windows_11_23H2-MSVC2022-Windows-Windows_11_23H2-X86_64.7z) and the [Qt Base source archive](https://download.qt.io/archive/qt/6.9/6.9.1/submodules/qtbase-everywhere-src-6.9.1.tar.xz) locally. With the build environment still active, set `$stage` as above and adjust the archive paths to match your machine.
+### MSVC only
+
+`windows_license_material.ps1` checks MSVC x64 stages only. Use Windows `tar.exe` with `.7z` and `.tar.xz` support. Check that the Rust toolchain includes its license files under `share/doc/rust` in the directory printed by `rustc --print sysroot`.
+
+Keep the original [Qt 6.9.1 x64 kit archive](https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_691/qt6_691/qt.qt6.691.win64_msvc2022_64/6.9.1-0-202505291653qtbase-Windows-Windows_11_23H2-MSVC2022-Windows-Windows_11_23H2-X86_64.7z) and the [Qt Base source archive](https://download.qt.io/archive/qt/6.9/6.9.1/submodules/qtbase-everywhere-src-6.9.1.tar.xz) locally. With the build environment still active, set `$stage` to `target\desktop-windows\x64\stage-<id>` and adjust the archive paths to match your machine.
 
 ```powershell
 pwsh -NoProfile -File .\apps\desktop\scripts\windows_license_material.ps1 `
