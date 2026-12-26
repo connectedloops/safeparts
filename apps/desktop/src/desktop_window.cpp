@@ -16,7 +16,6 @@
 #include <QElapsedTimer>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QFontDatabase>
 #include <QFrame>
 #include <QGridLayout>
 #include <QGuiApplication>
@@ -184,7 +183,7 @@ protected:
 class ProtectionSwitch final : public QCheckBox {
 public:
     ProtectionSwitch() : QCheckBox(QStringLiteral("Protect with passphrase")) {
-        setFont(DesktopStyle::font(13, QFont::Medium));
+        setFont(DesktopStyle::font(14, QFont::DemiBold));
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         setFocusPolicy(Qt::TabFocus);
         setAttribute(Qt::WA_MacShowFocusRect, false);
@@ -199,7 +198,7 @@ protected:
     void paintEvent(QPaintEvent *) override {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
-        DesktopStyle::icon(Symbol::Lock, DesktopStyle::muted()).paint(&p, 18, (height() - 18) / 2, 18, 18);
+        DesktopStyle::icon(Symbol::Lock, DesktopStyle::graphic()).paint(&p, 18, (height() - 18) / 2, 18, 18);
         p.setPen(palette().color(QPalette::WindowText));
         p.drawText(rect().adjusted(44, 0, -60, 0), Qt::AlignLeft | Qt::AlignVCenter, text());
         const auto shape = trackShape();
@@ -210,9 +209,9 @@ protected:
             p.drawRoundedRect(track.adjusted(-3, -3, 3, 3), 14, 14);
         }
         p.setPen(Qt::NoPen);
-        p.setBrush(isChecked() ? QColor(dark ? 0x159a86 : 0x008670) : QColor(dark ? 0x737779 : 0xc5c9cb));
+        p.setBrush(isChecked() ? DesktopStyle::accent() : QColor(dark ? 0x8ba9bc : 0x617e90));
         p.drawPath(shape);
-        p.setBrush(Qt::white);
+        p.setBrush(DesktopStyle::onAccent());
         p.drawEllipse(track.topLeft() + QPointF(isChecked() ? 25 : 11, 11), 9, 9);
     }
 private:
@@ -248,21 +247,19 @@ protected:
     void paintEvent(QPaintEvent *) override {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(QPen(QColor(0, 0, 0, 9), 1));
-        painter.setBrush(DesktopStyle::dark() ? QColor(0, 0, 0, 59) : QColor(25, 39, 53, 20));
+        painter.setPen(QPen(QColor(0x66849d), 1));
+        painter.setBrush(QColor(0x193955));
         painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 18, 18);
         for (int i = 0; i < count(); ++i) {
             const bool active = i == currentIndex();
             const QRect tab(3 + i * 113, 3, 113, 30);
             if (active) {
                 painter.setPen(Qt::NoPen);
-                painter.setBrush(QColor(0, 0, 0, 20));
-                painter.drawRoundedRect(tab.translated(0, 1), 15, 15);
-                painter.setBrush(DesktopStyle::accent());
+                painter.setBrush(QColor(0xe6f6f2));
                 painter.drawRoundedRect(tab, 15, 15);
             }
-            const auto color = active ? DesktopStyle::onAccent() : DesktopStyle::muted();
-            painter.setFont(DesktopStyle::font(13, active ? QFont::DemiBold : QFont::Medium));
+            const auto color = active ? QColor(0x102c48) : QColor(Qt::white);
+            painter.setFont(DesktopStyle::font(14, active ? QFont::DemiBold : QFont::Normal));
             const int textWidth = painter.fontMetrics().horizontalAdvance(tabText(i));
             const int left = tab.x() + (tab.width() - textWidth - 22) / 2;
             DesktopStyle::icon(i ? Symbol::Combine : Symbol::Split, color).paint(&painter, left, 10, 16, 16);
@@ -317,7 +314,7 @@ private:
 QLabel *label(const QString &text, bool secondary = false) {
     auto *widget = new QLabel(text);
     widget->setProperty("secondary", secondary);
-    widget->setFont(DesktopStyle::font(13, secondary ? QFont::Normal : QFont::Medium));
+    widget->setFont(secondary ? DesktopStyle::font(13) : DesktopStyle::font(14, QFont::DemiBold));
     widget->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
     widget->setTextFormat(Qt::PlainText);
     widget->setWordWrap(true);
@@ -326,9 +323,7 @@ QLabel *label(const QString &text, bool secondary = false) {
 
 QLabel *heading(const QString &text, QWidget *result = nullptr) {
     auto *title = label(text);
-    QFont font = DesktopStyle::font(21, QFont::Bold);
-    font.setLetterSpacing(QFont::AbsoluteSpacing, -0.5);
-    title->setFont(font);
+    title->setFont(DesktopStyle::font(20, QFont::DemiBold));
     title->setWordWrap(false);
     if (result) {
         title->setFocusPolicy(Qt::ClickFocus);
@@ -348,8 +343,8 @@ protected:
         if (focus && focus->parentWidget() == this && qobject_cast<QAbstractScrollArea *>(focus)) {
             QPainter p(this);
             p.setRenderHint(QPainter::Antialiasing);
-            p.setPen(QPen(DesktopStyle::accent(), 2));
-            p.drawRoundedRect(rect().adjusted(1, 1, -1, -1), 14, 14);
+            p.setPen(QPen(DesktopStyle::graphic(), 2));
+            p.drawRoundedRect(rect().adjusted(1, 1, -1, -1), 9, 9);
         }
     }
 };
@@ -375,10 +370,8 @@ protected:
     }
 private:
     void refresh() {
-        const bool tinted = symbol_ == Symbol::Folder || symbol_ == Symbol::Inputs
-                            || (symbol_ == Symbol::Plus && !text().isEmpty());
-        setIcon(DesktopStyle::icon(symbol_, tinted ? DesktopStyle::accent()
-                                                  : palette().color(QPalette::Active, QPalette::ButtonText)));
+        const bool toolbar = symbol_ == Symbol::Help || symbol_ == Symbol::Reset;
+        setIcon(DesktopStyle::icon(symbol_, toolbar ? QColor(Qt::white) : DesktopStyle::accent()));
     }
     Symbol symbol_;
 };
@@ -438,8 +431,7 @@ QWidget *stepper(QSpinBox *input, QSpinBox *other) {
 }
 
 void configureEditor(QPlainTextEdit *editor, int minimumHeight = 0) {
-    QFont font = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-    font.setPixelSize(13);
+    const QFont font = DesktopStyle::fixedFont();
     editor->setFont(font);
     if (!minimumHeight || editor->property("boxed").toBool())
         editor->document()->setDocumentMargin(0);
@@ -534,7 +526,6 @@ public:
         setAutoDefault(false);
         setFixedSize(134, 30);
         setFont(DesktopStyle::font(13, QFont::Medium));
-        setProperty("format", true);
         auto *popup = new EncodingMenu(this);
         setMenu(popup);
         for (int id = allowAuto ? 0 : 1; id <= 4; ++id) {
@@ -924,14 +915,21 @@ void DesktopWindow::buildUi() {
     auto *header = new QHBoxLayout(toolbar);
     header->setContentsMargins(18, 0, 18, 0);
     header->setSpacing(0);
+    auto *identity = new QHBoxLayout;
+    identity->setSpacing(6);
+#ifdef Q_OS_MACOS
+    // Keep the mark clear of the native window controls at the minimum width.
+    identity->setContentsMargins(68, 0, 0, 0);
+#endif
+    auto *mark = symbol(Symbol::Brand, 24);
+    mark->setAttribute(Qt::WA_TransparentForMouseEvents);
+    identity->addWidget(mark);
     auto *brand = label(QStringLiteral("Safeparts"));
-    brand->setFont(DesktopStyle::font(14, QFont::DemiBold));
+    brand->setFont(DesktopStyle::font(13, QFont::DemiBold));
     brand->setWordWrap(false);
     brand->setAttribute(Qt::WA_TransparentForMouseEvents);
-#ifdef Q_OS_MACOS
-    brand->setContentsMargins(80, 0, 0, 0);
-#endif
-    header->addWidget(brand, 1);
+    identity->addWidget(brand, 1);
+    header->addLayout(identity, 1);
     modeSelector_ = new ModeSelector;
     header->addWidget(modeSelector_);
     auto *tools = new QHBoxLayout;
@@ -1090,6 +1088,7 @@ QWidget *DesktopWindow::buildCreatePage() {
     fileLayout->addWidget(symbol(Symbol::Document, 26));
     secretFileMetadata_ = label({});
     secretFileMetadata_->setObjectName(QStringLiteral("secretFileMetadata"));
+    secretFileMetadata_->setFont(DesktopStyle::fixedFont());
     secretFileMetadata_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     fileLayout->addWidget(secretFileMetadata_, 1);
     fileCard_->hide();
@@ -1639,7 +1638,7 @@ void DesktopWindow::addRecoveryField() {
     auto *header = new QHBoxLayout;
     auto *fieldLabel = label({});
     fieldLabel->setProperty("recoveryFieldLabel", true);
-    fieldLabel->setFont(DesktopStyle::font(14, QFont::DemiBold));
+    fieldLabel->setProperty("shareLabel", true);
     fieldLabel->setFixedHeight(22);
     header->addWidget(fieldLabel);
     header->addStretch();
@@ -2231,7 +2230,7 @@ void DesktopWindow::showCreated(quint16 shareCount) {
         rowLayout->setSpacing(3);
         auto *rowHeader = new QHBoxLayout;
         auto *number = label(QStringLiteral("Share %1").arg(index + 1));
-        number->setFont(DesktopStyle::font(14, QFont::DemiBold));
+        number->setProperty("shareLabel", true);
         number->setWordWrap(false);
         number->setFocusPolicy(Qt::ClickFocus);
         row->setFocusProxy(number);
