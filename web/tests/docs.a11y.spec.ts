@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 import { expectNoA11yViolations } from './a11y-utils'
 
@@ -49,8 +49,7 @@ function getDocsRouteSets(): DocsRouteSets {
   const arabicSlugs = listDocsSlugs(arRoot)
 
   const toRoute = (base: string, slug: string) => {
-    if (slug === 'index') return `${base}/`
-    return `${base}/${slug.replace(/\\/g, '/')}/`
+    return `${base}/${slug}/`.replace(/\/index\/$/, '/')
   }
 
   const english = englishSlugs.map((slug) => toRoute('/help', slug))
@@ -61,6 +60,11 @@ function getDocsRouteSets(): DocsRouteSets {
 
 const routes = getDocsRouteSets()
 
+async function gotoDocs(page: Page, route: string) {
+  const response = await page.goto(route)
+  expect(response?.status(), `GET ${route}`).toBe(200)
+}
+
 test.describe('Docs Site Accessibility @full', () => {
   test('Docs routes are in sync (EN/AR)', async () => {
     // We keep the docs bilingual; Arabic must mirror English route set.
@@ -69,7 +73,7 @@ test.describe('Docs Site Accessibility @full', () => {
 
   for (const route of routes.english) {
     test(`No accessibility violations (EN): ${route}`, async ({ page }) => {
-      await page.goto(route)
+      await gotoDocs(page, route)
       await page.waitForLoadState('networkidle')
       await expectNoA11yViolations(page)
     })
@@ -77,28 +81,28 @@ test.describe('Docs Site Accessibility @full', () => {
 
   for (const route of routes.arabic) {
     test(`No accessibility violations (AR): ${route}`, async ({ page }) => {
-      await page.goto(route)
+      await gotoDocs(page, route)
       await page.waitForLoadState('networkidle')
       await expectNoA11yViolations(page)
     })
   }
 
   test('Arabic inline API and shortcut expressions retain LTR isolation', async ({ page }) => {
-    await page.goto('/help/ar/developer-guide/library-api/')
+    await gotoDocs(page, '/help/ar/developer-guide/library-api/')
     const signature = page.locator('main code').filter({ hasText: /^split_secret\(secret, k, n, passphrase\)$/ })
     await expect(signature).toHaveCount(1)
     await expect(signature).toHaveCSS('direction', 'ltr')
     await expect(signature).toHaveCSS('unicode-bidi', 'isolate')
-    await page.goto('/help/ar/tui/')
+    await gotoDocs(page, '/help/ar/tui/')
     const shortcut = page.locator('main table span[dir="ltr"]').filter({ hasText: /^Ctrl\+L$/ })
     await expect(shortcut).toHaveCount(1)
     await expect(shortcut).toHaveCSS('direction', 'ltr')
-    await page.goto('/help/ar/technical-design/')
+    await gotoDocs(page, '/help/ar/technical-design/')
     await expect(page.locator('main span[dir="ltr"]').filter({ hasText: /^k - 1$/ })).toBeVisible()
   })
 
   test('Docs are dark-only (no light theme toggle)', async ({ page }) => {
-    await page.goto('/help/')
+    await gotoDocs(page, '/help/')
     
     // Wait for page to fully load
     await page.waitForLoadState('networkidle')
@@ -118,9 +122,9 @@ test.describe('Docs Site Accessibility @full', () => {
 
   for (const locale of ['', 'ar/']) {
     const notice = locale ? 'علامة تبويب جديدة' : 'new tab'
-    for (const slug of ['', 'getting-started/', 'web-ui/', 'technical-design/']) {
+    for (const slug of ['', 'getting-started/', 'recover/', 'web-ui/', 'technical-design/']) {
       test(`Predictable localized links: ${locale}${slug || 'index'}`, async ({ page }) => {
-        await page.goto(`/help/${locale}${slug}`)
+        await gotoDocs(page, `/help/${locale}${slug}`)
         const appLinks = page.locator('a[href="/"][target="_blank"]')
         expect(await appLinks.count()).toBeGreaterThan(0)
         for (const link of await appLinks.all()) {
@@ -146,7 +150,7 @@ test.describe('Docs Site Accessibility @full', () => {
     }
 
     test(`App link preserves help with no opener: ${locale || 'en'}`, async ({ page, context }) => {
-      await page.goto(`/help/${locale}web-ui/`)
+      await gotoDocs(page, `/help/${locale}web-ui/`)
       const helpUrl = page.url()
       const opened = context.waitForEvent('page')
       await page.locator('header a.app-link').click()
