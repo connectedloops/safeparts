@@ -121,7 +121,7 @@ Then run the core security properties and the full Rust gate.
 
 ## Windows desktop beta
 
-Follow the [Windows build guide](desktop-windows.md) for native file, paste admission, keyboard and Split/Combine tests. For Beta 4 on x64, run the [MinGW-w64 portable checks](desktop-windows.md#build-the-x64-portable-candidate) from a clean checkout. Compare the EXE with its build record. Verify the extracted ZIP against the stage manifest and run `smoke_windows.ps1 -MinGW -AppDir <extracted-app-folder>` on the extracted folder. Check the final [desktop release files](surfaces/release.md#desktop-prerelease) against the combined checksum manifest.
+Follow the [Windows build guide](desktop-windows.md) for native file, paste admission, keyboard and Split/Combine tests. For Beta 5 on x64, run the [MinGW-w64 portable checks](desktop-windows.md#build-the-x64-portable-candidate) from a clean checkout. Compare the EXE with its build record. Verify the extracted ZIP against the stage manifest and run `smoke_windows.ps1 -MinGW -AppDir <extracted-app-folder>` on the extracted folder. Check the final [desktop release files](surfaces/release.md#desktop-prerelease) against the combined checksum manifest.
 
 ## Mac desktop beta
 
