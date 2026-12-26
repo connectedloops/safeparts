@@ -28,6 +28,10 @@ Historical entries describe support at the time of each change, not current inst
 
 - feat&#40;changelog&#41;&#58; list official desktop releases separately from terminal history ([9fab93c](https://github.com/connectedloops/safeparts/commit/9fab93cbe8b522d6720072181b4d49d0b1290682))
 
+### Fixes
+
+- fix&#40;web&#41;&#58; stack recovery shares and simplify the Combine form ([fd463d2](https://github.com/connectedloops/safeparts/commit/fd463d29b4adae8fbd0905f589513aa0877a9545))
+
 ### Documentation
 
 - docs&#58; list both desktop platforms in issue templates ([9bd37ae](https://github.com/connectedloops/safeparts/commit/9bd37aee993bad9c1edebbcf88c57b9d53891ec3))
@@ -40,6 +44,10 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Code style
 
+- style&#40;web&#41;&#58; align Split and Combine buttons consistently ([d5ecfd4](https://github.com/connectedloops/safeparts/commit/d5ecfd427e8081e85780ba27559f23823a86cc09))
+- style&#40;web&#41;&#58; give Split a full&#45;width row below Advanced ([e10a84e](https://github.com/connectedloops/safeparts/commit/e10a84e67d5ca9f0f99444f9d4387d40865c902b))
+- style&#40;web&#41;&#58; group the Advanced chevron with its label ([a649410](https://github.com/connectedloops/safeparts/commit/a649410199ba8a344dd237ca5bb2332d7d3ca07c))
+- style&#40;web&#41;&#58; simplify Split labels and Advanced controls ([6c6ec92](https://github.com/connectedloops/safeparts/commit/6c6ec928119d1a100a4d45a6129a18fec5537494))
 - style&#40;brand&#41;&#58; adapt Five Bars to headers&#44; browser tabs and installed apps ([6634762](https://github.com/connectedloops/safeparts/commit/6634762d4e0cfefe991eca17df56b4879a329ba2))
 - style&#40;web&#41;&#58; use a transparent Five Bars mark in app and help headers ([24517ac](https://github.com/connectedloops/safeparts/commit/24517ac6a8a3a82e94f091810933b40bcce415cb))
 - style&#40;brand&#41;&#58; use the navy and teal Five Bars logo across apps&#44; docs and icons ([0a82456](https://github.com/connectedloops/safeparts/commit/0a82456057ce2093f29ba002e7c91d57ad9d5994))
