@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([Parameter(Mandatory)][string] $AppDir)
+param([Parameter(Mandatory)][string] $AppDir, [switch] $MinGW)
 
 $ErrorActionPreference = 'Stop'
 $app = (Get-Item -LiteralPath $AppDir).FullName
@@ -36,12 +36,21 @@ try {
         $process.Refresh()
     }
     $loaded = @($process.Modules | ForEach-Object { $_.FileName })
-    foreach ($file in 'Safeparts.exe', 'Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll',
-                      'platforms\qwindows.dll', 'msvcp140.dll', 'vcruntime140.dll') {
+    $required = @('Safeparts.exe', 'Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll', 'platforms\qwindows.dll')
+    if ($MinGW) {
+        $required += 'libgcc_s_seh-1.dll', 'libstdc++-6.dll', 'libwinpthread-1.dll'
+    } else {
+        $required += 'msvcp140.dll', 'vcruntime140.dll'
+    }
+    foreach ($file in $required) {
         if ($loaded -notcontains "$app\$file") { throw "Did not load the staged $file." }
     }
     foreach ($path in $loaded) {
-        if ((Split-Path -Leaf $path) -match '^(Qt6|qmodernwindowsstyle|vcruntime140|msvcp140(?!_win))' -and
+        $module = Split-Path -Leaf $path
+        if ($MinGW -and $module -match '^(vcruntime|msvc[pr]\d|concrt|vccorlib|vcomp\d)') {
+            throw "MinGW loaded a Visual C++ runtime: $path"
+        }
+        if ($module -match '^(Qt6|qwindows|qmodernwindowsstyle|vcruntime140|msvcp140(?!_win)|libgcc|libstdc\+\+|libwinpthread)' -and
             !$path.StartsWith("$app\", [StringComparison]::OrdinalIgnoreCase)) {
             throw "Loaded a runtime outside staging: $path"
         }
@@ -56,4 +65,4 @@ try {
     }
     $process.Dispose()
 }
-Write-Host "Native $machine staged launch, local Qt/MSVC modules and normal exit passed."
+Write-Host "Native $machine staged launch, local Qt and compiler runtimes and normal exit passed."

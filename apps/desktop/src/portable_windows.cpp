@@ -1,4 +1,6 @@
+#ifndef UNICODE
 #define UNICODE
+#endif
 #define _UNICODE
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -7,6 +9,17 @@
 
 #include <array>
 #include <string>
+
+#ifdef __MINGW64__
+// MinGW's CRT has no load configuration. LLD needs one to apply
+// --dependent-load-flag before any launcher code runs.
+constexpr IMAGE_LOAD_CONFIG_DIRECTORY64 launcherLoadConfig() {
+    IMAGE_LOAD_CONFIG_DIRECTORY64 config{};
+    config.Size = sizeof config;
+    return config;
+}
+extern "C" const IMAGE_LOAD_CONFIG_DIRECTORY64 _load_config_used = launcherLoadConfig();
+#endif
 
 // Local Windows portable launcher. Only the runtime is unpacked. User data stays with the Qt process.
 namespace {
@@ -160,7 +173,8 @@ DWORD run() {
     Session session;
     if (!session.prepare()) return 1;
     std::wstring exe = session.root + L"\\Safeparts.exe";
-    STARTUPINFOW startup{sizeof startup};
+    STARTUPINFOW startup{};
+    startup.cb = sizeof startup;
     PROCESS_INFORMATION process{};
     if (!CreateProcessW(exe.c_str(), nullptr, nullptr, nullptr, FALSE, 0, nullptr, self, &startup, &process))
         return 1;
