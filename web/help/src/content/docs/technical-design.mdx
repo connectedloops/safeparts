@@ -3,11 +3,11 @@ title: Technical design
 description: Review the data flow, packet format, cryptographic choices, and limits behind Safeparts.
 ---
 
-This page is for engineers and reviewers who need the design behind the user workflow. For planning guidance, start with [security model](../security/) and [choose a recovery plan](../use-cases/).
+The [current Rust core](https://github.com/connectedloops/safeparts/tree/main/crates/safeparts_core) accepts bytes and returns one packet per share. Text encodings change how you store those packets. Passphrase protection changes what gets split.
+
+For help choosing a threshold and deciding who holds each share, see [recovery plans](../use-cases/) and the [security model](../security/).
 
 ## Data flow
-
-Safeparts operates on bytes.
 
 ```text
 Split
@@ -53,12 +53,7 @@ text input -> SharePacket values
 
 Safeparts uses Shamir-style secret sharing over <span class="token token--mono">GF(256)</span>, applied independently to each byte position.
 
-For each byte in the tagged payload:
-
-1. Treat the byte as the constant term of a polynomial.
-2. Sample <var>k</var>-1 random coefficients.
-3. Evaluate the polynomial at share coordinates <span class="token" dir="ltr">x = 1..n</span>.
-4. Store each result byte in that share's payload.
+For each byte in the tagged data, Safeparts builds a polynomial with that byte as the constant term and <span dir="ltr"><var>k</var> - 1</span> random coefficients. It evaluates the polynomial at each share coordinate, <span dir="ltr">x = 1, …, n</span>, and stores each result in the corresponding share.
 
 A share payload is the same length as the tagged payload. Reconstruction requires at least <var>k</var> distinct, valid shares from the same split and interpolates each byte back at <span class="token" dir="ltr">x = 0</span>. Recovering a passphrase-protected secret also requires the original passphrase.
 
@@ -66,9 +61,7 @@ The core range is <span class="token" dir="ltr">1 &lt;= k &lt;= n &lt;= 255</spa
 
 ## Share packets
 
-A `SharePacket` is the versioned envelope around one raw share. It carries non-secret metadata needed to reject common mistakes.
-
-Current binary packet shape, simplified:
+The binary encoder writes version 2. The decoder also accepts version 1, which has no encryption flag or encryption parameters. In version 2, bit 0 of `flags` indicates encryption. Both versions reject unknown flag bits. All `u32` fields use big-endian byte order.
 
 ```text
 magic       : "SMN1"
@@ -88,75 +81,47 @@ payload_len : u32
 payload     : bytes
 ```
 
-Version 2 packets can carry encryption parameters. Version 1 packets remain decodable for compatibility where supported by the packet parser.
+Anyone who reads the packet can see the header and payload length. Never publish or log the sensitive share bytes in `payload`.
 
-Packet metadata is not secret: it exposes the set ID, threshold, share count, share index, encryption status and parameters, and payload length. The share bytes in `payload` are sensitive; do not publish or log them. Secret contents are protected by threshold sharing and, when enabled, encryption before splitting.
+For a 100-byte secret, each unprotected share has a 132-byte payload, including the 32-byte integrity tag. With passphrase protection, the payload is 148 bytes because ChaCha20-Poly1305 adds a 16-byte authentication tag. These sizes exclude the packet header and text encoding.
 
 ## Integrity tag
 
-Shamir sharing can reconstruct output from the wrong inputs. Safeparts appends a 32-byte BLAKE3 tag to the data before splitting so combine can reject corrupted or mixed shares.
+Safeparts checks the set ID, threshold, share count, indexes, payload lengths and encryption parameters before reconstruction. These checks catch mixed sets and duplicates.
 
-The tag detects:
+The 32-byte BLAKE3 tag covers the data being split, either plaintext or ciphertext. After reconstruction, Safeparts recomputes the hash and compares it with the recovered tag. This catches corruption that changes the reconstructed data, including transcription errors that pass decoding.
 
-- damaged text or packet bytes;
-- shares from different split sets;
-- transcription errors that pass the text encoding layer;
-- reconstructed ciphertext that does not match the original encrypted payload.
-
-The BLAKE3 tag is not a keyed MAC. It checks internal consistency, not sender identity, and does not prevent wholesale replacement with another valid set. Metadata checks reject mixed sets.
+The tag is unkeyed and does not cover the packet headers. It cannot authenticate the sender, identify a faulty share or detect replacement of the entire set with another valid set.
 
 ## Passphrase protection
 
-Passphrase protection encrypts once before splitting. The passphrase never appears in a packet.
+Safeparts generates a fresh 16-byte salt and 12-byte nonce for each protected split. Argon2id derives a 32-byte key from the passphrase and salt. The packet stores the salt, nonce and work factors. It never stores the passphrase or key.
 
-Current key derivation and encryption:
+| Argon2id parameter | Default | Accepted by the core |
+| --- | --- | --- |
+| Memory (KiB) | 65,536 | 8,192 to 262,144 |
+| Iterations | 3 | 1 to 10 |
+| Parallelism | 1 | 1 to 4 |
 
-- KDF: Argon2id.
-- Salt: 16 random bytes per split.
-- Default memory cost: 65,536 KiB.
-- Default time cost: 3.
-- Default parallelism: 1.
-- AEAD: ChaCha20-Poly1305.
-- Nonce: 12 random bytes per split.
+The core checks these limits before deriving a key. Anyone with enough shares can reconstruct the ciphertext and try passphrases offline. Argon2id raises the cost of each guess. Choose a passphrase that's hard to guess.
 
-If an attacker obtains <var>k</var> encrypted shares, they can reconstruct the ciphertext and attempt offline passphrase guesses. Argon2id raises the cost of that attack, but weak passphrases remain weak.
-
-Safeparts verifies the BLAKE3 tag before decrypting. For encrypted splits, that verifies the reconstructed ciphertext. ChaCha20-Poly1305 then rejects wrong passphrases or tampered ciphertext.
+Safeparts verifies the BLAKE3 tag before decryption. ChaCha20-Poly1305 then checks its own authentication tag. A decryption failure can mean the passphrase was wrong or the encrypted data changed.
 
 ## Text encodings
 
-The binary packet can be encoded as:
-
-- <span class="token">base64url</span>
-- <span class="token">base58check</span>
-- <span class="token">mnemo-words</span>
-- <span class="token">mnemo-bip39</span>
-
-The encoding layer is operational. It helps storage, transport, and manual entry. It does not change the underlying threshold scheme.
-
-See [encodings](../encodings/) for surface support and selection guidance.
+Safeparts can represent the same binary packet as `base64url`, `base58check`, `mnemo-words` or `mnemo-bip39`. See [share encodings](../encodings/) for supported tools and transcription trade-offs. Never use a mnemonic share as a wallet seed.
 
 ## Failure behavior
 
-Combine fails when:
+Combine uses every supplied share. It rejects fewer than <var>k</var> or more than <var>n</var> packets, invalid or repeated coordinates, inconsistent metadata and mismatched encryption parameters. It also stops if the integrity check fails, a required passphrase is missing or decryption fails.
 
-- fewer than <var>k</var> shares are supplied;
-- duplicate share coordinates are supplied;
-- packet metadata is inconsistent;
-- crypto parameters differ across encrypted shares;
-- the reconstructed integrity tag does not match;
-- encrypted shares require a passphrase and none is provided;
-- decryption fails.
-
-Applications should surface the error class without logging share text, passphrases, or recovered bytes.
+Report the [error type](../developer-guide/testing-and-errors/) without logging inputs or recovered bytes.
 
 ## Limitations
 
-- No storage layer. Safeparts does not decide where shares live.
-- No verifiable secret sharing. A malicious holder can still provide a bad share and cause recovery to fail.
-- No share refresh without reconstructing and creating a new split.
-- No protection against a legitimate quorum. Anyone with <var>k</var> valid shares and the passphrase, if used, can recover.
-- No wallet seed semantics. Mnemonic shares are Safeparts share encodings, not wallet seeds.
+Safeparts doesn't implement verifiable secret sharing. A holder can supply a bad share and prevent recovery, even when the selection includes enough good shares.
+
+The application controls storage and access. Anyone with enough valid shares and the original passphrase, if required, can recover. To refresh shares, you need the original secret or must reconstruct it and split it again.
 
 ## References
 

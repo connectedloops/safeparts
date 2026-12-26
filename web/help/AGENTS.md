@@ -15,6 +15,7 @@ Owns the Astro + Starlight documentation site served under `/help/` in English a
 
 - Apply the `humanizer` skill before finalizing edits to user-facing docs.
 - Keep English and Arabic documentation structures aligned when changing navigation or core user guidance.
+- Keep recovery from existing shares (`recover/`) and practice with sample data (`getting-started/`) directly accessible from each home page and sidebar.
 - Preserve the `/help/` base path behavior.
 - Ordinary references and social links stay in the current tab. App-entry links keep opener isolation and explicitly announce a new tab in visible and accessible English/Arabic labels; set attributes at the link, not with a global URL-rewriting script.
 - Keep the explicit remark Markdown processor and HTML-aware compression when upgrading Astro; defaults differ in Astro 7. For dependency changes, read `../../docs/dev/surfaces/help-dependencies.md` for compatibility constraints, exposure assessment, and the all-severity scan including development dependencies.
@@ -29,7 +30,7 @@ Owns the Astro + Starlight documentation site served under `/help/` in English a
 
 ## Work Guidance
 
-- Prefer direct safety guidance over promotional language.
+- Assume competent readers. Give safety conditions where they change an action and link to the full procedure instead of repeating disclaimers. See `DOCS_STYLE.md` when writing either locale.
 - Keep examples synthetic; never include real secrets or real share packets.
 - Coordinate content structure changes with `DOCS_MAP.md` and style changes with `DOCS_STYLE.md`.
 

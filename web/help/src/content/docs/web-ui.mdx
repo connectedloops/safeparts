@@ -1,58 +1,53 @@
 ---
 title: Web app
-description: Split and recover shares locally in your browser with the WASM app.
+description: Split a text secret or recover it from Words or Letters shares in your browser.
 ---
 
 import { LinkButton, Steps } from '@astrojs/starlight/components';
 
-The web app runs at the site root and performs split and combine in the browser through WASM. It does not need a Safeparts server for cryptographic work.
+Use the web app for text. If you need to recover a file byte for byte, use the [CLI](../cli/#combine) or [interactive terminal](../tui/#recovery-share-input) and save the result to a file.
 
 <LinkButton href="/" icon="external" target="_blank" rel="noopener noreferrer">
 	Open the web app (new tab)
 </LinkButton>
 
-## What the web app exposes
-
-- Split text secrets entered in the browser UI, and display recovered secrets only when they are valid UTF-8 text.
-- Recovery plans such as 2 of 3 or 3 of 5, with up to 255 total shares.
-- Two share formats: <span class="token">Words</span> (<span class="token">mnemo-words</span>) and <span class="token">Letters</span> (<span class="token">base64url</span>).
-- Optional passphrase protection.
-- Best-effort format detection when you paste shares into the combine form.
-
-For binary files, arbitrary-byte recovery, or all share encodings, use the [CLI](../cli/) or [TUI](../tui/) with file output. These workflows preserve the exact bytes instead of turning them into text.
-
 ## Split
 
 <Steps>
-1. Open the <span class="token">Split</span> tab.
-2. Enter a secret.
-3. Keep the defaults (Words, 2 minimum shares to recover, and 3 total shares to create), or change the share counts below Secret. Set the minimum to 2 or more and keep the total at or above it, since lowering the total doesn't lower the minimum.
-4. Choose <span class="token">Words</span> or <span class="token">Letters</span> inside Advanced.
-5. For passphrase protection, enter the same single-line passphrase twice in Advanced. Split rejects a paste containing a line break (CR or LF), even at the end. Re-enter the passphrase without line breaks or clear the field.
-6. Click <span class="token">Split</span>.
-7. Store each share in a separate place.
-8. Complete the [saved-backup checkpoint](../it-devops-guide/break-glass/#verify-saved-backup) using actual saved custody copies before relying on the backup or retiring the working copy. If policy does not allow verification, retain the working copy and leave setup incomplete.
+1. Open <samp>Split</samp> and enter your text in <samp>Secret</samp>.
+2. The default is 2 of 3. Set the minimum and total anywhere from 2 to 255. Lowering the total won't lower the minimum.
+3. Under <samp>Advanced</samp>, keep <samp>Words</samp> (`mnemo-words`) for handwriting or choose <samp>Letters</samp> (`base64url`) for compact text.
+4. For passphrase protection, enter the same single line twice in <samp>Advanced</samp>. You can reveal either entry. You'll need the exact passphrase for recovery.
+5. Select <samp>Split</samp> and save each share separately. Editing an input, splitting again or switching tabs clears the results. Closing <samp>Advanced</samp> keeps them.
 </Steps>
 
-Closing Advanced keeps its settings and generated Recovery shares. Input changes clear the results.
+Keep the original until you've [verified recovery from the saved shares](../it-devops-guide/break-glass/#verify-saved-backup).
 
-Passphrases are masked by default. Use the reveal button to check either entry. You will need the exact passphrase for recovery, and Safeparts cannot reset it.
+### If Split stays disabled
+
+Check that the total is at least the minimum. Reopen <samp>Advanced</samp> and check for a passphrase mismatch. The app rejects a pasted passphrase with a line break (CR or LF), even at the end. Enter it again on one line. Clearing the first passphrase field turns off protection.
 
 ## Combine
 
 <Steps>
-1. Open the <span class="token">Combine</span> tab.
-2. Paste one share per box. A Words share can span several lines, even one word per line. If you paste several wrapped shares together, leave a blank line between them. The app can add boxes after reading share metadata.
-3. Confirm the detected or selected format.
-4. If the shares require a passphrase, enter it exactly. For an older passphrase with line breaks, paste the whole value into the empty field. Combine confirms it kept the line breaks and makes the field read-only. Show passphrase displays line breaks as `\r` or `\n` and backslashes as `\\`. To correct the passphrase, clear the field and paste again.
-5. Click <span class="token">Combine</span>.
-6. Copy the recovered secret only into the system that needs it.
+1. In <samp>Combine</samp>, paste one complete share per box. Check the format the app detects. It may add boxes automatically, or you can select <samp>Add share</samp>.
+2. For <samp>Words</samp>, a share can span several lines, even one word per line. Leave a blank line between shares if you paste several wrapped ones together.
+3. Enter the passphrase if required and select <samp>Combine</samp>. Editing the shares, format or passphrase clears the recovered text.
 </Steps>
 
-The web app refuses to display or copy a recovered secret that is not valid UTF-8. If that happens, use the CLI or TUI with file output to recover the exact bytes. Changing a recovery share, the share encoding, or passphrase protection clears the previous result, so the displayed secret always belongs to the current inputs.
+If the app reports invalid UTF-8, it won't display or copy the recovered bytes. [Choose a recovery tool](../recover/) that can save them to a file.
+
+### Older passphrases with line breaks
+
+Paste the whole passphrase into the empty field. The app confirms it kept the line breaks and locks the field. <samp>Show passphrase</samp> displays line breaks as `\r` or `\n` and backslashes as `\\`. To correct a mistake, clear the field and paste again.
+
+## Keyboard shortcuts
+
+Outside an input field, hold <kbd>?</kbd> to see shortcuts or press <kbd>Ctrl</kbd>+<kbd>/</kbd> to open the full list. Use <kbd>⌘</kbd> in place of <kbd>Ctrl</kbd> on a Mac.
+
+- <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs the current operation.
+- <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> copies the recovered text. On <samp>Split</samp>, use each share's own copy button.
 
 ## Privacy boundary
 
-The default hosted web app runs locally in your browser. Your secret can still leave your device if you copy it into another service, use a modified build, install a browser extension that reads page content, or let screen capture tools record the workflow.
-
-For sensitive recovery, consider an offline machine and verify that your storage plan keeps shares separated.
+WebAssembly runs in your browser. The app doesn't send your inputs to a server. A modified build, browser extension or screen recorder could read the page, and clipboard sync can copy shares to another device. See [browser privacy](../security/) or [use the terminal offline](../tui/).

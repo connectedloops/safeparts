@@ -1,83 +1,78 @@
 ---
 title: Troubleshooting
-description: Fix common split, combine, build, and UI problems without exposing secrets.
+description: Fix missing, duplicate or unreadable shares, check passphrase errors and recover files the browser can't display.
 ---
 
-import { Steps } from '@astrojs/starlight/components';
-
-Use synthetic data when asking for help. Do not post real secrets, shares, passphrases, screenshots of shares, or recovered output.
+Work from copies of the saved shares. If a [backup check](../it-devops-guide/break-glass/#verify-saved-backup) fails, keep the working original.
 
 ## Combine fails
 
-Most combine failures come from one of these causes:
+### A share is missing or duplicated
 
-- fewer than the required number of usable shares were provided;
-- the same share was provided twice;
-- shares came from different split sets;
-- share text was corrupted or entered with the wrong encoding;
-- the split used a passphrase and none was provided;
-- the passphrase is wrong or the encrypted data has changed.
+Copies of the same share count once. [Recovery](../recover/) requires the minimum number of distinct shares from a single split.
 
-<Steps>
-1. Confirm the threshold and count how many unique shares you have.
-2. Confirm all shares were created in the same split run.
-3. Confirm the selected encoding, or let the CLI/TUI auto-detect it.
-4. If the shares are passphrase-protected, verify the exact passphrase source.
-5. If possible, run the same procedure with a synthetic secret to isolate the process from the data.
-</Steps>
+### The shares don't match
 
-## Web recovery guidance
+Splitting the same text twice produces two sets. Check when each share was created and who kept it. Leave out copies from other sets. Even one extra share from a different split can make recovery fail.
 
-The web app explains recovery errors in your selected language. Each input has a numbered Recovery-share label, including for screen readers. These numbers identify fields, not the share's stored index.
+### A share is unreadable
 
-- For incomplete or malformed shares, paste the full saved text and check the selected encoding.
-- For missing shares, add the number requested. Highlighted empty fields show where you can paste them.
-- For duplicates or inconsistent sets, use distinct shares from the same Split operation. Do not edit their contents.
-- For missing passphrases, enter the original passphrase. A decryption failure can mean a wrong passphrase or changed encrypted data; Safeparts cannot tell which. Check both rather than assuming the passphrase is wrong.
-- For unsupported packet or encryption parameters, use a compatible Safeparts version. Do not change the parameters in the shares. Shares from an unsupported packet version may appear as malformed input.
-- If recovery cannot finish for an unknown reason, check your shares and retry. Before reloading the app, make sure you have saved copies to re-enter. Never send the shares or passphrase with a bug report.
+Copy the entire saved text again without any heading, share number or extra punctuation. Check the [share encoding](../encodings/). A list of words might be either mnemo-words or mnemo-bip39. The browser accepts only the first of those. For other formats, follow the [terminal input instructions](../tui/#recovery-share-input).
+
+A different intact share from the same set can replace a damaged one.
+
+### The passphrase fails
+
+Enter the original passphrase exactly, including spaces. The message <samp>decryption failed</samp> can mean that the passphrase is wrong or that the encrypted data changed. Check both the passphrase source and the saved shares.
+
+If the original passphrase contains line breaks, review [how the browser accepts them](../web-ui/#combine) and [what the CLI removes from a passphrase file](../cli/#passphrase-file-bytes).
+
+## <span id="web-recovery-guidance">Browser recovery errors</span>
+
+The number on each box tells you the field position, including when a screen reader announces it. You can paste share 3 in box 1. If the app asks for another share, paste a different one into a highlighted empty box.
+
+An older app can report an unsupported packet version or encryption setting, or simply fail to read a newer share. Use a compatible Safeparts version.
+
+For an unexplained failure, confirm that you have saved copies before reloading. Reloading clears the form.
+
+## <span id="web-says-the-recovered-secret-is-not-valid-utf-8">The recovered secret isn't valid UTF-8</span>
+
+The browser can't display or copy those bytes as text without changing them. Use the [CLI](../cli/#combine) or [TUI](../tui/#recovery-share-input) to save the exact bytes to a new file.
+
+## The Split button is disabled
+
+Enter a secret. Both counts must be whole numbers from 2 to 255, and the total must be at least the minimum. Open <samp>Advanced</samp> to check for a mismatched confirmation or a rejected line break. Clearing the first passphrase field turns protection off.
 
 ## Common CLI/TUI error messages
 
-| Message | Meaning | What to do |
-| --- | --- | --- |
-| <samp>no shares provided</samp> | The input was empty after trimming whitespace. | Paste or load at least one share. |
-| <samp>could not detect share encoding</samp> | Auto-detection could not choose a format. | Select the encoding explicitly and retry. |
-| <samp>need at least k shares</samp> | Too few shares were supplied. | Provide enough unique shares from the same split. |
-| <samp>duplicate x coordinate</samp> | The same share index appeared more than once. | Replace the duplicate with a different holder's share. |
-| <samp>share set metadata mismatch</samp> | Shared metadata, such as set ID, threshold, or share count, differs. | Restart collection and verify custody records. |
-| <samp>crypto params mismatch</samp> | Encryption parameters differ between shares. | Use intact shares from the same split; do not edit their parameters. |
-| <samp>recovery shares could not be decoded</samp> | The share input could not be parsed. | Use complete saved text and check the encoding; do not send the shares to support. |
-| <samp>integrity check failed</samp> | Reconstruction produced bytes that did not match the internal tag. | Check for mixed or corrupted shares. |
-| <samp>passphrase required</samp> | The shares were created with passphrase protection. | Provide the passphrase through the approved channel. |
-| <samp>decryption failed</samp> | The passphrase is wrong or encrypted data was tampered with. | Verify the passphrase and do not retry in a loop. |
+| Message | What to check |
+| --- | --- |
+| <samp>combine error: combine failed</samp> | The TUI uses this message for too few shares, duplicates, mixed sets and an incorrect passphrase. The CLI can give a more specific error. |
+| <samp>no shares provided</samp> | The input was empty or contained only whitespace. Check the input file or pipe. |
+| <samp>need at least k shares</samp> | Compare the required count with how many distinct shares you supplied. |
+| <samp>duplicate x coordinate</samp> | The same share appeared twice. Remove the duplicate and check the count again. |
+| <samp>received more shares than declared</samp> | Count the shares in the input. Check for repeats or another set. |
+| <samp>share set metadata mismatch</samp> | The set ID, threshold or share count differs. Check the records for this split. |
+| <samp>crypto params mismatch</samp> | The encryption settings differ. Retrieve intact copies from the same split. |
+| <samp>could not detect share encoding</samp> | Choose the saved format explicitly and retry. |
+| <samp>recovery shares use mixed encodings</samp> | Use copies in a single encoding. |
+| <samp>recovery shares could not be decoded</samp> | Check the complete text and boundaries between shares. |
+| <samp>integrity check failed</samp> | The reconstructed bytes failed an internal check. Recheck the saved copies for damage or a mix-up. |
+| <samp>passphrase required</samp> | Retrieve the original passphrase separately. |
+| <samp>decryption failed</samp> | Check the exact passphrase and whether the encrypted data changed. |
 
-## Web says the recovered Secret is not valid UTF-8
+## <span id="web-app-says-wasm-module-not-found">Missing WASM module</span>
 
-The web interface is text-only at recovery output. It refuses to display or copy arbitrary bytes because converting invalid UTF-8 would change the recovered Secret.
+If the hosted site shows <samp>WASM module not found</samp>, reload the page once you have saved copies and [report the problem](#need-help) if it persists.
 
-Use the CLI or TUI with a file output. These paths preserve the exact recovered bytes. Do not paste the Recovery shares or recovered bytes into an online converter.
-
-## Web app says <samp>WASM module not found</samp>
-
-The web app needs generated WASM bindings.
-
-<Steps>
-1. From <span class="token token--mono">web/</span>, run <span class="token token--mono">bun run build:wasm</span>.
-2. Restart the dev server with <span class="token token--mono">bun run dev</span>.
-3. Reload the browser page.
-</Steps>
+If you're building from source, run `bun run build:wasm` from `web/`, restart the dev server with `bun run dev` and reload the page.
 
 ## Build problems
 
-- If Rust commands fail, run <span class="token token--mono">rustup update</span> and confirm `rustfmt` and `clippy` are installed.
-- If web or docs installs fail, use Bun and avoid mixing npm, pnpm, or yarn lockfiles.
+Check the [build instructions](../build-and-run/) for the tool versions and starting folder. For Rust checks, confirm that the pinned toolchain includes `rustfmt` and `clippy`. For the web app or help site, run `bun install --frozen-lockfile` in the corresponding directory.
 
-## Need help
+## <span id="need-help">Report a problem</span>
 
-Ask in Discord or open a GitHub issue with a synthetic reproduction:
+Repeat the steps with a [practice note](../getting-started/). In [Discord](https://discord.gg/ZaSfpcy8At) or a [GitHub issue](https://github.com/connectedloops/safeparts/issues), include the Safeparts version, operating system, tool and error message from that example.
 
-- https://discord.gg/ZaSfpcy8At
-- https://github.com/connectedloops/safeparts/issues
-
-Sanitize logs before sharing them. Error text should not include share content, but shell commands, screenshots, terminal scrollback, and CI output can still expose secrets.
+Remove any real secrets, shares, passphrases or recovered output from screenshots and logs before attaching them.

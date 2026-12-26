@@ -7,6 +7,7 @@ This file tracks the intended coverage, route parity, and page purpose for the h
 Keep English and Arabic routes aligned.
 
 - `/help/` <-> `/help/ar/`
+- `/help/recover/` <-> `/help/ar/recover/`
 - `/help/getting-started/` <-> `/help/ar/getting-started/`
 - `/help/use-cases/` <-> `/help/ar/use-cases/`
 - `/help/security/` <-> `/help/ar/security/`
@@ -31,19 +32,21 @@ Keep English and Arabic routes aligned.
 
 ## Sidebar structure
 
-- Start: quickstart, recovery planning, security model.
-- Use Safeparts: web app, Safeparts Desktop for Windows and Mac (beta), CLI, TUI.
+- Start here: recover from saved shares, practice with a sample note, troubleshooting.
+- Plan a backup: recovery planning, security model, share encodings.
+- Apps and installation: web app, Safeparts Desktop for Windows and Mac (beta), CLI, TUI, installation and self-hosting.
 - Operations: operational model, CLI runbooks, break-glass, automation.
-- Reference: encodings, how it works, technical design, install/self-host, troubleshooting, changelog.
-- Developers: Rust library guide, API, packets, testing.
+- Reference: how it works, technical design, changelog.
+- Developers: Rust and WASM integration, API, packets, testing.
 
 ## Page charters
 
 | Route | Audience | Job | Canonical topics |
 | --- | --- | --- | --- |
-| `/help/` | New visitors | Orient and route readers to the right path. | Product scope and primary entry points. |
-| `/help/getting-started/` | First-time users | Complete a safe practice run. | Minimum k-of-n model and first workflow. |
-| `/help/use-cases/` | Planners | Choose a practical recovery plan. | Threshold patterns, holder selection, drills. |
+| `/help/` | All visitors | Find a task or tool. | Direct recovery, practice, troubleshooting and download links, with the full sidebar. |
+| `/help/recover/` | People with saved shares | Recover text or a file. | Required shares, passphrase, choosing a tool, exact file output and cleanup. |
+| `/help/getting-started/` | First-time users | Split and recover a sample note. | Web defaults, observable result and link to verification of saved backups. |
+| `/help/use-cases/` | Planners | Choose a practical recovery plan. | Threshold examples, holder selection, drills, handover and threshold changes. |
 | `/help/security/` | Users and reviewers | Understand risk boundaries. | Threat model, storage rules, passphrases, local execution. |
 | `/help/web-ui/` | Browser users | Use the web app safely. | Web-specific workflow and exposed encodings. |
 | `/help/desktop/` | Desktop beta and former desktop users | Try the Windows or Mac beta or recover from a retired app. | Shared Windows x64 and Apple silicon prerelease, limitations, linked counts, passphrase switch, result navigation, sample split and recovery, original retention, separate `#retired-apps` migration guidance. |
@@ -59,8 +62,8 @@ Keep English and Arabic routes aligned.
 | `/help/build-and-run/` | Installers and self-hosters | Install or build Safeparts. | Windows beta EXE and ZIP (`#windows-beta`), Mac beta ZIP (`#mac-beta`), CLI/TUI archives, checksum verification, historical installer distinction, Rust, web, Docker, docs. |
 | `/help/changelog/` | Users and contributors | Read main-branch and published-release history. | Generated release groups, a separate group for desktop prereleases, original commit subjects, source links, and pointers to current installation and retired-desktop recovery; full copy also in root `CHANGELOG.md`. |
 | `/help/troubleshooting/` | Users with errors | Diagnose failures safely. | Common errors, WASM setup, build fixes. |
-| `/help/developer-guide/` | Rust integrators | Decide whether to use the library. | Library boundary and next pages. |
-| `/help/developer-guide/library-api/` | Rust integrators | Call the public API correctly. | Split, combine, encoding, passphrase, API reference. |
+| `/help/developer-guide/` | Developers | Choose how to integrate Safeparts. | Rust core and WASM bindings. |
+| `/help/developer-guide/library-api/` | Rust integrators | Call the public API correctly. | Split, inspect a share set, combine, encoding, passphrase options, error redaction. |
 | `/help/developer-guide/encodings-and-packets/` | Rust integrators | Store and parse packets. | Packet metadata, text encodings, storage pattern. |
 | `/help/developer-guide/testing-and-errors/` | Rust integrators | Test integrations safely. | Synthetic tests, typed errors, logging limits. |
 

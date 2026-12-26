@@ -1,61 +1,57 @@
 ---
 title: واجهة API للمكتبة
-description: استخدم APIs التقسيم والاسترداد والترميز والحزم والأخطاء في safeparts_core.
+description: افحص عدد الحصص واسترد البايتات باستخدام مكتبة safeparts_core في Rust.
 ---
 
-استخدم `safeparts_core` عندما يحتاج تطبيق Rust إلى سلوك Safeparts دون استدعاء CLI.
+يصف هذا المرجع [مكتبة Rust في الفرع الرئيسي](https://github.com/connectedloops/safeparts/tree/main/crates/safeparts_core). إذا لم تجد دالة، فتحقّق من نسخة المكتبة التي يشير إليها `Cargo.lock`.
 
-تعمل crate على البايتات. تتعامل مع التقسيم والاسترداد والتحقق من الحزم وفحوص السلامة والترميزات النصية وحماية عبارة المرور الاختيارية. يبقى على تطبيقك التخزين، والتفويض، وسياسة التدقيق، وعمر الأسرار.
+## <span id="إضافة-crate">إضافة المكتبة</span>
 
-أبقِ الأسرار والبايتات المستعادة وعبارات المرور والحصص المرمزة وpayload الحزم خارج السجلات.
-
-## إضافة crate
-
-من repository آخر، استخدم Git dependency إلى أن تتوفر crate منشورة:
+للاستخدام في مشروع Rust آخر، أضف المكتبة إلى `Cargo.toml`.
 
 ```toml
 [dependencies]
 safeparts_core = { git = "https://github.com/connectedloops/safeparts", package = "safeparts_core" }
 ```
 
-داخل هذا workspace، اعتمد على crate المحلية حسب بنية crate عندك.
+إذا كان مشروعك في مجلد مجاور للمكتبة داخل مساحة العمل هذه، يمكنك استخدام `safeparts_core = { path = "../safeparts_core" }`.
 
-إذا كان تطبيقك يلف buffers حساسة، أضف `zeroize`:
+لتجربة المثال المحمي بعبارة مرور، أضف السطر التالي في قسم التبعيات نفسه.
 
 ```toml
-[dependencies]
 zeroize = "1"
 ```
 
 ## تقسيم واسترداد البايتات
 
 ```rust
-use safeparts_core::{combine_shares, split_secret, CoreResult};
+use safeparts_core::{combine_shares, inspect_share_set, split_secret, CoreResult};
 
 fn split_then_recover() -> CoreResult<()> {
     let secret = b"synthetic integration secret";
+    let packets = split_secret(secret, 2, 3, None)?;
 
-    let shares = split_secret(secret, 2, 3, None)?;
-    let recovered = combine_shares(&shares[..2], None)?;
+    let first = inspect_share_set(&packets[..1])?;
+    assert_eq!(first.threshold, 2);
+    assert_eq!(first.supplied_count, 1);
 
+    let recovered = combine_shares(&packets[..2], None)?;
     assert_eq!(recovered, secret);
     Ok(())
 }
 ```
 
-ينشئ هذا تقسيماً 2 من 3: حصتان مطلوبتان وثلاث حصص إجمالاً. تسمي الواجهة العامة هاتين القيمتين <var>k</var> و<var>n</var>. مجال النواة هو <span class="token" dir="ltr">1 &lt;= k &lt;= n &lt;= 255</span>.
+يأتي بعد السر عدد الحصص المطلوبة للاسترداد (<var>k</var>) ثم إجمالي عدد الحصص (<var>n</var>). تقبل المكتبة القيم ضمن النطاق <span dir="ltr">1 &lt;= k &lt;= n &lt;= 255</span>.
 
-يحتاج الاسترداد إلى حزم كافية من مجموعة التقسيم نفسها للوصول إلى العتبة.
+تقبل `inspect_share_set` حصة واحدة أو أكثر حتى لو لم يكتمل العدد المطلوب. تتحقق من البيانات الوصفية والأطوال ومعلمات التشفير وعدم تكرار الفهارس. قارن `supplied_count` مع `threshold` لتعرض عدد الحصص الناقصة. لا تفحص الدالة وسم السلامة أو عبارة المرور. انتظر حتى يطلب المستخدم الاسترداد ثم استدعِ `combine_shares`.
 
 ## ترميز الحصص للتخزين
 
 استخدم `encode_packet(packet, encoding)` مع ترميز خرج محدد. راجع [مثال الترميز](../encodings-and-packets/#ترميز-الحزم).
 
-خزّن كل حصة مرمزة في نطاق فشل منفصل. إبقاء عدد كافٍ من الحصص معاً يهدم خطة العتبة.
-
 ## تحليل الحصص الملصقة والاسترداد
 
-استخدم `parse_share_packets(input, encoding)` للتحليل الصارم، أو `parse_share_packets_wrapped_mnemonics(input, encoding)` لمناطق النص وملفات الحصص بالكلمات. مرّر الحزم الناتجة إلى `combine_shares`. راجع [أمثلة التحليل وقواعد الإدخال متعدد الأسطر](../encodings-and-packets/#تحليل-مدخلات-ملصقة). أبقِ الحصص الملصقة والبايتات المستعادة خارج السجلات.
+استدعِ `parse_share_packets(input, encoding)` ثم مرّر الحزم في `packets` إلى `combine_shares`. تقبل الدالة في الفرع الرئيسي حصص الكلمات الموزّعة على عدة أسطر أيضاً. راجع [قواعد الأسطر والاختلاف في الإصدار السابق](../encodings-and-packets/#تحليل-مدخلات-ملصقة).
 
 ## إضافة حماية عبارة مرور
 
@@ -79,20 +75,25 @@ fn encrypted_round_trip() -> CoreResult<()> {
 }
 ```
 
-تخزّن الحزم الملح وnonce ومعلمات Argon2id المطلوبة للاسترداد. لا تخزّن عبارة المرور.
+استخدم `None` للتقسيم دون حماية. للحماية، استخدم عبارة مرور غير فارغة واحتفظ ببايتاتها كما هي بما فيها المسافات ونهايات الأسطر. تمرّر Rust البايتات دون تغيير. أما [ملف عبارة المرور في سطر الأوامر](../../cli/#passphrase-file-bytes) فتحذف الأداة بايتات CR وLF من نهايته.
+
+تخزّن الحزم الملح وقيمة nonce ومعلمات Argon2id ولا تتضمن العبارة نفسها. افحص `passphrase_protected` إذا كان تطبيقك يشترط التشفير. تتجاهل `combine_shares` العبارة إذا كانت الحصص غير محمية.
 
 ## مرجع API العام
 
-### واجهة crate العليا
+### <span id="واجهة-crate-العليا">دوال المكتبة وأنواعها</span>
 
 | العنصر | الاستخدام |
 | --- | --- |
-| `split_secret(secret, k, n, passphrase)` | API الرئيسي لإنشاء حزم الحصص. |
-| `combine_shares(packets, passphrase)` | API الرئيسي لاسترداد بايتات السر. |
+| `split_secret(secret, k, n, passphrase)` | إنشاء حزم الحصص. |
+| `combine_shares(packets, passphrase)` | استرداد بايتات السر. |
+| `inspect_share_set(packets)` | فحص الحصص المتاحة دون إعادة بناء السر. |
+| `ShareSetInspection` | نتيجة الفحص وتشمل `threshold` و`share_count` و`supplied_count` و`expected_secret_len` و`passphrase_protected`. |
+| `split_secret_with_work_factor` | تحديد معلمات `crypto::CryptoWorkFactor` ضمن [الحدود المدعومة](../../technical-design/#حماية-عبارة-المرور) عند التشفير. |
 | `tag_and_split(secret, k, n)` | غلاف توافق للتقسيم دون حماية. فضّل `split_secret` في الكود الجديد. |
 | `combine_and_verify(packets)` | غلاف توافق للاسترداد دون حماية. فضّل `combine_shares` في الكود الجديد. |
-| `CoreError` | enum للأخطاء typed. |
-| `CoreResult<T>` | alias لنتائج عمليات النواة. |
+| `CoreError` | ميّز بين [أنواع الأخطاء](../testing-and-errors/) أو استدعِ `user_message()` للحصول على رسالة للمستخدم. |
+| `CoreResult<T>` | اسم مختصر لنوع نتيجة العملية. |
 
 ### وحدة `encoding`
 
@@ -107,27 +108,21 @@ fn encrypted_round_trip() -> CoreResult<()> {
 | `encode_packet(packet, encoding)` | ترميز حزمة واحدة كنص. |
 | `decode_packet(text, encoding)` | تحليل حزمة واحدة. |
 | `parse_share_packets(input, encoding)` | تحليل حصة أو أكثر. |
-| `parse_share_packets_wrapped_mnemonics(input, encoding)` | تحليل مدخلات منطقة نص مع حصص mnemonic ملتفة. |
+| `parse_share_packets_wrapped_mnemonics(input, encoding)` | تطبّق قواعد `parse_share_packets` نفسها في الفرع الرئيسي. |
+| `parse_share_packets_wrapped_mnemonics_with_versions` | الاحتفاظ برقم إصدار كل حزمة بعد قراءتها. |
 | `detect_encoding(input)` | كشف الترميز المحتمل دون إرجاع الحزم. |
 
 ### وحدة `packet`
 
 | العنصر | الاستخدام |
 | --- | --- |
-| `SharePacket` | حزمة فيها `set_id` و`k` و`n` و`x` وpayload ومعلمات تشفير اختيارية. |
+| `SharePacket` | حزمة فيها `set_id` و`k` و`n` و`x` وبيانات الحصة ومعلمات تشفير اختيارية. |
 | `SharePacket::is_encrypted()` | يرجع true عند استخدام حماية عبارة مرور. |
 | `SharePacket::encode_binary()` | يحوّل الحزمة إلى صيغة Safeparts الثنائية. |
 | `SharePacket::decode_binary(bytes)` | يحلل صيغة الحزمة الثنائية. |
+| `SharePacket::decode_binary_with_version(bytes)` | إعادة الحزمة مع رقم إصدارها الأصلي. |
 | `packet::binary_total_len(bytes)` | يحسب طول الحزمة الكامل من بادئة بايتات. |
 
 ## مسؤوليات التطبيق
 
-لا يقرر `safeparts_core`:
-
-- أين تُخزن كل حصة؛
-- من يحق له تقديم حصة؛
-- هل عبارات المرور مطلوبة؛
-- كيف تتحرك البايتات المستعادة في الذاكرة أو على القرص؛
-- أي أحداث تدقيق آمنة للتسجيل.
-
-حدث التدقيق الآمن يقول إن الاسترداد بدأ أو اكتمل تحت سياسة معتمدة. يجب ألا يتضمن نص الحصص أو القيم المستعادة.
+يحدّد تطبيقك من يحق له تقديم الحصص، وهل يلزم استخدام عبارة مرور، وأين تُحفظ كل حصة ومتى تُحذف النسخ المؤقتة. يمكنك تسجيل طلب الاسترداد أو اكتماله وفق السياسة المعتمدة. أبقِ الأسرار وعبارات المرور وبيانات الحصص ونصوصها والبايتات المستردة خارج السجلات.

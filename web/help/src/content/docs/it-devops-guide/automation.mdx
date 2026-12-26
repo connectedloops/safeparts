@@ -3,22 +3,17 @@ title: Automation patterns
 description: Use Safeparts in scripts and CI drills without leaking secrets into logs.
 ---
 
-Safeparts can be part of automation, but it should not become your routine online secret distribution system. Use it for setup, escrow, recovery drills, and operator-approved recovery. Use a secrets manager for normal runtime injection.
-
-Run recurring CI checks with synthetic secrets. Do not put production shares, passphrases, or recovered credentials in CI logs, artifacts, caches, screenshots, or tickets.
+Use CI to exercise recovery with sample data. Run the [saved-backup rehearsal](#saved-backup-rehearsal) to check how a script handles a wrong passphrase or a backup of the wrong file.
 
 ## Rules for scripts
 
-- Keep `set -x` off around commands that touch secrets, shares, passphrases, or recovered output.
-- Use stdin and files rather than command-line literals for secret material.
-- Prefer `--passphrase-file` over `--passphrase`.
-- Create temporary files under a private directory with `umask 077`.
-- Keep fewer shares than the Threshold in each CI secret store, artifact bucket, repository, and identity domain. Temporary aggregation belongs only in an approved, controlled session with cleanup.
-- Do not print recovered secrets. Compare files or pass bytes directly to one controlled step.
+- Disable tracing with `set +x`. Pass sensitive input through stdin or private files, including `--passphrase-file` for a passphrase.
+- Use `umask 077` and a private temporary directory. Compare files locally or pass the recovered bytes directly to the step that needs them.
+- Keep production material out of CI logs, artifacts, caches and screenshots. No CI identity, repository or secret store should retain enough shares to recover.
 
 ## Local synthetic drill
 
-This script verifies a 2-of-3 split and combine without printing the recovered value.
+This Bash script creates three shares, recovers with the first two and compares the result with the original. A successful run exits with status 0 and prints nothing.
 
 ```bash
 #!/usr/bin/env bash
@@ -46,9 +41,9 @@ safeparts combine \
 cmp "$workdir/secret.bin" "$workdir/recovered.bin"
 ```
 
-This drill teaches split and combine. It does not validate a real backup. Before retiring a working copy, follow the [saved-backup checkpoint](../break-glass/#verify-saved-backup). Keep the examples here synthetic.
-
 ## Passphrase-protected drill
+
+This variant uses word shares and reads a temporary passphrase file for both commands.
 
 ```bash
 #!/usr/bin/env bash
@@ -79,11 +74,11 @@ safeparts combine \
 cmp "$workdir/secret.bin" "$workdir/recovered.bin"
 ```
 
-<h2 id="saved-backup-rehearsal">Synthetic saved-backup rehearsal</h2>
+## <span id="saved-backup-rehearsal">Synthetic saved-backup rehearsal</span>
 
-Run this with Bash, the installed CLI, and standard Unix tools. It uses only synthetic data, including a binary Secret with a NUL byte. It reads back three saved files and checks subsets 1/2 and 1/3 with Passphrase protection. Then it rehearses a wrong Passphrase and a saved backup of the wrong Secret: even valid Recovery shares can recover bytes that do not match the source.
+Run this example in Bash with the CLI and standard Unix tools. It reads back three saved shares and verifies pairs 1/2 and 1/3 against a binary file containing a NUL byte. It then tries a wrong passphrase and a valid backup of a different file. In both cases the script keeps the working copy until the corrected backup passes.
 
-All custody files sit in one temporary directory here only because this is a synthetic rehearsal. For real material, use the checkpoint's controlled session and separated custody, not this directory layout. The script keeps the synthetic working copy on each expected failure, corrects the saved backup, and verifies every saved share again before retirement. Its exit trap deletes the entire synthetic fixture; do not use that trap for a real source working copy that must survive a failed check.
+The exit trap deletes the entire practice directory. For real backups, [verify copies in separate custody](../break-glass/#verify-saved-backup) and keep the original outside temporary storage.
 
 ```bash
 # Synthetic saved-backup rehearsal
@@ -146,11 +141,11 @@ rm "$workdir/source.bin"
 printf '%s\n' 'PASS: corrected backup reverified before retirement'
 ```
 
-Only fixed status messages should appear. A missing PASS line or a nonzero script exit means the rehearsal did not complete. This exercises the procedure through existing commands; it is not a backup-verification feature or evidence about your real Recovery shares.
+A successful rehearsal prints four <samp>PASS</samp> lines and exits with status 0.
 
 ## CI drill
 
-A safe CI drill uses synthetic data and proves that the checked-in code can still round-trip.
+This manually triggered GitHub Actions workflow builds the CLI from the Safeparts repository and runs the first drill on a GitHub-hosted runner.
 
 ```yaml
 name: safeparts synthetic recovery drill
@@ -186,18 +181,9 @@ jobs:
 
 ## Guarded real recovery
 
-Use CI for real recovery only after a security review. A CI runner often expands access through logs, environment variables, caches, artifacts, and administrator visibility.
+For a live incident, use the [emergency procedure](../break-glass/#recovery-procedure). Moving real recovery into CI requires a separate security review covering runner access, administrators, logs, caches and artifacts.
 
-If a job must combine real shares:
-
-- trigger it manually;
-- use a hardened or self-hosted runner;
-- gather shares only for the approved session, then restore separated custody; never retain enough shares in one secret backend;
-- mask variables, but do not rely on masking as the primary control;
-- write recovered output to a private file;
-- pass the file to one reviewed step;
-- delete temporary files on exit;
-- rotate the recovered credential after use.
+If approved, trigger the job manually on an isolated runner. Collect the required shares only for that session. Mask variables and pass the recovered file to one reviewed step. Masking alone doesn't protect files or artifacts. Remove temporary files on exit, return shares to separate custody and rotate the credential after use.
 
 ## When to use the Rust library
 

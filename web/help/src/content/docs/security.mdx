@@ -1,62 +1,56 @@
 ---
 title: Security model
-description: Understand the Safeparts threat model, safe storage rules, and passphrase trade-offs.
+description: How storage, delivery and passphrase choices affect who can recover a secret.
 ---
 
-import { Steps } from '@astrojs/starlight/components';
-
-Safeparts reduces single points of failure. It does not choose safe holders, protect your storage locations, or stop someone with enough distinct, valid shares from the same split and the original passphrase, if used, from recovering the secret.
+In a 2-of-3 plan, emailing one share to each holder can leave all three in your Sent folder. Anyone with access to that account would have enough shares to recover.
 
 ## What to assume
 
-- Anyone with enough distinct, valid shares from the same split can recover the secret, with the original passphrase if protection was enabled.
-- Fewer than the threshold number of shares do not reveal secret contents. Packets expose metadata, including threshold, share count, encryption status, and payload length.
-- If too many shares are lost, recovery is impossible.
-- A passphrase adds another requirement, but it does not fix a weak storage plan.
+In a 3-of-5 plan, any three distinct, valid shares from the same split can recover the secret. If you added a passphrase, recovery also requires that exact passphrase. Safeparts has no list of approved holders and cannot enforce your approval process.
 
-In a 3-of-5 plan, for example, any three distinct, valid shares from the same split can recover, with the original passphrase if used. Two shares are not enough, and the plan can still survive two unavailable holders.
-
-For support requests and audit records, use synthetic examples rather than live shares, passphrases, or recovered output.
+With one share per person, two people can be unavailable. If three holders lose their only copies for good, the other two shares won’t be enough. Fewer shares than the threshold reveal no secret contents, though each packet exposes details such as the threshold, share count, encryption status and payload length.
 
 ## Storage and transport rules
 
-Keep fewer recovery shares than the threshold in every account, device, location, administrator domain, and transport channel. Apply this rule both while storing recovery shares and while moving them to their custodians. A single recovery share still needs the same careful handling as the secret.
+### Plans that require two or more shares
 
-<Steps>
-1. Choose independent custodians and control boundaries before you split the secret.
-2. Check that no vault, safe, drive, ticket, repository, CI secret store, administrator, or delivery channel can collect enough recovery shares to meet the threshold.
-3. Keep a custody record that names the holder or role for each recovery share without storing its text.
-4. Practice recovery with synthetic data, then complete the [saved-backup checkpoint](../it-devops-guide/break-glass/#verify-saved-backup) on the actual custody copies before retiring the working copy or declaring the backup established. The drill alone cannot validate those copies.
-5. Rotate the underlying secret after operational recovery or suspected exposure. A controlled setup verification follows the checkpoint's custody and cleanup rules; if those controls fail, rotate and verify a fresh backup.
-</Steps>
+Keep fewer recovery shares than the threshold in every account, device, location, administrator domain, and transport channel. Protect each share as carefully as the original secret.
 
-Splitting initially creates all recovery shares in the controlled setup environment. Verification and recovery also require temporary aggregation of at least the threshold. Authorize and limit these sessions, then remove temporary material and restore separated custody. This is not permission to retain enough shares in one account, device, administrator domain, or transport channel. Keep the known-good working copy if setup verification fails; correct or recreate the backup and verify again before proceeding.
+Include synced folders, backups and anyone who can reset account access. Distribute the shares so that one person or service can't collect enough to recover, and losing access to a single account or location still leaves enough shares available.
+
+### Plans that require one share
+
+Every location holding a share already meets the threshold. Recovery also requires the original passphrase if you used one.
+
+### Custody records and verification
+
+A custody record needs each holder's name and contact details. Leave out the share text. Use sample data for support requests.
+
+Limit access to the machine while it holds multiple shares during setup, verification or recovery. Return the shares to separate storage afterward. Before retiring the original, [verify the saved copies](../it-devops-guide/break-glass/#verify-saved-backup).
 
 ## Passphrases
 
-When you add a passphrase, Safeparts encrypts the secret before splitting it. Recovery then requires both enough shares and the passphrase.
+With a passphrase, Safeparts encrypts the secret before splitting it. Anyone who collects enough shares can try to guess the passphrase offline, so choose one that's hard to guess.
 
-Use a passphrase when shares may travel through higher-risk environments, when share holders should not be enough on their own, or when policy requires a knowledge factor.
-
-Keep the passphrase separate from the shares. If the same person, vault, or device can provide both the passphrase and enough shares, the extra protection is mostly procedural.
+Keep the passphrase separate from the shares. Check that you can still retrieve it in the emergency you're planning for. For example, if the secret unlocks your password manager, keeping the only copy of the passphrase inside that manager will lock you out. Safeparts can't reset it.
 
 ## Local execution boundaries
 
-The web app performs split and combine in your browser through WASM. The CLI and TUI run locally on your machine.
-
-The web app processes secrets and recovery shares locally in your browser. Loading the website makes ordinary network requests; local processing is not a guarantee against exposure by extensions, clipboard sync, or screen recording. Use a trusted browser and device. Pasting sensitive data into another service, using a modified build, or saving it in an unsafe location can also expose it.
+The web app loads over the network and uses WebAssembly to split and combine in your browser. The desktop beta, CLI and TUI also process the data on your device. Use a build and a device you trust. A modified app, a screen recorder or a clipboard that syncs across devices can expose what you enter or recover.
 
 ### Browser writing assistance
 
-The web app asks browsers to disable spellchecking, autocorrection, and automatic capitalization in Secret, Recovery-share, and passphrase fields. These settings reduce exposure to writing-assistance services and help keep your input unchanged.
+The web app asks the browser to turn off spellchecking, autocorrection and automatic capitalization in secret, recovery share and passphrase fields. This reduces the chance that writing tools will process or change your text.
 
-They do not guarantee a trustworthy browser, extension environment, or clipboard. Safeparts cannot control extensions or all browser-provider features. Use a browser and device you trust, review writing-assistance settings, and avoid clipboard sync or history for sensitive text. This mitigation does not mean that a disclosure was observed.
+Safeparts cannot control extensions, every browser provider feature or the clipboard. Review your browser's writing settings and avoid clipboard history and sync for sensitive text.
 
 ## If something goes wrong
 
-- If one share is lost, check whether enough shares still remain. If yes, recover, rotate the underlying secret, and create a new split.
-- If one share may have been copied, treat that share as compromised.
-- If enough shares may have been copied to meet the threshold, treat the original secret as compromised.
-- If recovery happens on an untrusted machine, rotate the recovered credential as soon as possible.
+- If a share goes missing, [count the remaining usable shares](../recover/). If you can still recover, replace the credential and split the replacement.
+- If someone may have copied a share without permission, treat it as compromised. If they may have copied enough shares to meet the threshold, assume the secret itself is compromised.
+- After using a recovered credential, or if you suspect exposure, rotate it at the service that issued it. Splitting the same credential again leaves the old set usable.
 
-For implementation details, see [how Safeparts works](../project/) and [technical design](../technical-design/).
+A controlled backup check doesn't require rotation by itself. If you can't trust the machine or confirm cleanup, rotate the credential as soon as possible and verify a fresh backup.
+
+For the details behind these limits, see [how Safeparts works](../project/) and the [technical design](../technical-design/).

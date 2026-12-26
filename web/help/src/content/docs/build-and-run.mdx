@@ -1,26 +1,30 @@
 ---
 title: Install and self-host
-description: Install release artifacts, build Safeparts from source, and run the web and docs sites locally.
+description: Download and verify Safeparts for your computer, build from source or run the web app and help site locally.
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 
 ## Release downloads
 
-Download [CLI and TUI archives for Linux, Windows, and macOS](https://github.com/connectedloops/safeparts/releases/latest) from the latest stable release. Choose the archive for your operating system and processor. The filename starts with `safeparts-<version>-<platform>-<arch>` and ends in `.tar.gz` on Linux and macOS or `.zip` on Windows.
+The desktop beta includes builds for [Windows x64](#windows-beta) and [Apple silicon Macs](#mac-beta). The [web app](../web-ui/) needs no installation.
 
-For example, the v0.3.1 terminal archive for Apple silicon is `safeparts-0.3.1-macos-aarch64.tar.gz`. Windows and Mac share a separate desktop prerelease.
+### <span id="terminal">Terminal tools for Linux, Windows and macOS</span>
+
+The stable release includes [CLI and TUI archives for Linux, Windows, and macOS](https://github.com/connectedloops/safeparts/releases/latest). Download `SHA256SUMS.txt` and one archive. Each includes both tools. Filenames start with `safeparts-<version>-<platform>-<arch>` and end in `.tar.gz` on Linux and macOS or `.zip` on Windows.
+
+Look for `x86_64` on an Intel Mac or x64 PC and `aarch64` on an Apple silicon Mac. For example, the v0.3.1 archive for Apple silicon is `safeparts-0.3.1-macos-aarch64.tar.gz`. [Verify the archive](#checksum) before extracting it.
 
 Historical GUI installers are unsupported. If you used one of those apps, see [recovery from retired desktop apps](../desktop/#retired-apps).
 
 ### <span id="windows-beta">Safeparts Desktop for Windows (beta)</span>
 
-On a Windows x64 PC, open [Safeparts Desktop 0.1.0 Beta 4](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4) and download `SHA256SUMS.txt` and one of these files:
+On a Windows x64 PC, open [Safeparts Desktop 0.1.0 Beta 4](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4) and download `SHA256SUMS.txt` and one of these files.
 
 - `Safeparts-Portable-x64.exe` runs without installation. It unpacks the app into a private temporary folder and removes the files on normal exit.
 - `Safeparts-folder-x64.zip` lets you choose where to keep the app and its libraries.
 
-The beta is unsigned. Windows may ask for confirmation. Verify your download below before opening it.
+The Windows beta is unsigned. Windows may ask for confirmation. [Verify your download](#checksum) before opening it.
 
 The MIT license covers Safeparts only. For library notices and source code, see `Windows-Third-Party-Notices.zip`, `MinGW-Sources.zip` and `qtbase-everywhere-src-6.9.1.tar.xz` on the release page. You don't need these files to run the app.
 
@@ -30,7 +34,7 @@ The Mac build is for Apple silicon only. It targets macOS 15.5, but we haven't v
 
 From [Safeparts Desktop 0.1.0 Beta 4](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4), download `Safeparts-Desktop-0.1.0-beta.4-macos-arm64.zip` and `SHA256SUMS.txt`. The ZIP includes `Third-Party-Licenses.txt` beside `Safeparts.app`. You don't need `LGPL-Sources.tar.xz` to run the app.
 
-### Verify the SHA-256 checksum
+### <span id="checksum">Verify the SHA-256 checksum</span>
 
 Save the downloaded file and `SHA256SUMS.txt` from the same trusted release in a new folder. In that folder, run the command for your download. For the CLI and TUI, replace the example filename with yours.
 
@@ -43,7 +47,7 @@ Save the downloaded file and `SHA256SUMS.txt` from the same trusted release in a
 | Windows beta ZIP, PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\Safeparts-folder-x64.zip` |
 | Windows CLI/TUI, PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\safeparts-release.zip` |
 
-Compare all 64 hexadecimal characters with the manifest entry for that exact filename; letter case does not matter. **Stop on a mismatch or missing entry.** A matching hash checks the download against the manifest, not the trustworthiness of its publisher.
+Compare all 64 characters with the entry for that filename in `SHA256SUMS.txt`, ignoring letter case. **Stop on a mismatch or missing entry.** The checksum verifies the file against the manifest. It can't establish who published it.
 
 For the Windows beta, run the verified EXE or extract the whole ZIP and open `Safeparts.exe` inside the folder. Keep the other files with it.
 
@@ -51,36 +55,36 @@ For the Mac beta, unzip the verified archive, move Safeparts to Applications, an
 
 ### Install the CLI and TUI
 
-Only after the hash matches, extract into a new release directory:
+Once the hash matches, replace the example archive name with yours and extract it into a new folder.
 
 - Linux/macOS: `mkdir safeparts-release`, then `tar -xzf safeparts-release.tar.gz -C safeparts-release`.
 - Windows PowerShell: `Expand-Archive -LiteralPath .\safeparts-release.zip -DestinationPath .\safeparts-release`.
 
-Windows command references: [Get-FileHash](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash) and [Expand-Archive](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.archive/expand-archive).
+Microsoft documents [Get-FileHash](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash) and [Expand-Archive](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.archive/expand-archive).
 
 <Steps>
-1. Add the extracted directory containing the binaries to your user <span class="token token--mono">PATH</span>, then open a new terminal. Alternatively, run from that directory using `./safeparts` on Linux/macOS or `.\safeparts.exe` in PowerShell.
-2. Run <span class="token token--mono">safeparts --help</span>; it should print CLI usage.
-3. In an interactive terminal, run <span class="token token--mono">safeparts-tui</span>. Press <kbd>F1</kbd> for help and <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Q</kbd></span> to quit.
+1. Open the versioned folder inside `safeparts-release`. You can add it to your `PATH` to run either tool from any directory in a new terminal.
+2. For [CLI help](../cli/), run `./safeparts --help` on Linux or macOS, or `.\safeparts.exe --help` in PowerShell.
+3. Launch the [interactive terminal](../tui/) with `./safeparts-tui` or `.\safeparts-tui.exe`. Press <kbd>F1</kbd> for help or <kbd>Ctrl</kbd>+<kbd>Q</kbd> to quit.
 </Steps>
 
 ## Build Rust binaries from source
 
-Follow the repository [onboarding prerequisites](https://github.com/connectedloops/safeparts/blob/main/docs/dev/onboarding.md) first. The commands below use Bash and start from the repository root; they are not PowerShell commands. Use the pinned Rust toolchain with `rustfmt` and `clippy`.
+Follow the repository [onboarding prerequisites](https://github.com/connectedloops/safeparts/blob/main/docs/dev/onboarding.md) first. Run these commands in Bash from the repository root. Use the pinned Rust toolchain with `rustfmt` and `clippy`.
 
 ```bash
 cargo build
 cargo test --all-features
 ```
 
-CI-style lint:
+Check formatting and run Clippy.
 
 ```bash
 cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 ```
 
-Release binaries:
+Build the optimized CLI and TUI in `target/release/`.
 
 ```bash
 cargo build --release -p safeparts -p safeparts_tui
@@ -88,11 +92,9 @@ cargo build --release -p safeparts -p safeparts_tui
 
 ## Web app
 
-The web app lives in <span class="token token--mono">web/</span>. It requires a WASM build step.
-
 Complete [onboarding](https://github.com/connectedloops/safeparts/blob/main/docs/dev/onboarding.md) for Rust/rustup, Bun, Node, and Bash. The WASM script may install or replace pinned `wasm-pack` and `wasm-bindgen-cli` versions and download the WASM target.
 
-From the repository root:
+Build the WebAssembly module and start the development server from the repository root.
 
 ```bash
 cd web
@@ -105,16 +107,16 @@ Open [http://localhost:5173](http://localhost:5173).
 
 ## Self-host the Web app with Docker
 
-Use Docker when you want to serve Safeparts on infrastructure you control. This route is separate from hosted-provider deployment. It builds WASM, the Web app, and the bilingual help site, then serves only the static output from an unprivileged Nginx image. There is no backend or telemetry, and Secrets and Recovery shares stay in the browser.
+The image serves the app, WebAssembly module and bilingual help as static files through unprivileged Nginx. The app runs in the browser without a backend or telemetry.
 
-From the repository root, build and start the image:
+Run these commands from the repository root to serve the site on this computer.
 
 ```bash
 docker build --pull --tag safeparts-webui --file web/Dockerfile .
-docker run --detach --name safeparts-web --publish 8080:8080 safeparts-webui
+docker run --detach --name safeparts-web --publish 127.0.0.1:8080:8080 safeparts-webui
 ```
 
-Wait for Docker to report a healthy container, then check the application:
+Once `docker inspect` reports `healthy`, check the app and help routes with `curl`.
 
 ```bash
 docker inspect --format '{{.State.Health.Status}}' safeparts-web
@@ -126,13 +128,13 @@ curl --fail --silent --show-error http://localhost:8080/help/ar/ >/dev/null
 
 Open [http://localhost:8080](http://localhost:8080). English help is at [http://localhost:8080/help/](http://localhost:8080/help/), and Arabic help is at [http://localhost:8080/help/ar/](http://localhost:8080/help/ar/).
 
-To run the same container route, asset, header, health, and offline-startup checks used by CI:
+For the same checks as CI, including headers, assets and offline startup, run the container test.
 
 ```bash
 bash web/tests/container-smoke.sh
 ```
 
-Remove the container when you are done:
+Remove the container when you are done.
 
 ```bash
 docker rm --force safeparts-web
@@ -140,9 +142,7 @@ docker rm --force safeparts-web
 
 ## Help site
 
-The help site lives in <span class="token token--mono">web/help/</span> and is served under <span class="token token--mono">/help/</span>.
-
-Start a fresh shell at the repository root, with the onboarding tools installed:
+To work on help pages, start a second terminal at the repository root with the onboarding tools installed.
 
 ```bash
 cd web/help
@@ -152,7 +152,7 @@ bun run dev
 
 Open [http://localhost:4321/help/](http://localhost:4321/help/).
 
-Build the static help site:
+To build the static help site, run this command in `web/help/`.
 
 ```bash
 bun run build
