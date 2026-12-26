@@ -137,26 +137,22 @@ test.describe('Docs Site Accessibility @full', () => {
     expect(bounds.cancelGap).toBeGreaterThanOrEqual(0)
   })
 
-  test('Docs are dark-only (no light theme toggle)', async ({ page }) => {
-    await gotoDocs(page, '/help/')
-    
-    // Wait for page to fully load
-    await page.waitForLoadState('networkidle')
-    
-    // There should be no theme toggle button
-    const themeToggle = page.locator('starlight-theme-select, [aria-label*="theme" i], [aria-label*="مظهر" i]')
-    await expect(themeToggle).toHaveCount(0)
-    
-    // Verify dark theme is enforced via localStorage
-    const starlightTheme = await page.evaluate(() => localStorage.getItem('starlight-theme'))
-    expect(starlightTheme).toBe('dark')
-    
-    // Verify the page has dark theme styling applied
-    const htmlDataTheme = await page.locator('html').getAttribute('data-theme')
-    expect(htmlDataTheme).toBe('dark')
-  })
-
   for (const locale of ['', 'ar/']) {
+    test(`Docs stay dark with a light system preference: ${locale || 'en'}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: 'light' })
+      await page.addInitScript(() => localStorage.setItem('starlight-theme', 'light'))
+      await gotoDocs(page, `/help/${locale}`)
+      await page.waitForLoadState('networkidle')
+
+      const themeToggle = page.locator('starlight-theme-select, [aria-label*="theme" i], [aria-label*="مظهر" i]')
+      await expect(themeToggle).toHaveCount(0)
+      expect(await page.evaluate(() => localStorage.getItem('starlight-theme'))).toBe('dark')
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+      await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
+      await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(11, 27, 43)')
+      await expect(page.locator('main .hero')).toHaveCSS('background-color', 'rgb(16, 44, 72)')
+    })
+
     test(`Full help title fits at 320px: ${locale || 'en'}`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 640 })
       await gotoDocs(page, `/help/${locale}`)
@@ -176,16 +172,34 @@ test.describe('Docs Site Accessibility @full', () => {
     for (const slug of ['', 'getting-started/', 'recover/', 'web-ui/', 'technical-design/']) {
       test(`Predictable localized links: ${locale}${slug || 'index'}`, async ({ page }) => {
         await gotoDocs(page, `/help/${locale}${slug}`)
-        const appLinks = page.locator('a[href="/"][target="_blank"]')
-        expect(await appLinks.count()).toBeGreaterThan(0)
+        const headerApp = page.locator('header a.app-link')
+        await expect(headerApp).toBeVisible()
+        await expect(headerApp).toHaveAttribute('href', '/')
+        const articleApp = page.locator('main a[href="/"]')
+        await expect(articleApp).toHaveCount(slug === 'technical-design/' ? 0 : 1)
+        if (slug !== 'technical-design/') await expect(articleApp).toBeVisible()
+
+        const appLinks = page.locator('a[href="/"]')
         for (const link of await appLinks.all()) {
-          await expect(link).toContainText(notice)
+          const inMenu = await link.evaluate(el => el.classList.contains('app-link'))
+          const articleText = locale ? 'افتح تطبيق الويب' : slug ? 'Open the web app' : 'open the web app'
+          const text = inMenu ? (locale ? 'التطبيق' : 'App') : articleText
+          const action = inMenu ? (locale ? 'افتح التطبيق' : 'Open app') : articleText
+          const name = `${action} (${notice})`
+          await expect(link).toHaveText(text)
+          await expect(link).not.toHaveAttribute('title', /new tab|علامة تبويب جديدة/i)
+          await expect(link).toHaveAttribute('aria-label', name)
+          const icon = link.locator('svg')
+          await expect(icon).toHaveCount(1)
+          await expect(icon).toHaveAttribute('aria-hidden', 'true')
           // Starlight also renders a hidden mobile copy of the social links.
           if (await link.isVisible()) {
-            await expect(link).toHaveAccessibleName(new RegExp(notice))
+            await expect(icon).toBeVisible()
+            await expect(link).toHaveAccessibleName(name)
           }
-          await expect(link).toHaveAttribute('rel', /noopener/)
-          await expect(link).toHaveAttribute('rel', /noreferrer/)
+          await expect(link).toHaveAttribute('target', '_blank')
+          await expect(link).toHaveAttribute('rel', /\bnoopener\b/)
+          await expect(link).toHaveAttribute('rel', /\bnoreferrer\b/)
         }
         await expect(page.locator('a[target="_blank"]:not([href="/"])')).toHaveCount(0)
         const references = page.locator('a[href^="https://"]')
@@ -193,10 +207,6 @@ test.describe('Docs Site Accessibility @full', () => {
         for (const link of await references.all()) {
           await expect(link).not.toHaveAttribute('target', '_blank')
         }
-        const headerApp = page.locator('header a.app-link')
-        await expect(headerApp).toHaveAccessibleName(
-          locale ? 'افتح التطبيق (علامة تبويب جديدة)' : 'Open app (new tab)',
-        )
       })
     }
 

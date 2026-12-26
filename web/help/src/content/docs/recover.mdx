@@ -3,6 +3,8 @@ title: Recover a secret
 description: Combine saved shares in the browser or a terminal and recover the original text or file.
 ---
 
+import { Icon } from '@astrojs/starlight/components';
+
 Use <samp>Combine</samp> with distinct shares from the same split and the original passphrase if you used one. For a 2 of 3 backup, shares 1 and 3 work together even if share 2 is missing.
 
 Bring the shares together on a trusted device for the recovery session. If you're short of shares, contact the other holders or look for another backup. Creating a new split won't replace a missing share.
@@ -11,7 +13,7 @@ Bring the shares together on a trusted device for the recovery session. If you'r
 
 The [web app](../web-ui/#combine) accepts <samp>Words</samp> (mnemo-words) and <samp>Letters</samp> (base64url) shares. For other formats, files or data that isn't UTF-8 text, [use the terminal](#recover-a-file).
 
-1. <a href="/" target="_blank" rel="noopener noreferrer">Open the web app (new tab)</a> and select <samp>Combine</samp>.
+1. <a href="/" target="_blank" rel="noopener noreferrer" aria-label="Open the web app (new tab)">Open the web app<Icon name="external" /></a> and select <samp>Combine</samp>.
 2. Paste one complete share per box and check the detected format.
 3. Enter the passphrase if required and click <samp>Combine</samp>. The result appears under <samp>Recovered secret</samp>.
 
