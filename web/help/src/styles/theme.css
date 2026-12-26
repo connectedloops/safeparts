@@ -124,6 +124,19 @@ body::after {
   }
 }
 
+/* Mirror Pagefind's physical offsets and keep Starlight's space for Cancel. */
+[dir='rtl'] #starlight__search .pagefind-ui__form::before {
+  inset-inline: calc(20px * var(--pagefind-ui-scale)) auto;
+}
+
+[dir='rtl'] #starlight__search .pagefind-ui__search-input {
+  padding-inline: calc(54px * var(--pagefind-ui-scale)) calc(70px * var(--pagefind-ui-scale));
+}
+
+[dir='rtl'] #starlight__search .pagefind-ui__search-clear {
+  inset-inline-start: auto;
+}
+
 /* The help home keeps the sidebar and has no artwork beside the introduction. */
 [data-has-sidebar] main .hero {
   grid-template-columns: 100%;

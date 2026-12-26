@@ -101,6 +101,42 @@ test.describe('Docs Site Accessibility @full', () => {
     await expect(page.locator('main span[dir="ltr"]').filter({ hasText: /^k - 1$/ })).toBeVisible()
   })
 
+  test('Arabic search controls fit at 320px', async ({ page }) => {
+    test.skip(!process.env.PLAYWRIGHT_BASE_URL, 'Pagefind is only available in the built help site')
+    await page.setViewportSize({ width: 320, height: 640 })
+    await gotoDocs(page, '/help/ar/')
+    await page.getByRole('button', { name: 'ابحث' }).click()
+    const dialog = page.getByRole('dialog', { name: 'ابحث' })
+    await dialog.getByPlaceholder('ابحث').fill('استرداد')
+    await expect(dialog.locator('.pagefind-ui__search-clear')).toBeVisible()
+
+    const bounds = await dialog.evaluate(async (root) => {
+      await document.fonts.ready
+      const form = root.querySelector('.pagefind-ui__form')!
+      const icon = getComputedStyle(form, '::before')
+      const input = form.querySelector('input')!
+      const padding = getComputedStyle(input)
+      const { left, right } = input.getBoundingClientRect()
+      const clear = form.querySelector('.pagefind-ui__search-clear')!.getBoundingClientRect()
+      const cancel = root.querySelector('[data-close-modal]')!.getBoundingClientRect()
+      const iconRight = form.getBoundingClientRect().right - parseFloat(icon.right)
+      return {
+        iconInset: right - iconRight,
+        iconWidth: parseFloat(icon.width),
+        rightPadding: parseFloat(padding.paddingRight),
+        clearInset: clear.left - left,
+        clearWidth: clear.width,
+        leftPadding: parseFloat(padding.paddingLeft),
+        cancelGap: left - cancel.right,
+      }
+    })
+    expect(bounds.iconInset).toBeGreaterThanOrEqual(0)
+    expect(bounds.iconInset + bounds.iconWidth).toBeLessThanOrEqual(bounds.rightPadding)
+    expect(bounds.clearInset).toBeGreaterThanOrEqual(0)
+    expect(bounds.clearInset + bounds.clearWidth).toBeLessThanOrEqual(bounds.leftPadding)
+    expect(bounds.cancelGap).toBeGreaterThanOrEqual(0)
+  })
+
   test('Docs are dark-only (no light theme toggle)', async ({ page }) => {
     await gotoDocs(page, '/help/')
     
