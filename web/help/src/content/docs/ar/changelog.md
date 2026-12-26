@@ -53,6 +53,8 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 ### إصلاحات
 
+- <span dir="ltr">fix&#40;help&#41;&#58; keep Arabic search controls inside the input ([86cb949](https://github.com/connectedloops/safeparts/commit/86cb949e5106813039c1536735ea136b6293d3d5))</span>
+- <span dir="ltr">fix&#40;help&#41;&#58; fit both localized titles in the mobile header ([c1079fb](https://github.com/connectedloops/safeparts/commit/c1079fb69148ff3eb3beaf6d383bc96f412b9979))</span>
 - <span dir="ltr">fix&#40;desktop&#41;&#58; require deliberate correction after a rejected count ([a1b7126](https://github.com/connectedloops/safeparts/commit/a1b7126f6b34de75b8f58480a8ae4ea7db90d371))</span>
 - <span dir="ltr">fix&#40;desktop&#41;&#58; retain a visible share above the results scroll boundary ([2900fb6](https://github.com/connectedloops/safeparts/commit/2900fb65a6a8bd7693c7d96cd9179fa38429fd02))</span>
 - <span dir="ltr">fix&#40;desktop&#41;&#58; keep visible share cards in view on resize ([ce866b8](https://github.com/connectedloops/safeparts/commit/ce866b8f8a0f48b677c3646e200df317673b78bc))</span>
@@ -202,6 +204,8 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 ### التوثيق
 
+- <span dir="ltr">docs&#40;help&#41;&#58; illustrate splitting&#44; recovery and packet layout in both languages ([ffba3fb](https://github.com/connectedloops/safeparts/commit/ffba3fb63fc8bc90b373d0832f7523ccc60a5e44))</span>
+- <span dir="ltr">docs&#40;help&#41;&#58; organize English and Arabic guides around recovery and practice ([fa166c1](https://github.com/connectedloops/safeparts/commit/fa166c14e9dffe3d80b17e9ba1ed0b91a490936a))</span>
 - <span dir="ltr">docs&#40;desktop&#41;&#58; document the MinGW&#45;w64 Windows x64 beta ([89db365](https://github.com/connectedloops/safeparts/commit/89db365a09b4967d4fda1895e57bd202d01b56f5))</span>
 - <span dir="ltr">docs&#40;desktop&#41;&#58; align Qt workflow and verification guidance ([856dd46](https://github.com/connectedloops/safeparts/commit/856dd46ea75dfe82969a54f538eb9227b5e8fb38))</span>
 - <span dir="ltr">docs&#40;desktop&#41;&#58; guide Windows and Mac users through Beta 4 ([2b0845e](https://github.com/connectedloops/safeparts/commit/2b0845e9019ae54c003f63c4401414f3f712090e))</span>
@@ -274,6 +278,7 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 ### اختبارات
 
+- <span dir="ltr">test&#40;help&#41;&#58; check guide directory URLs and localized recovery links ([c47e194](https://github.com/connectedloops/safeparts/commit/c47e1946ab2528fa430aea9534634acfadd06c30))</span>
 - <span dir="ltr">test&#40;desktop&#41;&#58; load Windows system fonts for offscreen Qt checks ([cfbf840](https://github.com/connectedloops/safeparts/commit/cfbf840bf5097393422f344e5b44aec6c00d96b8))</span>
 - <span dir="ltr">test&#40;desktop&#41;&#58; cover Qt split requirements and result navigation ([5bafe6c](https://github.com/connectedloops/safeparts/commit/5bafe6cd1a1582afa530d4c2c21f31281bf112a1))</span>
 - <span dir="ltr">test&#40;desktop&#41;&#58; wait for live Qt controls in the Mac AX workflow ([345a211](https://github.com/connectedloops/safeparts/commit/345a21140fb4f0cfaa1137157a0c2dc9badea66a))</span>
