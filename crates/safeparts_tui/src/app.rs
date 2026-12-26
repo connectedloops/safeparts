@@ -835,7 +835,8 @@ impl App {
         self.render_footer(f, outer[2]);
 
         if self.show_help {
-            self.render_help(f, centered_rect(86, 86, area));
+            let height = if area.height < 30 { 100 } else { 86 };
+            self.render_help(f, centered_rect(86, height, area));
         }
 
         if let Some(modal) = self.modal.as_mut() {
@@ -913,15 +914,17 @@ impl App {
     fn render_split(&mut self, f: &mut Frame, area: Rect) {
         let layout = Layout::default()
             .direction(Direction::Horizontal)
-            .constraints([Constraint::Percentage(52), Constraint::Percentage(48)])
+            .constraints([Constraint::Percentage(55), Constraint::Percentage(45)])
             .split(area);
 
+        // Keep the five settings rows and at least one editor line at 80×24.
+        let tips_height = if layout[0].width < 54 { 6 } else { 4 };
         let left = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
-                Constraint::Min(10),
-                Constraint::Length(8),
-                Constraint::Length(4),
+                Constraint::Min(3),
+                Constraint::Length(7),
+                Constraint::Length(tips_height.min(area.height.saturating_sub(10))),
             ])
             .split(layout[0]);
 
@@ -954,17 +957,21 @@ impl App {
             ]),
         ];
 
+        let mut tips_block = self.block("Tips");
+        if left[2].height < tips_height {
+            tips_block = tips_block.borders(Borders::TOP | Borders::LEFT | Borders::RIGHT);
+        }
         let tips = Paragraph::new(tips)
-            .block(self.block("Tips"))
+            .block(tips_block)
             .wrap(Wrap { trim: true });
         f.render_widget(tips, left[2]);
 
         let right = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
-                Constraint::Length(3),
-                Constraint::Min(6),
-                Constraint::Min(6),
+                Constraint::Length(if layout[1].width < 46 { 4 } else { 3 }),
+                Constraint::Min(5),
+                Constraint::Min(5),
             ])
             .split(layout[1]);
 
@@ -978,7 +985,8 @@ impl App {
                 Style::default().fg(self.theme.dim),
             ),
         ]))
-        .block(self.block("Output"));
+        .block(self.block("Output"))
+        .wrap(Wrap { trim: true });
         f.render_widget(header, right[0]);
 
         let items = self
@@ -1045,7 +1053,7 @@ impl App {
             ]),
         ];
 
-        Table::new(rows, [Constraint::Length(12), Constraint::Min(0)])
+        Table::new(rows, [Constraint::Length(10), Constraint::Min(0)])
             .block(self.block("Settings"))
             .column_spacing(1)
     }
@@ -1053,12 +1061,14 @@ impl App {
     fn render_combine(&mut self, f: &mut Frame, area: Rect) {
         let layout = Layout::default()
             .direction(Direction::Horizontal)
-            .constraints([Constraint::Percentage(52), Constraint::Percentage(48)])
+            .constraints([Constraint::Percentage(55), Constraint::Percentage(45)])
             .split(area);
 
+        // The 47-column hint needs three lines when the value column is narrower.
+        let action_height = if layout[0].width < 60 { 3 } else { 1 };
         let left = Layout::default()
             .direction(Direction::Vertical)
-            .constraints([Constraint::Min(10), Constraint::Length(8)])
+            .constraints([Constraint::Min(3), Constraint::Length(4 + action_height)])
             .split(layout[0]);
 
         {
@@ -1067,14 +1077,14 @@ impl App {
         }
         f.render_widget(&self.combine_shares_text, left[0]);
 
-        f.render_widget(self.combine_settings_table(), left[1]);
+        f.render_widget(self.combine_settings_table(action_height), left[1]);
 
         let right = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
                 Constraint::Length(5),
-                Constraint::Min(6),
-                Constraint::Min(6),
+                Constraint::Min(5),
+                Constraint::Min(5),
             ])
             .split(layout[1]);
 
@@ -1125,7 +1135,7 @@ impl App {
         f.render_widget(base64_view, right[2]);
     }
 
-    fn combine_settings_table(&self) -> Table<'_> {
+    fn combine_settings_table(&self, action_height: u16) -> Table<'_> {
         let rows = vec![
             settings_row(
                 "encoding",
@@ -1144,14 +1154,24 @@ impl App {
             ),
             Row::new(vec![
                 Cell::from(Span::styled("actions", Style::default().fg(self.theme.dim))),
-                Cell::from(Span::styled(
-                    "Enter combine • Ctrl+L load files • Ctrl+S save",
-                    Style::default().fg(self.theme.dim),
-                )),
-            ]),
+                {
+                    let hint = "Enter combine • Ctrl+L load files • Ctrl+S save";
+                    let text = if action_height > 1 {
+                        Text::from(
+                            hint.split_inclusive('•')
+                                .map(|part| Line::from(part.trim()))
+                                .collect::<Vec<_>>(),
+                        )
+                    } else {
+                        Text::from(hint)
+                    };
+                    Cell::from(text).style(Style::default().fg(self.theme.dim))
+                },
+            ])
+            .height(action_height),
         ];
 
-        Table::new(rows, [Constraint::Length(12), Constraint::Min(0)])
+        Table::new(rows, [Constraint::Length(10), Constraint::Min(0)])
             .block(self.block("Settings"))
             .column_spacing(1)
     }
@@ -1164,7 +1184,7 @@ impl App {
             .title(" Help ")
             .border_style(Style::default().fg(self.theme.border));
 
-        let content = vec![
+        let mut content = vec![
             Line::from(Span::styled("safeparts-tui", self.theme.heading)),
             Line::from(""),
             Line::from(Span::styled(
@@ -1199,6 +1219,9 @@ impl App {
             Line::from("  wrapped mnemonics: separate shares with a blank line"),
         ];
 
+        if content.len() + 2 > usize::from(area.height) {
+            content.retain(|line| line.width() > 0);
+        }
         let p = Paragraph::new(content)
             .block(block)
             .alignment(Alignment::Left)
