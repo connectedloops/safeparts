@@ -5,7 +5,7 @@
 @layer base {
   html {
     @apply font-sans;
-    color-scheme: light;
+    color-scheme: dark;
   }
 
   html[lang="ar"] {
@@ -13,15 +13,15 @@
   }
 
   body {
-    @apply min-h-screen bg-white text-base text-navy antialiased;
+    @apply min-h-screen bg-canvas text-base text-ink antialiased;
   }
 
   ::selection {
-    @apply bg-action text-white;
+    @apply bg-mint text-canvas;
   }
 
   :focus-visible {
-    @apply outline outline-2 outline-offset-2 outline-action;
+    @apply outline outline-2 outline-offset-2 outline-mint;
   }
 
   button:disabled {
@@ -43,7 +43,7 @@
   }
 
   .tagline {
-    @apply order-last basis-full text-sm text-mint lg:order-none lg:flex-1 lg:border-s lg:border-white/30 lg:ps-5;
+    @apply order-last basis-full text-sm text-muted lg:order-none lg:flex-1 lg:border-s lg:border-muted/25 lg:ps-5;
   }
 
   .utilities,
@@ -56,15 +56,15 @@
   }
 
   .utility {
-    @apply grid min-h-9 min-w-9 place-items-center rounded-md transition-colors hover:bg-white/10 focus-visible:outline-white sm:min-h-11 sm:min-w-11;
+    @apply grid min-h-9 min-w-9 place-items-center rounded-md text-mint hover:bg-mint/10 hover:text-ink sm:min-h-11 sm:min-w-11;
   }
 
   .languages {
-    @apply ms-1 gap-0.5 border-s border-white/30 ps-1 text-sm sm:ms-3 sm:ps-3;
+    @apply ms-1 gap-0.5 border-s border-muted/25 ps-1 text-sm sm:ms-3 sm:ps-3;
   }
 
   .languages [aria-pressed="true"] {
-    @apply bg-mint text-navy;
+    @apply bg-mint text-canvas;
   }
 
   .operations {
@@ -76,20 +76,20 @@
   }
 
   .operation-tab[aria-selected="false"]:hover {
-    @apply bg-mint text-navy;
+    @apply bg-mint/10 text-ink;
   }
 
   .operation-tab[aria-selected="true"] {
-    @apply text-action;
+    @apply text-mint;
   }
 
   .operation-tab[aria-selected="true"]::after {
-    @apply absolute inset-x-0 bottom-0 border-b-[3px] border-graphic;
+    @apply absolute inset-x-0 bottom-0 border-b-[3px] border-mint;
     content: "";
   }
 
   .operation-panel {
-    @apply rounded-xl bg-mint px-4 py-5 sm:p-8;
+    @apply rounded-xl bg-navy px-4 py-5 sm:p-8;
   }
 
   .operation-heading {
@@ -111,12 +111,12 @@
   .input,
   .input-stepper-shell,
   .encoding-option {
-    @apply w-full rounded-lg border border-field bg-white;
+    @apply w-full rounded-lg border border-muted/65 bg-canvas;
   }
 
   .input,
   .input-stepper-shell {
-    @apply min-h-12 focus-within:border-action focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-action;
+    @apply min-h-12 focus-within:border-mint focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-mint;
   }
 
   .input {
@@ -125,7 +125,7 @@
 
   .input[aria-invalid="true"],
   .input-stepper-shell:has([aria-invalid="true"]) {
-    @apply border-danger outline-danger;
+    @apply border-ink ring-1 ring-inset ring-ink;
   }
 
   textarea.input,
@@ -169,15 +169,15 @@
   }
 
   .stepper-button {
-    @apply grid h-10 w-10 place-items-center rounded-md bg-mint text-lg font-semibold text-action disabled:opacity-50;
+    @apply grid h-10 w-10 place-items-center rounded-md bg-mint/10 text-lg font-semibold text-mint enabled:hover:bg-mint/20 disabled:opacity-50;
   }
 
   .split-options {
-    @apply border-y border-line;
+    @apply border-y border-muted/25;
   }
 
   .split-options summary {
-    @apply flex min-h-12 cursor-pointer list-none items-center justify-between px-1 font-semibold text-action hover:text-navy;
+    @apply flex min-h-12 cursor-pointer list-none items-center justify-between px-1 font-semibold text-mint hover:text-ink;
   }
 
   .split-options summary::-webkit-details-marker {
@@ -194,44 +194,54 @@
   }
 
   .encoding-option {
-    @apply flex cursor-pointer items-start gap-3 p-3 transition-colors hover:border-action;
+    @apply flex cursor-pointer items-start gap-3 p-3 transition-colors hover:border-mint;
   }
 
   .encoding-option.selected {
-    @apply border-action ring-1 ring-inset ring-action;
+    @apply border-mint ring-1 ring-inset ring-mint;
   }
 
-  .flash {
-    @apply border-graphic bg-[#C5EFE6] ring-2 ring-graphic;
+  .input.flash,
+  .encoding-option.selected.flash {
+    @apply border-mint bg-mint/15 ring-2 ring-mint;
   }
 
   .btn-primary,
   .btn-secondary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 font-semibold transition-colors;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 font-semibold;
   }
 
   .btn-primary {
-    @apply min-h-12 min-w-40 bg-action text-white enabled:hover:bg-navy disabled:bg-[#526F78];
+    @apply min-h-12 min-w-40 bg-mint text-canvas enabled:hover:bg-mint/85 disabled:bg-muted/20 disabled:text-muted;
   }
 
   .btn-secondary {
-    @apply border border-action bg-white text-action hover:bg-action hover:text-white;
+    @apply border border-mint text-mint transition-colors hover:bg-mint/10;
   }
 
   .icon-button {
-    @apply inline-flex h-9 w-9 items-center justify-center rounded-md text-action transition-colors enabled:hover:bg-mint disabled:opacity-40;
+    @apply inline-flex h-9 w-9 items-center justify-center rounded-md text-mint transition-colors enabled:hover:bg-mint/10 disabled:opacity-40;
   }
 
   .icon-button svg {
     @apply h-5 w-5;
   }
 
+  .field-error,
   .alert-error {
-    @apply rounded-lg border-s-4 border-danger bg-white px-4 py-3 text-danger;
+    @apply border-s-4 border-ink font-semibold;
+  }
+
+  .field-error {
+    @apply ps-2 text-sm;
+  }
+
+  .alert-error {
+    @apply rounded-lg bg-canvas px-4 py-3;
   }
 
   .results {
-    @apply mt-6 border-t border-line pt-6;
+    @apply mt-6 border-t border-muted/25 pt-6;
   }
 
   .result-text {
@@ -239,10 +249,10 @@
   }
 
   .keycap {
-    @apply inline-block whitespace-nowrap rounded-md border border-line bg-mint px-2 py-1 font-mono text-sm leading-[1.375rem] text-navy;
+    @apply inline-block whitespace-nowrap rounded-md border border-muted/25 bg-canvas px-2 py-1 font-mono text-sm leading-[1.375rem] text-mint;
   }
 
   .footer-link {
-    @apply text-action underline underline-offset-4 hover:text-navy;
+    @apply text-mint underline underline-offset-4 hover:text-ink;
   }
 }

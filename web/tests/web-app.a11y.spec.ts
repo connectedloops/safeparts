@@ -1,6 +1,28 @@
 import { expect, test } from '@playwright/test'
 import { expectNoA11yViolations, waitForWasmReady } from './a11y-utils'
 
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`Web app stays dark with a ${colorScheme} system preference @smoke`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await page.goto('/')
+    await waitForWasmReady(page)
+
+    const canvas = 'rgb(11, 27, 43)'
+    const navy = 'rgb(16, 44, 72)'
+    await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', 'dark')
+    await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
+    await expect(page.locator('html')).toHaveCSS('background-color', canvas)
+    await expect(page.getByTestId('background-gradient')).toHaveCSS('background-color', canvas)
+    await expect(page.getByRole('tabpanel').locator('section')).toHaveCSS('background-color', navy)
+    await expect(page.getByRole('textbox')).toHaveCSS('background-color', canvas)
+
+    await page.getByRole('button', { name: 'العربية' }).click()
+    await page.getByRole('tab', { name: 'استعادة' }).click()
+    await expect(page.getByRole('tabpanel').locator('section')).toHaveCSS('background-color', navy)
+    await expect(page.locator('#recover-passphrase')).toHaveCSS('background-color', canvas)
+  })
+}
+
 test.describe('Web App Accessibility @smoke', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/')

@@ -50,7 +50,7 @@ export function EncodingSelector({
               value={opt.value}
               checked={isSelected}
               onChange={() => onChange(opt.value)}
-              className="mt-0.5 h-4 w-4 accent-action"
+              className="mt-0.5 h-4 w-4 accent-mint"
             />
             <span>
               <span className="field-label">{opt.label}</span>
