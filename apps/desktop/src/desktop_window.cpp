@@ -725,13 +725,13 @@ protected:
     void resizeEvent(QResizeEvent *event) override {
         auto *bar = verticalScrollBar();
         const int offset = bar->value() - result_->y();
-        const bool onResults = result_->isVisible() && offset >= 0;
         auto *focus = window()->focusWidget();
-        auto *card = onResults && generatedRows_ && focus && generatedRows_->isAncestorOf(focus)
+        auto *card = generatedRows_ && focus && focus->isVisible() && generatedRows_->isAncestorOf(focus)
                          ? focus->parentWidget() : nullptr;
         // Don't jump back to a focused share that the user scrolled past.
         const QRect oldViewport(QPoint(), event->oldSize());
         const bool keepCard = card && oldViewport.intersects(QRect(card->mapTo(viewport(), QPoint()), card->size()));
+        const bool onResults = result_->isVisible() && (offset >= 0 || keepCard);
         const bool atEnd = keepCard && bar->value() == bar->maximum();
         form_->fit(viewport()->height());
         result_->fit(viewport()->height());
