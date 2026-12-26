@@ -109,13 +109,8 @@
   }
 
   .input,
-  .input-stepper-shell,
-  .encoding-option {
-    @apply w-full rounded-lg border border-muted/65 bg-canvas;
-  }
-
-  .input,
   .input-stepper-shell {
+    @apply w-full rounded-lg border border-muted/65 bg-canvas;
     @apply min-h-12 focus-within:border-mint focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-mint;
   }
 
@@ -172,10 +167,6 @@
     @apply grid h-10 w-10 place-items-center rounded-md bg-mint/10 text-lg font-semibold text-mint enabled:hover:bg-mint/20 disabled:opacity-50;
   }
 
-  .split-options {
-    @apply border-y border-muted/25;
-  }
-
   .split-options summary {
     @apply flex min-h-12 cursor-pointer list-none items-center justify-between px-1 font-semibold text-mint hover:text-ink;
   }
@@ -191,14 +182,6 @@
 
   .split-options details[open] summary::after {
     @apply translate-y-0.5 rotate-[225deg];
-  }
-
-  .encoding-option {
-    @apply flex cursor-pointer items-start gap-3 p-3 transition-colors hover:border-mint;
-  }
-
-  .encoding-option.selected {
-    @apply border-mint ring-1 ring-inset ring-mint;
   }
 
   .input.flash {

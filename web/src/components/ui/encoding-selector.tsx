@@ -1,43 +1,36 @@
 import { useId } from "react";
 
+import type { Strings } from "../../i18n";
 import { cn } from "../../lib/cn";
 
-type Encoding = "base64url" | "mnemo-words";
-
-type EncodingOption = {
-  value: Encoding;
-  label: string;
-  description?: string;
-};
+export type Encoding = "base64url" | "mnemo-words";
 
 type EncodingSelectorProps = {
+  strings: Strings;
   value: Encoding;
   onChange: (value: Encoding) => void;
-  options: EncodingOption[];
-  inlineLabel?: string;
   flash?: boolean;
 };
 
-export type { Encoding, EncodingOption };
-
 export function EncodingSelector({
+  strings,
   value,
   onChange,
-  options,
-  inlineLabel,
   flash,
 }: EncodingSelectorProps) {
   const groupId = useId();
+  const options = [
+    { value: "mnemo-words", label: strings.encodingMnemoWords },
+    { value: "base64url", label: strings.encodingBase64url },
+  ] as const;
 
   return (
     <div
       role="radiogroup"
-      aria-labelledby={inlineLabel ? groupId : undefined}
-      className={inlineLabel
-        ? "flex flex-wrap items-center gap-x-3 text-sm text-muted"
-        : "mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-6"}
+      aria-labelledby={groupId}
+      className="flex flex-wrap items-center gap-x-3 text-sm text-muted"
     >
-      {inlineLabel && <span id={groupId}>{inlineLabel}</span>}
+      <span id={groupId}>{strings.encodingLabel}</span>
       {options.map((opt) => {
         const isSelected = opt.value === value;
         const optionId = `${groupId}-${opt.value}`;
@@ -47,10 +40,8 @@ export function EncodingSelector({
             key={opt.value}
             htmlFor={optionId}
             className={cn(
-              inlineLabel
-                ? "flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md hover:text-ink"
-                : "encoding-option",
-              isSelected && (inlineLabel ? "text-ink" : "selected"),
+              "flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md hover:text-ink",
+              isSelected && "text-ink",
               flash && isSelected && "bg-mint/15 ring-2 ring-mint",
             )}
           >
@@ -61,14 +52,9 @@ export function EncodingSelector({
               value={opt.value}
               checked={isSelected}
               onChange={() => onChange(opt.value)}
-              className={cn("h-4 w-4 accent-mint", !inlineLabel && "mt-0.5")}
+              className="h-4 w-4 accent-mint"
             />
-            {opt.description ? (
-              <span>
-                <span className="field-label">{opt.label}</span>
-                <span className="field-hint block">{opt.description}</span>
-              </span>
-            ) : opt.label}
+            {opt.label}
           </label>
         );
       })}

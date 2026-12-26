@@ -14,11 +14,7 @@ import { ClearButton } from "./ClearButton";
 import { CopyButton } from "./CopyButton";
 import { PasteButton } from "./PasteButton";
 import { PassphraseInput } from "./PassphraseInput";
-import {
-  EncodingSelector,
-  type Encoding,
-  type EncodingOption,
-} from "./ui/encoding-selector";
+import { EncodingSelector, type Encoding } from "./ui/encoding-selector";
 
 type SplitFormProps = {
   strings: Strings;
@@ -95,19 +91,6 @@ export function SplitForm({ strings }: SplitFormProps) {
   const [shares, setShares] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  const encodingOptions: EncodingOption[] = [
-    {
-      value: "mnemo-words",
-      label: strings.encodingMnemoWords,
-      description: strings.encodingMnemoWordsDesc,
-    },
-    {
-      value: "base64url",
-      label: strings.encodingBase64url,
-      description: strings.encodingBase64urlDesc,
-    },
-  ];
 
   const k = Number(kInput);
   const n = Number(nInput);
@@ -202,15 +185,15 @@ export function SplitForm({ strings }: SplitFormProps) {
   return (
     <section className="operation-panel">
       <h2 className="operation-heading">{strings.splitTitle}</h2>
-      <p className="mt-1">{strings.splitSubtitle}</p>
 
-      <div className="mt-6 grid grid-cols-1 gap-5">
-        <label className="block">
-          <span className="field-label" id="secret-label">{strings.secretLabel}</span>
-          <span className="field-hint mt-1 block" id="secret-hint">{strings.secretHint}</span>
-          <div className="relative mt-3">
+      <div className="mt-4 grid grid-cols-1 gap-5">
+        <div>
+          <label className="field-label" htmlFor="split-secret">{strings.secretLabel}</label>
+          <div className="relative mt-2">
             <textarea
+              id="split-secret"
               ref={setSecretTextareaRef}
+              placeholder={strings.secretPlaceholder}
               autoCorrect="off"
               autoCapitalize="none"
               spellCheck={false}
@@ -220,9 +203,7 @@ export function SplitForm({ strings }: SplitFormProps) {
                 resizeTextarea(e.currentTarget);
               }}
               rows={4}
-              className="input input-with-clear min-h-[120px]"
-              aria-labelledby="secret-label"
-              aria-describedby="secret-hint"
+              className="input input-with-clear min-h-[120px] placeholder:font-sans placeholder:text-base placeholder:text-muted"
             />
             {secret.length === 0 ? (
               <PasteButton
@@ -252,7 +233,7 @@ export function SplitForm({ strings }: SplitFormProps) {
               />
             )}
           </div>
-        </label>
+        </div>
 
         <div>
           <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 sm:gap-6">
@@ -391,16 +372,13 @@ export function SplitForm({ strings }: SplitFormProps) {
                 <label className="field-label" id="split-passphrase-label" htmlFor="split-passphrase">
                   {strings.passphraseLabel}
                 </label>
-                <p className="field-hint mt-1" id="split-passphrase-hint">
-                  {strings.passphraseHint}
-                </p>
                 <PassphraseInput
                   id="split-passphrase"
                   value={passphrase}
                   onChange={updatePassphrase}
                   autoComplete="new-password"
                   labelledBy="split-passphrase-label"
-                  describedBy={passphrase === null ? "split-passphrase-error" : "split-passphrase-hint"}
+                  describedBy={passphrase === null ? "split-passphrase-error" : undefined}
                   invalid={passphrase === null}
                   showLabel={strings.showPassphrase}
                   hideLabel={strings.hidePassphrase}
@@ -416,13 +394,18 @@ export function SplitForm({ strings }: SplitFormProps) {
 
               {passphrase ? (
                 <div className="block">
-                  <label
-                    className="field-label"
-                    id="split-passphrase-confirmation-label"
-                    htmlFor="split-passphrase-confirmation"
-                  >
-                    {strings.confirmPassphraseLabel}
-                  </label>
+                  <div className="flex flex-wrap items-baseline gap-x-3">
+                    <label
+                      className="field-label"
+                      id="split-passphrase-confirmation-label"
+                      htmlFor="split-passphrase-confirmation"
+                    >
+                      {strings.confirmPassphraseLabel}
+                    </label>
+                    <span className="text-sm text-muted" id="split-passphrase-notice">
+                      {strings.passphraseNoReset}
+                    </span>
+                  </div>
                   <PassphraseInput
                     id="split-passphrase-confirmation"
                     value={passphraseConfirmation}
@@ -431,8 +414,8 @@ export function SplitForm({ strings }: SplitFormProps) {
                     labelledBy="split-passphrase-confirmation-label"
                     describedBy={
                       passphrasesMatch
-                        ? "split-passphrase-hint"
-                        : "split-passphrase-mismatch"
+                        ? "split-passphrase-notice"
+                        : "split-passphrase-mismatch split-passphrase-notice"
                     }
                     showLabel={strings.showPassphraseConfirmation}
                     hideLabel={strings.hidePassphraseConfirmation}
@@ -449,13 +432,8 @@ export function SplitForm({ strings }: SplitFormProps) {
               ) : null}
             </div>
 
-            <div className="pb-5 pt-4">
-              <div className="block">
-                <span className="field-label block" id="encoding-label">
-                  {strings.encodingLabel}
-                </span>
-                <EncodingSelector value={encoding} onChange={updateEncoding} options={encodingOptions} />
-              </div>
+            <div className="py-2">
+              <EncodingSelector strings={strings} value={encoding} onChange={updateEncoding} />
             </div>
           </details>
         </div>

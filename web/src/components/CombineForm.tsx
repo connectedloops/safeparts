@@ -9,11 +9,7 @@ import { ClearButton } from "./ClearButton";
 import { CopyButton } from "./CopyButton";
 import { PasteButton } from "./PasteButton";
 import { PassphraseInput } from "./PassphraseInput";
-import {
-  EncodingSelector,
-  type Encoding,
-  type EncodingOption,
-} from "./ui/encoding-selector";
+import { EncodingSelector, type Encoding } from "./ui/encoding-selector";
 
 type CombineFormProps = {
   lang: Lang;
@@ -90,11 +86,6 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
     setError(null);
     setBusy(false);
   }, []);
-
-  const encodingOptions: EncodingOption[] = [
-    { value: "mnemo-words", label: strings.encodingMnemoWords },
-    { value: "base64url", label: strings.encodingBase64url },
-  ];
 
   const triggerEncodingFlash = useCallback(() => {
     setEncodingFlash(true);
@@ -306,13 +297,12 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
       <div className="flex flex-wrap items-center justify-between gap-x-4">
         <h2 className="operation-heading">{strings.combineTitle}</h2>
         <EncodingSelector
-          inlineLabel={strings.encodingLabel}
+          strings={strings}
           value={encoding}
           onChange={(value) => {
             invalidateRecoveryResult();
             setEncoding(value);
           }}
-          options={encodingOptions}
           flash={encodingFlash}
         />
       </div>
