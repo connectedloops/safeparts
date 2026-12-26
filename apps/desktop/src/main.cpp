@@ -1,3 +1,4 @@
+#include "desktop_style.h"
 #include "desktop_window.h"
 
 #include <QApplication>
@@ -47,6 +48,7 @@ int main(int argc, char *argv[]) {
     qInstallMessageHandler(discardQtMessages);
 
     QApplication app(argc, argv);
+    DesktopStyle::configureApplication();
     app.setApplicationName(QStringLiteral("Safeparts"));
     app.setOrganizationName(QStringLiteral("Safeparts"));
     app.setQuitOnLastWindowClosed(true);
