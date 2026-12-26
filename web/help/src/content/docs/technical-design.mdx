@@ -3,51 +3,18 @@ title: Technical design
 description: Review the data flow, packet format, cryptographic choices, and limits behind Safeparts.
 ---
 
+import ShareFlow from '../../components/ShareFlow.astro';
+import PacketLayout from '../../components/PacketLayout.astro';
+
 The [current Rust core](https://github.com/connectedloops/safeparts/tree/main/crates/safeparts_core) accepts bytes and returns one packet per share. Text encodings change how you store those packets. Passphrase protection changes what gets split.
 
 For help choosing a threshold and deciding who holds each share, see [recovery plans](../use-cases/) and the [security model](../security/).
 
 ## Data flow
 
-```text
-Split
------
-secret bytes
-  |
-  | optional passphrase protection
-  |   Argon2id(passphrase, salt, params) -> key
-  |   ChaCha20-Poly1305(key, nonce) -> ciphertext
-  |
-  | data_to_split = plaintext or ciphertext
-  |
-  | BLAKE3(data_to_split) -> 32-byte tag
-  | tagged = data_to_split || tag
-  |
-  | Shamir split over GF(256), byte by byte
-  |
-  | SharePacket per share
-  |
-  +-> text encoding for storage or transport
-```
+This 2-of-3 example combines shares 1 and 3. Any pair from the same split would work.
 
-```text
-Combine
--------
-text input -> SharePacket values
-  |
-  | validate set metadata, share indexes, and crypto params
-  |
-  | Shamir combine over GF(256)
-  |
-  | split reconstructed bytes into data_to_split and tag
-  | verify BLAKE3(data_to_split) == tag
-  |
-  | if encrypted:
-  |   Argon2id(passphrase, salt, params) -> key
-  |   ChaCha20-Poly1305 decrypt -> secret bytes
-  |
-  +-> recovered secret bytes
-```
+<ShareFlow />
 
 ## Threshold sharing
 
@@ -63,23 +30,7 @@ The core range is <span class="token" dir="ltr">1 &lt;= k &lt;= n &lt;= 255</spa
 
 The binary encoder writes version 2. The decoder also accepts version 1, which has no encryption flag or encryption parameters. In version 2, bit 0 of `flags` indicates encryption. Both versions reject unknown flag bits. All `u32` fields use big-endian byte order.
 
-```text
-magic       : "SMN1"
-version     : u8
-flags       : u8
-k, n, x     : u8, u8, u8
-set_id      : 16 bytes
-
-if encrypted:
-  salt          : 16 bytes
-  nonce         : 12 bytes
-  argon memory  : u32 KiB
-  argon time    : u32
-  argon lanes   : u32
-
-payload_len : u32
-payload     : bytes
-```
+<PacketLayout />
 
 Anyone who reads the packet can see the header and payload length. Never publish or log the sensitive share bytes in `payload`.
 
@@ -95,7 +46,9 @@ The tag is unkeyed and does not cover the packet headers. It cannot authenticate
 
 ## Passphrase protection
 
-Safeparts generates a fresh 16-byte salt and 12-byte nonce for each protected split. Argon2id derives a 32-byte key from the passphrase and salt. The packet stores the salt, nonce and work factors. It never stores the passphrase or key.
+Safeparts generates a fresh 16-byte salt and 12-byte nonce for each protected split. Argon2id derives a 32-byte key from the passphrase and salt. ChaCha20-Poly1305 uses that key and the nonce to encrypt the secret before splitting.
+
+The packet stores the salt, nonce and work factors. It never stores the passphrase or key.
 
 | Argon2id parameter | Default | Accepted by the core |
 | --- | --- | --- |

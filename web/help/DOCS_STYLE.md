@@ -44,6 +44,7 @@ Use components when they improve scanning:
 
 - Use a short link list for related tasks and a table to compare the same properties across choices. Skip cards that repeat a heading and its link.
 - `<Steps>` for ordered procedures.
+- In technical diagrams, use selectable labels in each language. Let related figures stack on narrow screens and keep the steps in reading order in both English and Arabic.
 - Callouts only for sharp hazards that deserve interruption, such as break-glass rotation. Prefer normal prose for routine handling guidance.
 
 Avoid decorative components and long procedural bullet lists.

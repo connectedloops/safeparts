@@ -3,51 +3,18 @@ title: التصميم التقني
 description: راجع تدفق البيانات وصيغة الحزم وخيارات التشفير وحدود Safeparts.
 ---
 
+import ShareFlow from '../../../components/ShareFlow.astro';
+import PacketLayout from '../../../components/PacketLayout.astro';
+
 تستقبل [مكتبة Rust في الفرع الرئيسي](https://github.com/connectedloops/safeparts/tree/main/crates/safeparts_core) بايتات وتعيد حزمة لكل حصة. يحدّد الترميز النصي طريقة حفظ هذه الحزم، بينما تحدّد الحماية بعبارة مرور ما إذا كانت البيانات ستُشفّر قبل تقسيمها.
 
 لاختيار العتبة وحاملي الحصص، راجع [خطط الاسترداد](../use-cases/) و[نموذج الأمان](../security/).
 
 ## تدفق البيانات
 
-```text
-Split
------
-secret bytes
-  |
-  | optional passphrase protection
-  |   Argon2id(passphrase, salt, params) -> key
-  |   ChaCha20-Poly1305(key, nonce) -> ciphertext
-  |
-  | data_to_split = plaintext or ciphertext
-  |
-  | BLAKE3(data_to_split) -> 32-byte tag
-  | tagged = data_to_split || tag
-  |
-  | Shamir split over GF(256), byte by byte
-  |
-  | SharePacket per share
-  |
-  +-> text encoding for storage or transport
-```
+في هذا المثال نستخدم الحصتين الأولى والثالثة للاسترداد. في خطة 2 من 3، يمكن الاسترداد بأي حصتين من التقسيم نفسه.
 
-```text
-Combine
--------
-text input -> SharePacket values
-  |
-  | validate set metadata, share indexes, and crypto params
-  |
-  | Shamir combine over GF(256)
-  |
-  | split reconstructed bytes into data_to_split and tag
-  | verify BLAKE3(data_to_split) == tag
-  |
-  | if encrypted:
-  |   Argon2id(passphrase, salt, params) -> key
-  |   ChaCha20-Poly1305 decrypt -> secret bytes
-  |
-  +-> recovered secret bytes
-```
+<ShareFlow />
 
 ## مشاركة العتبة
 
@@ -63,23 +30,7 @@ text input -> SharePacket values
 
 تكتب المكتبة الحزم الثنائية بالإصدار 2 وتقرأ أيضاً الإصدار 1 الذي لا يدعم التشفير. في الإصدار 2 يحدّد البت رقم 0 في الحقل `flags` ما إذا كانت البيانات مشفّرة. يرفض القارئ البتات غير المعروفة في الإصدارين. تبدأ حقول `u32` كلها بالبايت الأعلى قيمة (big-endian).
 
-```text
-magic       : "SMN1"
-version     : u8
-flags       : u8
-k, n, x     : u8, u8, u8
-set_id      : 16 bytes
-
-if encrypted:
-  salt          : 16 bytes
-  nonce         : 12 bytes
-  argon memory  : u32 KiB
-  argon time    : u32
-  argon lanes   : u32
-
-payload_len : u32
-payload     : bytes
-```
+<PacketLayout />
 
 يستطيع من يقرأ الحزمة معرفة محتوى الترويسة وطول بيانات الحصة. لا تنشر بايتات الحصة الحساسة في الحقل `payload` ولا تضعها في السجلات.
 
@@ -95,7 +46,9 @@ payload     : bytes
 
 ## حماية عبارة المرور
 
-يولّد Safeparts لكل تقسيم محمي ملحاً عشوائياً بطول 16 بايت وقيمة عشوائية للاستخدام مرة واحدة (nonce) بطول 12 بايت. تشتق Argon2id مفتاحاً بطول 32 بايت من العبارة والملح. تخزّن الحزمة الملح وقيمة nonce ومعلمات الاشتقاق. ولا تخزّن العبارة أو المفتاح.
+يولّد Safeparts لكل تقسيم محمي ملحاً عشوائياً بطول 16 بايت وقيمة عشوائية للاستخدام مرة واحدة (nonce) بطول 12 بايت. تشتق Argon2id مفتاحاً بطول 32 بايت من العبارة والملح. وتستخدم ChaCha20-Poly1305 هذا المفتاح وقيمة nonce لتشفير السر قبل تقسيمه.
+
+تخزّن الحزمة الملح وقيمة nonce ومعلمات الاشتقاق. ولا تخزّن العبارة أو المفتاح.
 
 | معلمة Argon2id | القيمة الافتراضية | ما تقبله المكتبة |
 | --- | --- | --- |

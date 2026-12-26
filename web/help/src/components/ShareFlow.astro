@@ -1,0 +1,112 @@
+---
+const ar = Astro.locals.starlightRoute.locale === 'ar';
+const share = (number: number) => (ar ? `الحصة ${number}` : `Share ${number}`);
+const flows = [
+	{
+		title: ar ? 'التقسيم' : 'Split',
+		steps: [
+			ar ? 'بايتات السر' : 'Secret bytes',
+			ar ? 'التشفير عند استخدام عبارة مرور' : 'Encrypt if a passphrase is set',
+			ar ? 'إضافة وسم BLAKE3' : 'Append the BLAKE3 tag',
+			ar ? 'التقسيم بطريقة شامير' : 'Split with Shamir’s method',
+			ar ? 'ترميز حزمة لكل حصة' : 'Encode one packet per share',
+			[share(1), share(2), share(3)],
+		],
+	},
+	{
+		title: ar ? 'الاسترداد' : 'Combine',
+		steps: [
+			[share(1), share(3)],
+			ar ? 'فك ترميز الحزم وفحص بياناتها' : 'Decode and check the packets',
+			ar ? 'إعادة بناء البايتات والوسم' : 'Reconstruct the bytes and tag',
+			ar ? 'التحقق من وسم BLAKE3' : 'Verify the BLAKE3 tag',
+			ar ? 'فك التشفير إذا كانت البيانات مشفّرة' : 'Decrypt if encrypted',
+			ar ? 'بايتات السر المسترد' : 'Recovered secret bytes',
+		],
+	},
+];
+
+// Branches meet the centres of the three output cells or two input cells.
+const fork = 'M150 0V24 M50 24V16Q50 10 56 10H244Q250 10 250 16V24 M46 20l4 4 4-4 M146 20l4 4 4-4 M246 20l4 4 4-4';
+const join = 'M75 0V6Q75 12 81 12H219Q225 12 225 6V0 M150 12V24 M146 20l4 4 4-4';
+const down = 'M150 0V24 M146 20l4 4 4-4';
+---
+
+<div class="not-content share-flow">
+	{flows.map(({ title, steps }) => (
+		<figure>
+			<figcaption>{title}</figcaption>
+			<ol role="list">
+				{steps.map((step, i) => (
+					<li>
+						<div class="labels">
+							{(Array.isArray(step) ? step : [step]).map((label) => <span>{label}</span>)}
+						</div>
+						{i < steps.length - 1 && (
+							<svg aria-hidden="true" viewBox="0 0 300 26" preserveAspectRatio="none">
+								<path d={Array.isArray(step) ? join : Array.isArray(steps[i + 1]) ? fork : down}
+									vector-effect="non-scaling-stroke" />
+							</svg>
+						)}
+					</li>
+				))}
+			</ol>
+		</figure>
+	))}
+</div>
+
+<style>
+	.share-flow {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+		gap: 1rem;
+		text-align: center;
+		font-size: var(--sl-text-sm);
+		line-height: 1.5;
+	}
+	figure {
+		margin: 0;
+		padding: 1rem 0.75rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+		background: var(--sl-color-gray-7);
+	}
+	figcaption {
+		color: var(--sl-color-white);
+		font-size: 1rem;
+		font-weight: 600;
+	}
+	ol {
+		margin: 0.75rem auto 0;
+		padding: 0;
+		list-style: none;
+		max-width: 22rem;
+	}
+	.labels {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: 1fr;
+		align-items: center;
+		min-height: 2rem;
+		text-wrap: balance;
+	}
+	li:first-child span, li:last-child span {
+		margin-inline: 0.2rem;
+		padding: 0.35rem 0.1rem;
+		border-radius: 0.35rem;
+		background: var(--sl-color-accent-low);
+		color: var(--sl-color-text-accent);
+		font-weight: 600;
+	}
+	svg {
+		display: block;
+		width: 100%;
+		height: 1.35rem;
+		margin-block: 0.15rem;
+		fill: none;
+		stroke: var(--sl-color-accent);
+		stroke-width: 1.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+</style>
