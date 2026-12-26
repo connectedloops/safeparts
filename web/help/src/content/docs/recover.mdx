@@ -1,0 +1,33 @@
+---
+title: Recover a secret
+description: Combine saved shares in the browser or a terminal and recover the original text or file.
+---
+
+Use <samp>Combine</samp> with distinct shares from the same split and the original passphrase if you used one. For a 2 of 3 backup, shares 1 and 3 work together even if share 2 is missing.
+
+Bring the shares together on a trusted device for the recovery session. If you're short of shares, contact the other holders or look for another backup. Creating a new split won't replace a missing share.
+
+## Text in the browser
+
+The [web app](../web-ui/#combine) accepts <samp>Words</samp> (mnemo-words) and <samp>Letters</samp> (base64url) shares. For other formats, files or data that isn't UTF-8 text, [use the terminal](#recover-a-file).
+
+1. <a href="/" target="_blank" rel="noopener noreferrer">Open the web app (new tab)</a> and select <samp>Combine</samp>.
+2. Paste one complete share per box and check the detected format.
+3. Enter the passphrase if required and click <samp>Combine</samp>. The result appears under <samp>Recovered secret</samp>.
+
+If you don't know the minimum, start with one share. The app can add boxes when you paste. If more shares are required, <samp>Combine</samp> tells you how many. For duplicates, damaged shares or a passphrase error, see [troubleshooting](../troubleshooting/).
+
+## Recover a file
+
+The [terminal tools](../build-and-run/#terminal) can detect all four [share encodings](../encodings/). Save the recovered bytes to a new file so the originals remain intact.
+
+- In the [interactive terminal](../tui/#recovery-share-input), load the selected shares together in <samp>Combine</samp>. Use one private temporary UTF-8 file with a separate line for each compact share or a blank line between word lists. Loading another file replaces the current input.
+- With the [command line](../cli/#combine), put one complete share per line in a private temporary file. Use `safeparts combine` with `--in` and `--out`. If you used a passphrase, check [how the CLI reads the passphrase file](../cli/#passphrase-file-bytes).
+
+The [desktop beta](../desktop/) can also open share files on Windows x64 and Apple silicon Macs. Shares from [retired desktop apps](../desktop/#retired-apps) still work with compatible browser or terminal tools.
+
+## After recovery
+
+Return the saved shares to separate storage and remove temporary copies, including any file that holds several shares.
+
+If you're checking a new backup, keep the original and [verify the saved copies against it](../it-devops-guide/break-glass/#verify-saved-backup). After [emergency access](../it-devops-guide/break-glass/) or suspected exposure, rotate the credential, then split and verify the replacement.

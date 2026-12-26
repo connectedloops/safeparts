@@ -3,11 +3,11 @@ title: Encodings and packets
 description: Store, parse, and inspect SharePacket values safely.
 ---
 
-A split returns binary `SharePacket` values. Most applications should encode packets before storage, display, or transfer.
+Each `SharePacket` holds the bytes of one share. Encode the whole packet to keep its index and set ID with it.
 
 ## Encode packets
 
-Use `safeparts_core::encoding` for the public text encoding API.
+This example uses `safeparts_core::encoding` to produce one string per share.
 
 ```rust
 use safeparts_core::encoding::{self, Encoding};
@@ -37,39 +37,31 @@ fn recover_from_paste(input: &str) -> CoreResult<Vec<u8>> {
 }
 ```
 
-For UI text areas and CLI mnemonic files, use `parse_share_packets_wrapped_mnemonics`. It first tries strict decoding of every nonempty line as a complete Recovery share. If that fails, blank lines separate wrapped Recovery shares. Both layouts accept LF and CRLF. Invalid words and frames, including empty BIP-39 frames, cause an error rather than being skipped.
+On the current branch, `parse_share_packets` and `parse_share_packets_wrapped_mnemonics` use the same rules.
+
+- Separate compact shares with whitespace. Keep each share intact.
+- For word formats, the parser first tries one complete share per nonempty line. If that fails, it treats each paragraph as one wrapped share. Leave a blank line between paragraphs. LF and CRLF both work.
+
+The parser consumes the full input. Invalid words or empty BIP-39 frames cause an error. The `encoding` field on the result identifies the detected format.
+
+In v0.3.1 the two parsers differ. For one complete share per line use `parse_share_packets`. For wrapped shares use `parse_share_packets_wrapped_mnemonics` with a blank line between shares.
 
 ## Supported encodings
 
 | Encoding | Use |
 | --- | --- |
-| `Encoding::Base64url` | Compact URL-safe text. |
+| `Encoding::Base64url` | Compact text using a URL-safe alphabet. |
 | `Encoding::Base58check` | Compact text with Base58Check checksum. |
 | `Encoding::MnemoWords` | Word groups with CRC16 for manual transcription. |
-| `Encoding::MnemoBip39` | BIP-39-valid word sequences for compatible storage workflows. |
+| `Encoding::MnemoBip39` | BIP-39 word sequences that encode a Safeparts packet. |
 | `Encoding::Auto` | Parse-only detection for operator input. |
 
 ## Packet metadata
 
-Each `SharePacket` contains:
-
-- `set_id`: random identifier for the split set;
-- `k` and `n`: threshold and total share count;
-- `x`: share coordinate;
-- `payload`: share bytes;
-- `crypto_params`: optional Argon2id and nonce parameters for encrypted splits.
-
-Metadata such as `set_id`, `k`, `n`, `x`, and `crypto_params` is not secret. It lets combine reject mixed sets, duplicate indexes, and incompatible crypto parameters. The share bytes in `payload` are sensitive; never publish or log them.
+The public fields `set_id`, `k`, `n` and `x` identify the split, threshold, total share count and index. For protected shares, `crypto_params` carries the salt, nonce and Argon2id parameters. The sensitive share bytes are in `payload`. Formatting the entire packet with `Debug` includes those bytes.
 
 ## Storage pattern
 
-A typical application flow:
+In a 2-of-3 plan, three rows in one database still give a single administrator all three shares. Store the encoded shares under separate control. Record each holder and the encoding separately from the share text.
 
-1. Split bytes into `SharePacket` values.
-2. Encode each packet with one concrete encoding.
-3. Store each encoded share in a separate failure domain.
-4. Store the encoding name with custody metadata if operators will not use auto-detection.
-5. Later parse at least <var>k</var> encoded shares.
-6. Combine packets and handle recovered bytes as sensitive output.
-
-Every storage and administrator domain must retain fewer than the threshold number of shares. This includes databases, vaults, and CI secret stores; never log shares. Aggregate enough shares only during approved temporary setup, verification, or recovery sessions, then remove temporary material and restore separated custody. Complete the [saved-backup checkpoint](../../it-devops-guide/break-glass/#verify-saved-backup) before relying on saved shares.
+[Verify each saved copy](../../it-devops-guide/break-glass/#verify-saved-backup) before relying on it. Keep the full set together only for the time needed to split and distribute it. During verification or recovery, collect just the required selection and clear temporary copies afterward.

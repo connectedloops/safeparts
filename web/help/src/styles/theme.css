@@ -113,6 +113,22 @@ body::after {
   backdrop-filter: blur(10px);
 }
 
+/* The help home keeps the sidebar and has no artwork beside the introduction. */
+[data-has-sidebar] main .hero {
+  grid-template-columns: 100%;
+  padding-block: 1rem;
+  border-block-end: 1px solid var(--sl-color-hairline);
+}
+
+[data-has-sidebar] main .hero h1 {
+  font-size: var(--sl-text-h1);
+}
+
+/* Let filenames and signatures wrap on narrow screens without changing code blocks. */
+:where(main) :not(pre) > code {
+  overflow-wrap: anywhere;
+}
+
 /* Starlight renders a theme picker by default; we keep docs consistent with the app. */
 starlight-theme-select {
   display: none !important;
@@ -215,6 +231,11 @@ starlight-theme-select {
   color: var(--sl-color-text-accent);
 }
 
+/* Starlight's spacing between blocks also matches consecutive inline labels. */
+:where(main) :is(kbd, samp) {
+  margin-block: 0;
+}
+
 :where(main) kbd {
   display: inline-flex;
   align-items: center;
@@ -239,6 +260,12 @@ starlight-theme-select {
   font-family: var(--sl-font-mono);
   font-size: 0.9em;
   line-height: 1.2;
+}
+
+/* Keep connected Arabic lettering for UI labels. LTR error strings stay monospace. */
+:where(main) samp:lang(ar):not([dir="ltr"]) {
+  font-family: inherit;
+  line-height: 1.5;
 }
 
 :where(main) .token {

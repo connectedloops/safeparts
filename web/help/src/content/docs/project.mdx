@@ -1,51 +1,38 @@
 ---
 title: How Safeparts works
-description: A concise explanation of threshold shares, packets, integrity checks, and optional encryption.
+description: How Safeparts identifies duplicates, keeps splits separate and checks reconstructed data.
 ---
 
-Safeparts has one job: split a secret so recovery requires enough matching shares.
+Suppose you split the same file twice, each time choosing 2 of 3. Share 1 from Monday and share 2 from Friday won't work together. Each split produces a new set, even when the file and settings are identical.
 
 ## Threshold sharing
 
-A plan like 2 of 3 creates three shares and requires two distinct, valid shares from that split to recover. If passphrase protection was enabled, you also need the original passphrase. In the implementation, the required number is the threshold, written as <var>k</var>, and the total number of shares is <var>n</var>.
+Any two distinct, valid shares from Monday can recover the file. Two copies of Monday's first share count as one. A protected set also requires the original passphrase.
 
-Safeparts uses Shamir-style secret sharing over <span class="token token--mono">GF(256)</span>. The scheme works on bytes, so the input can be text, a binary key, or another byte sequence.
+The required count is the *threshold* (<var>k</var>). The total number of shares is <var>n</var>. In this example, <var>k</var> is 2 and <var>n</var> is 3.
 
-A share is not a slice of the secret. Conceptually, each share is a point used to reconstruct a polynomial. Fewer than the threshold number of points do not reveal useful information about the secret.
+Safeparts uses Shamir's secret sharing over <span class="token token--mono">GF(256)</span>. It works byte by byte, so it can handle text and binary files. For each byte it builds a polynomial. Each share carries one point on that polynomial. A single share in this example reveals none of the file's contents.
 
 ## Share packets
 
-Safeparts wraps each raw share in a versioned packet. The packet includes:
+Each share travels in a versioned packet. Its random set ID tells Safeparts which split it came from. The index (<var>x</var>) identifies the share within that set. This is how Safeparts spots both mixed sets and duplicate shares.
 
-- threshold and share count: <var>k</var> and <var>n</var>
-- share index: <var>x</var>
-- random set ID for the split
-- share payload bytes
-- optional encryption parameters when a passphrase was used
-
-The metadata is not secret and helps reject duplicate shares, mixed sets, and incompatible encryption parameters. The share payload bytes are sensitive: do not publish or log them.
+The packet also records the threshold, total number of shares and any encryption parameters. Anyone who reads a packet can see this metadata and the payload length. The share bytes in `payload` are sensitive. Never publish or log them.
 
 ## Integrity checks
 
-Secret sharing alone does not reliably tell you when an operator typed a share wrong or mixed shares from different splits. Safeparts appends a BLAKE3 integrity tag before splitting.
+Before splitting, Safeparts adds a BLAKE3 tag to the data. During recovery it checks that the reconstructed bytes match the tag. A mismatch means you can't rely on those bytes.
 
-On recovery, Safeparts reconstructs the tagged bytes and verifies the tag. Metadata checks reject mixed sets; the tag detects corruption. It does not authenticate the sender or prevent replacement with another valid set. See the [integrity limits](../technical-design/#integrity-tag).
+A different valid set can pass this check. The tag [doesn't identify the sender](../technical-design/#integrity-tag) or prove you split the file you meant to save. To check the backup, [compare the recovered file with your original](../it-devops-guide/break-glass/#verify-saved-backup).
 
 ## Optional passphrase protection
 
-When you enter a passphrase, Safeparts encrypts the secret before splitting it:
-
-1. Derive a key from the passphrase with Argon2id.
-2. Encrypt the secret with ChaCha20-Poly1305.
-3. Add the BLAKE3 integrity tag.
-4. Split the tagged ciphertext into shares.
-
-Recovery then needs both enough shares and the passphrase.
+With a passphrase, Safeparts derives a key using Argon2id and encrypts the secret with ChaCha20-Poly1305. It then adds the BLAKE3 tag to the encrypted data and splits it. Recovery checks the tag before it uses your passphrase to decrypt the result.
 
 ## Limits
 
-The core threshold range is <span class="token" dir="ltr">1 &lt;= k &lt;= n &lt;= 255</span>. Real recovery plans should normally use a threshold of at least two so one holder cannot recover alone.
+The core supports <span class="token" dir="ltr">1 &lt;= k &lt;= n &lt;= 255</span>. A threshold of 1 requires a single share, plus the passphrase if used. Plans that require cooperation start at 2.
 
-Safeparts does not store, sync, refresh, or rotate shares for you. If you need to change holders or recover after exposure, reconstruct the secret, rotate the underlying credential if possible, and create a new split.
+Safeparts doesn't store, sync or refresh your shares. Creating a new set can't revoke old copies. To change who can recover a credential, rotate it with the issuing service, then split the replacement.
 
-For implementation detail and cryptographic choices, see [technical design](../technical-design/).
+For packet layouts and cryptographic details, see [technical design](../technical-design/).

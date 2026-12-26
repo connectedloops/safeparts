@@ -1,29 +1,19 @@
 ---
-title: Developer guide
-description: Embed safeparts_core in Rust applications without shelling out to the CLI.
+title: Rust developer guide
+description: Split bytes in Rust, check whether enough shares are present, and handle recovery in a browser.
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
+An app can show “one more share needed” without reconstructing the secret. Use `safeparts_core` to inspect the packets as they arrive, then recover only when the user asks.
 
-Use `safeparts_core` when a Rust application needs to create, encode, parse, inspect, or recover Safeparts shares inside its own process.
+## <span id="when-the-library-is-the-right-boundary">When to use the library</span>
 
-The library handles the cryptographic split and combine flow. Your application still owns storage, authentication, audit boundaries, passphrase prompts, and the lifetime of sensitive bytes.
+Use the Rust library for in-process recovery, custom storage or tests that need to distinguish specific errors. For shell scripts, see the [CLI runbooks](../it-devops-guide/cli-runbooks/).
 
-Keep secrets, passphrases, share text, packet payloads, and recovered bytes out of logs.
-
-## When the library is the right boundary
-
-Use `safeparts_core` for:
-
-- product workflows that need threshold recovery;
-- internal admin tools with custom storage;
-- desktop or terminal apps with their own UI;
-- tests that need typed split and combine behavior;
-- metadata inspection without printing share text.
-
-Use the CLI when the workflow belongs in a shell runbook or incident procedure.
+These examples follow the [current source](https://github.com/connectedloops/safeparts/tree/main/crates/safeparts_core). The v0.3.1 release lacks some newer APIs, including `inspect_share_set`.
 
 ## Minimal round trip
+
+[Add the crate](library-api/#add-the-crate), then save this example as `src/main.rs` and run `cargo run`. It creates three packets and recovers the original bytes from the first two. The assertion succeeds silently.
 
 ```rust
 use safeparts_core::{combine_shares, split_secret, CoreResult};
@@ -37,31 +27,15 @@ fn main() -> CoreResult<()> {
 }
 ```
 
-This example creates a 2-of-3 split. The call uses `k = 2` for the required share count and `n = 3` for the total share count.
+## Browser integrations
 
-A split returns `SharePacket` values. Most applications encode those packets before storage or display.
+The [WebAssembly bindings](https://github.com/connectedloops/safeparts/blob/main/docs/dev/surfaces/wasm.md) return different information from Rust's `inspect_share_set`. In JavaScript, `inspect_share_input` reports the first packet's metadata, the detected encoding and the number of packets parsed. A count of two doesn't prove that the two shares are distinct or belong together.
+
+`combine_share_input` returns a `Uint8Array`. Keep it as bytes for files. On failure, use the thrown object's `code` to choose a message. For example, `insufficient_shares` includes `required` and `provided`. Split and inspection functions report errors as strings. Don't log exceptions or sensitive values. Rust can't erase copies held by JavaScript.
 
 ## Read next
 
-<CardGrid>
-	<Card title="Library API" icon="document">
-		Use split, combine, encoding, passphrase, and error APIs.
-		
-		[Use the API](library-api/)
-	</Card>
-	<Card title="Encodings and packets" icon="open-book">
-		Understand packet metadata and text encodings.
-		
-		[Handle packets](encodings-and-packets/)
-	</Card>
-	<Card title="Testing and errors" icon="setting">
-		Test success, thresholds, corrupted input, and passphrase failures with synthetic data.
-		
-		[Test integrations](testing-and-errors/)
-	</Card>
-	<Card title="Technical design" icon="star">
-		Review data flow and cryptographic choices.
-		
-		[Read technical design](../technical-design/)
-	</Card>
-</CardGrid>
+- [Inspect packets and recover bytes](library-api/) with or without a passphrase.
+- [Encode shares and parse pasted text](encodings-and-packets/).
+- [Test failure cases](testing-and-errors/) without exposing input in logs.
+- [Review the packet layout and integrity checks](../technical-design/).

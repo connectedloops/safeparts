@@ -1,64 +1,25 @@
 ---
 title: Operations guide
-description: Add Safeparts to recovery procedures without turning it into a live secrets system.
+description: Assign recovery roles, verify saved copies and prepare an emergency procedure a team can use during an outage.
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
-
-Use Safeparts in operations when recovery should require cooperation. It is best for escrow, emergency access, recovery drills, and controlled handoff. It is not a replacement for a secrets manager that injects routine service credentials.
-
-Operational records should show custody, approvals, timestamps, and rotation. They should not include real share text, passphrases, or recovered secrets.
+If your team loses access to its password manager, it still needs a way to retrieve the recovery key. A Safeparts split can put that key in the hands of several people who can reach their shares independently.
 
 ## Where it fits
 
-Good fits:
+The same arrangement works for emergency cloud access, offline recovery tokens and release signing keys. For service credentials that an application needs on every deployment, use a secrets manager. A CI system that can collect enough shares on its own already has the access you're trying to divide.
 
-- break-glass cloud or infrastructure credentials;
-- password manager recovery keys;
-- release signing recovery material;
-- offline recovery tokens;
-- small-team emergency access.
+## <span id="minimum-runbook-questions">What to put in the runbook</span>
 
-Poor fits:
+- Name the system, the credential and its owner. Record an identifier for the credential without including its value.
+- Specify the threshold and total count, each holder's role and an alternate way to reach them during an outage. Record how to retrieve the passphrase separately, if required.
+- Name the person who approves recovery, the machine the team will use and who replaces the credential after use.
 
-- high-frequency runtime secrets;
-- service-to-service credentials that need automatic online access;
-- workflows where one CI system would hold enough shares to recover during every deployment.
+Store a copy of the runbook somewhere the team can reach during the outage.
 
-## Minimum runbook questions
+## <span id="read-next">Procedures</span>
 
-A safe runbook answers these before a real split happens:
-
-1. What exact secret is being split?
-2. How many shares are required, and how many will exist?
-3. Who or what holds each share?
-4. Who approves recovery?
-5. Where does recovery happen?
-6. What gets rotated after recovery?
-
-If recovery gathers enough shares to meet the threshold, treat the event as sensitive even when the process was authorized.
-
-## Read next
-
-<CardGrid>
-	<Card title="CLI runbooks" icon="document">
-		Write repeatable split and combine procedures with file input, passphrase files, and cleanup steps.
-		
-		[Write runbooks](cli-runbooks/)
-	</Card>
-	<Card title="Break-glass recovery" icon="warning">
-		Design emergency recovery for privileged credentials without giving one person full control.
-		
-		[Plan break-glass](break-glass/)
-	</Card>
-	<Card title="Automation patterns" icon="setting">
-		Use Safeparts in scripts and CI drills without leaking sensitive material into logs.
-		
-		[Automate safely](automation/)
-	</Card>
-	<Card title="CLI reference" icon="open-book">
-		Review command syntax, encodings, and passphrase flags.
-		
-		[Open CLI reference](../cli/)
-	</Card>
-</CardGrid>
+- [Prepare a CLI runbook](cli-runbooks/) with file input and output. The [CLI reference](../cli/) lists the flags.
+- [Verify the saved backup](break-glass/#verify-saved-backup) before retiring the original.
+- [Rehearse a recovery](automation/#saved-backup-rehearsal) with sample data, including a failed check.
+- [Recover emergency access](break-glass/#recovery-procedure) and record the outcome.

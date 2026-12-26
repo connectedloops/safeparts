@@ -3,7 +3,7 @@ title: Testing and errors
 description: Test Safeparts integrations with synthetic data and typed failure cases.
 ---
 
-Tests should prove your integration boundaries without using production secrets. Synthetic byte strings are enough to cover split, combine, encoding, corruption, and passphrase behavior.
+A 2-of-3 test that always uses the first two shares misses errors in the third. Try different pairs and compare the recovered bytes, including any trailing whitespace or binary data. Use synthetic inputs in assertions, since test failures can print both values.
 
 ## Test threshold behavior
 
@@ -55,22 +55,27 @@ fn parse_encoded_shares_from_text() {
 
 ## Test passphrase behavior
 
-Cover all three cases: correct passphrase, missing passphrase, and wrong passphrase. Your UI should give safe guidance without echoing user input.
+For a protected split, assert that the original passphrase recovers the exact bytes, `None` gives `PassphraseRequired` and an incorrect value gives `DecryptFailed`. Also check that unprotected shares don't satisfy a policy that requires encryption.
 
 ## Useful error classes
 
-Handle these explicitly when they affect user guidance:
+Match the `CoreError` variant when choosing what to display. For a default message, `user_message()` omits raw packet, decoding and cryptographic error details.
 
 | Error | Meaning |
 | --- | --- |
 | `InvalidKAndN` | Split parameters are outside the supported range. |
 | `NotEnoughShares` | Combine received fewer than the threshold. |
+| `TooManyShares` | The number of packets exceeds the declared share count. |
+| `InvalidX` or `InvalidShareIndex` | An index is zero or above the declared count. |
 | `DuplicateX` | The same share coordinate was supplied more than once. |
-| `InconsistentMetadata` | Shares do not belong to the same set. |
+| `InconsistentMetadata` | The set ID, counts, payload length or other required metadata differs. |
 | `CryptoParamsMismatch` | Encrypted share metadata differs across packets. |
 | `IntegrityCheckFailed` | Reconstructed bytes failed the BLAKE3 tag check. |
 | `PassphraseRequired` | Encrypted shares were combined without a passphrase. |
 | `DecryptFailed` | Passphrase is wrong or encrypted data was tampered with. |
+| `UnsupportedPacketVersion` or `UnsupportedPacketFlags` | The decoder cannot interpret the packet version or flags. |
+| `UnsupportedCryptoParams` | Key derivation settings are outside the supported range. |
+| `MixedEncoding` | The parser detected multiple formats in one input. |
 | `CouldNotDetectEncoding` | Auto-detection could not infer the share format. |
 
 ## Corruption tests

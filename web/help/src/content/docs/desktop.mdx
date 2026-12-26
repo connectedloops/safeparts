@@ -5,7 +5,7 @@ description: Try splitting and recovering a note or file on a Windows x64 PC or 
 
 import { Steps } from '@astrojs/starlight/components';
 
-Safeparts Desktop splits a note or file into recovery shares. You choose how many shares to create and how many you need to recover the original. If you add a passphrase, you'll need it for recovery too. Keep it separate from the shares.
+Safeparts Desktop splits a note or file into recovery shares. If you used Tauri, SwiftUI or WinUI, [recover your existing shares](#retired-apps) without reinstalling the old app.
 
 ## Before you install
 
@@ -15,7 +15,7 @@ Safeparts Desktop splits a note or file into recovery shares. You choose how man
 
 Choose the portable EXE or the ZIP. Both are unsigned. Windows may ask for confirmation when you open the app. [Choose a download and verify its checksum](../build-and-run/#windows-beta).
 
-Both downloads include the MinGW-w64 runtime. You don't need the Visual C++ Redistributable. The portable launcher, Qt libraries and GNU runtime DLLs don't support two Windows security features: Control Flow Guard (CFG) and Control-flow Enforcement Technology (CET).
+Both downloads include the MinGW-w64 runtime. You don't need the Visual C++ Redistributable. The portable launcher, Qt libraries and GNU runtime DLLs don't support Windows Control Flow Guard (CFG) or Control-flow Enforcement Technology (CET).
 
 ### Mac
 
@@ -28,36 +28,36 @@ The app has an ad hoc signature. Apple hasn't notarized this beta. macOS may ask
 <Steps>
 1. In <samp>Split</samp>, type <span class="token">practice note</span>. Leave <samp>Needed to recover</samp> at 2 and <samp>Shares to create</samp> at 3. Keep <samp>Words</samp> and leave passphrase protection off.
 2. Click <samp>Split</samp>. Save each of the three shares to a separate file **before switching modes**. Switching discards unsaved work.
-3. Switch to <samp>Combine</samp>, leave the format on <samp>Auto</samp> and load any two of those files. Click <samp>Combine</samp> and check that you get the same note back.
+3. In <samp>Combine</samp>, choose <samp>Load share files…</samp> and select any two of those files. Leave the format on <samp>Auto</samp>. Click <samp>Combine</samp> and check that you get the same note back.
 </Steps>
 
 From either result, choose <samp>Inputs</samp> to review the form. Scroll down to return to the same result. Editing an input or setting clears the result.
 
 You can't require more shares than you create. To try 4 of 5, raise <samp>Shares to create</samp> to 5, then set <samp>Needed to recover</samp> to 4.
 
-To add protection, click the switch beside <samp>Protect with passphrase</samp> or focus it and press <kbd>Space</kbd>. Enter the same passphrase twice.
+To add protection, click the switch beside <samp>Protect with passphrase</samp> or focus it and press <kbd>Space</kbd>. Enter the same passphrase twice. Keep it separate from the shares. The app prompts for it during recovery.
 
-To split a file instead, press <kbd>Ctrl+O</kbd> on Windows or <kbd>⌘O</kbd> on Mac in <samp>Split</samp>. Choose a nonempty file up to 1 MiB. The file size multiplied by the total number of shares you create must not exceed 16 MiB. For 32 shares, the file limit is 512 KiB.
+## Split and recover a file
 
-Use <kbd>Ctrl+S</kbd> on Windows or <kbd>⌘S</kbd> on Mac to save the focused share or the recovered file.
+Press <kbd>Ctrl+O</kbd> on Windows or <kbd>⌘O</kbd> on Mac in <samp>Split</samp>. Choose a nonempty file up to 1 MiB. The file size multiplied by the total number of shares you create must not exceed 16 MiB. For 32 shares, the file limit is 512 KiB.
+
+Use <kbd>Ctrl+S</kbd> on Windows or <kbd>⌘S</kbd> on Mac to save the focused share or the recovered file. <samp>Save</samp> preserves the exact bytes. <samp>Copy</samp> is for text and may drop a leading UTF-8 byte order mark.
 
 - **Windows** checks that only your account has access before replacing a file. If saving fails, choose a new filename in a local NTFS folder without shortcuts or links. A failed save may leave an empty or partial file.
 - **Mac** creates files with Unix permissions `0600` (only the owner can read and write). If an existing file has broader permissions, Safeparts won't overwrite it. Choose a new name. macOS access control lists (ACLs) may still grant others access.
 
-**Keep the original.** A practice run doesn't verify a real backup. Store real shares [separately](../security/) and [verify recovery from the saved copies](../it-devops-guide/break-glass/#verify-saved-backup) before relying on them. For a file, save the recovered result to a new file and compare it byte for byte with the original.
+Keep the original until you've [verified recovery from the separately stored copies](../it-devops-guide/break-glass/#verify-saved-backup). Save the recovered file under a new name for a byte-for-byte comparison.
 
 ## <span id="retired-apps">Recover a secret from shares made with a retired app</span>
 
-The Tauri app, the SwiftUI app for macOS, and the WinUI app for Windows are retired. Their historical installers are unsupported. The current desktop beta is a separate app.
+The Tauri, SwiftUI and WinUI installers are no longer supported. The current desktop beta is a separate app.
 
-Retirement does not invalidate existing recovery shares. Keep your saved shares and any passphrases you used. Do not delete or overwrite them when changing tools.
+Retirement does not invalidate existing recovery shares. Keep the shares and any passphrases you used.
 
-1. Choose a supported recovery tool:
+1. Choose a tool for the original data.
    - Use the [web app](../web-ui/) for UTF-8 text with <span class="token" dir="ltr">base64url</span> or <span class="token" dir="ltr">mnemo-words</span> shares.
-   - Use the [CLI](../cli/) or [TUI](../tui/) for all four share encodings. Save the result to a file to preserve the exact bytes. CLI/TUI archives remain available for Linux, Windows, and macOS through the [download guide](../build-and-run/).
-2. Gather at least the threshold number of recovery shares from the same set in a controlled recovery environment. Supply the original passphrase if passphrase protection was used. Keep secrets, shares, and passphrases out of online converters and logs.
-3. Verify recovery with the supported tool before relying on it. Follow the [saved-backup checkpoint](../it-devops-guide/break-glass/#verify-saved-backup) to check your actual saved copies, compare exact bytes, and restore separated custody after the check. A synthetic practice run alone does not verify your saved shares.
+   - Use the [CLI](../cli/) or [TUI](../tui/) for all four share encodings. Save the result to a file to preserve the exact bytes. [Download both tools](../build-and-run/#terminal) for Linux, Windows or macOS.
+2. [Combine enough shares from the same split](../recover/) on a trusted device. Supply the original passphrase if you used one.
+3. If you're checking an existing backup, [verify the saved copies](../it-devops-guide/break-glass/#verify-saved-backup) against the original and return the shares to separate storage.
 
-When using CLI passphrase files, check the [trailing CR/LF normalization rule](../cli/#passphrase-file-bytes). Existing passphrases that intentionally end with these bytes need a trusted byte-preserving input route; keep saved shares unchanged.
-
-If recovery fails, retain the original shares and passphrase records and consult [troubleshooting](../troubleshooting/). Do not replace them with incomplete or altered output.
+If the passphrase ends with a line break, [check how the CLI reads it](../cli/#passphrase-file-bytes). For other errors, see [troubleshooting](../troubleshooting/).

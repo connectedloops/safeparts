@@ -1,97 +1,50 @@
 ---
 title: Choose a recovery plan
-description: Select a threshold, share distribution, and drill schedule that people can follow.
+description: Compare 2 of 3, 2 of 4 and 3 of 5 and plan for changes in who holds the shares.
 ---
 
-import { Card, CardGrid, Steps } from '@astrojs/starlight/components';
-
-A good Safeparts plan is mostly logistics. The numbers decide how many shares are needed. Your plan decides who can find them, who approves recovery, and what happens when someone is unavailable.
-
-If you are unsure, start with 2 of 3 for personal recovery or 3 of 5 for a small team.
+Choose a threshold based on who should be able to recover the secret together and how many shares might be unavailable. A plan for a lost phone, for example, needs a way to contact the other holders without access to that phone.
 
 ## Common plans
 
-<CardGrid>
-	<Card title="Personal recovery: 2 of 3" icon="star">
-		Good for password manager recovery keys, backup codes, and personal emergency access. One share can be lost, but one holder cannot recover alone.
-	</Card>
-	<Card title="Family or executor access: 2 of 4" icon="open-book">
-		No single person holds full access, and recovery stays practical even if two holders are hard to reach.
-	</Card>
-	<Card title="Team secret: 3 of 5" icon="document">
-		Good for shared operational recovery. Two people can be unavailable, but three participants must cooperate.
-	</Card>
-	<Card title="Break-glass credential" icon="warning">
-		Use 3 of 5 for stronger separation or 2 of 4 when emergency coordination needs to be faster.
-	</Card>
-</CardGrid>
+These examples assume each person holds one distinct share. If you use a passphrase, recovery also requires the original passphrase.
 
-## Personal recovery: 2 of 3
+| Plan | Who can recover | Missing shares allowed |
+| --- | --- | --- |
+| 2 of 3 | Any two holders | One |
+| 2 of 4 | Any two holders | Two |
+| 3 of 5 | Any three holders | Two |
 
-Use this when the main risk is losing access, not managing a large approval process.
+Both 2 of 4 and 3 of 5 allow for two missing shares. The difference is whether you want two people to be able to recover together or require a third.
 
-Suggested distribution:
+## <span id="personal-recovery-2-of-3">Personal and family access</span>
 
-- Share 1: a place you can reach quickly, separate from the original secret.
-- Share 2: sealed offline copy on paper or metal.
-- Share 3: off-site fallback with a trusted person or secure location.
+For a password manager recovery key, you might choose 2 of 3. Keep one share in a home safe, a second on paper in a bank deposit box and the third with a trusted person who lives elsewhere. If you can't get home, the other two shares still work.
 
-<Steps>
-1. Run a synthetic drill with the same plan.
-2. Split the real recovery secret.
-3. Store each share in its assigned place.
-4. Complete the [saved-backup checkpoint](../it-devops-guide/break-glass/#verify-saved-backup) before retiring the working copy or relying on the backup. For 2 of 3, verify saved shares 1/2 and 1/3 against the source, with the intended Passphrase protection. A synthetic drill or one passing pair does not validate the third share.
-5. Record where each share lives without recording the share text.
-</Steps>
+For family access, you might choose 2 of 4 when you split the key. Keep the first two shares in separate places, give the third to a relative and the fourth to your executor. This lets your relative and executor recover together without you.
 
-## Team recovery: 3 of 5
+## <span id="team-recovery-3-of-5">Team recovery with 3 of 5</span>
 
-Use this when recovery should require cooperation and still survive one or two unavailable people.
+A team could assign one share each to the operations, security and engineering leads, one to a director and one to the custodian of an offline safe. Access to the safe matters here. If the director can open it, the director and one lead can collect three shares between them.
 
-Suggested custody:
+### Break-glass recovery
 
-- Operations lead.
-- Security lead.
-- Engineering lead.
-- Executive sponsor or compliance custodian.
-- Offline company vault.
+For [emergency access](../it-devops-guide/break-glass/), record who can declare an incident, who approves recovery and where it takes place. Include how the credential will be used and who will rotate it and split its replacement afterward.
 
-The runbook should name the approver, the recovery location, the participating roles, and the rotation step after recovery.
+## <span id="holder-selection">Separate storage</span>
 
-## Break-glass recovery
+Two folders in one cloud account share the same risk. So do two accounts that the same administrator can reset. [Plan storage and delivery](../security/) so that a single theft can't expose enough shares, and a single outage still leaves enough available.
 
-Break-glass secrets are high-impact and rarely used. Keep the process short, auditable, and practiced.
+Keep a record of holders, contact details, the threshold, share format and approval process. Store share text and any passphrase separately from this record and each other.
 
-Required choices:
+## <span id="drill-schedule">Test the plan</span>
 
-- Who can declare a break-glass event.
-- Which custodians must participate.
-- Where recovery happens.
-- How the recovered credential is used.
-- What gets rotated afterward.
+[Practice with a sample note](../getting-started/) and one holder unavailable. Set a date to review contact details and repeat the exercise, especially after a move or a change of staff.
 
-After a break-glass recovery, assume the gathered shares and recovered credential were exposed. Rotate the underlying credential and create a new split.
+For a real backup, keep the original until you've [verified the saved copies](../it-devops-guide/break-glass/#verify-saved-backup), including any required passphrase. For 2 of 3, compare the result from shares 1 and 2 with the original, then repeat with 1 and 3 to cover all three.
 
-## Holder selection
+## When a holder leaves or the threshold changes
 
-Choose holders and locations so one theft cannot expose enough shares to recover. After any single outage, enough usable shares must remain to recover.
+Changing the threshold requires a new split. Use a known good original or [recover it first](../recover/). Keep the sets separate and verify the new backup before retiring the old one.
 
-<CardGrid>
-	<Card title="Avoid co-location" icon="warning">
-		If two shares are in the same safe, account, or ticket system, one theft or outage can expose or lose both.
-	</Card>
-	<Card title="Plan for absence" icon="setting">
-		Recovery should still work during travel, illness, turnover, or an outage.
-	</Card>
-	<Card title="Document custody" icon="document">
-		Record holder names or roles, contact paths, encoding, threshold, and drill schedule. Do not record the shares.
-	</Card>
-</CardGrid>
-
-## Drill schedule
-
-Run drills with synthetic data first. For production procedures, schedule a periodic custody check and a recovery drill that follows the same approval path without exposing live credentials.
-
-A drill should confirm that holders can find their shares, operators know the commands or app workflow, and the team knows when to rotate secrets.
-
-Next: [read the security model](../security/) or [write an operations runbook](../it-devops-guide/).
+If a former holder must lose access, replace the underlying credential. Splitting the same credential again leaves the old set usable.

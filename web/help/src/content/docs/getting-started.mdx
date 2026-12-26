@@ -1,72 +1,33 @@
 ---
-title: Quickstart
-description: Run a safe practice split and learn the minimum recovery model.
+title: Practice with a sample note
+description: Split a note in your browser and recover the same text with two of the three shares.
 ---
 
-import { Card, CardGrid, LinkButton, Steps } from '@astrojs/starlight/components';
+import { LinkButton, Steps } from '@astrojs/starlight/components';
 
-Start with a practice run. A short drill teaches the workflow without exposing a real secret.
+The web app defaults to **2 of 3**. It creates three shares (<var>n</var>) and any two can recover the note. The minimum number required is the threshold (<var>k</var>).
 
-Use a synthetic secret such as <span class="token">synthetic-secret</span>. Save production keys for after you have tested recovery.
+If you already have shares, [go straight to recovery](../recover/).
 
-## The recovery model
-
-Plans are usually described as "2 of 3" or "3 of 5".
-
-A 2-of-3 plan creates three shares. Any two distinct, valid shares from that split can recover the secret, with the original passphrase if protection was enabled. One lost share is fine, and one holder alone cannot recover.
-
-In commands and technical pages, the required count is called the threshold and is written as <var>k</var>. The total share count is written as <var>n</var>. The core supports <span class="token" dir="ltr">1 &lt;= k &lt;= n &lt;= 255</span>, but real recovery plans usually use a threshold of at least two.
-
-## Run the drill
-
-The web app is the fastest way to learn the flow.
+## <span id="run-the-drill">Split and recover a note</span>
 
 <LinkButton href="/" icon="external" target="_blank" rel="noopener noreferrer">
 	Open the web app (new tab)
 </LinkButton>
 
 <Steps>
-1. Open the <span class="token">Split</span> tab.
-2. Enter <span class="token">synthetic-secret</span> as the secret.
-3. Set the required shares to <span class="token">2</span> and total shares to <span class="token">3</span>.
-4. Choose <span class="token">Words</span> if you want to read or print the shares, or <span class="token">Letters</span> if you want compact text.
-5. Click <span class="token">Split</span> and copy the three shares into temporary notes.
-6. Open the <span class="token">Combine</span> tab and recover the secret with any two shares.
-7. Delete the synthetic shares and notes.
+1. On the <samp>Split</samp> tab, enter <samp>practice note</samp> in the <samp>Secret</samp> field. Keep the defaults (2 of 3, <samp>Words</samp>, no passphrase) and click <samp>Split</samp>.
+2. Copy each share into a separate temporary note on your device. Switching tabs clears the split results.
+3. Open <samp>Combine</samp>. Paste shares 1 and 3 into separate boxes and click <samp>Combine</samp>.
+4. Under <samp>Recovered secret</samp>, check that the result reads <samp>practice note</samp>. You can now discard the temporary notes.
 </Steps>
 
-## Pick the right interface
+If [recovery fails](../troubleshooting/), check that both shares came from the same split. Each split creates a different set, even for the same text.
 
-<CardGrid>
-	<Card title="Web app" icon="laptop">
-		Best for a quick, local browser workflow. The browser UI exposes <span class="token">base64url</span> and <span class="token">mnemo-words</span>.
-		
-		[Use the web app](../web-ui/)
-	</Card>
-	<Card title="Desktop beta" icon="laptop">
-		Split a note or file on a Windows x64 PC or an Apple silicon Mac. Keep the original until you verify recovery.
+## <span id="pick-the-right-interface">Files and other tools</span>
 
-		[Try Safeparts Desktop](../desktop/)
-	</Card>
-	<Card title="CLI" icon="document">
-		Best for repeatable runbooks, files, and automation.
-		
-		[Use the CLI](../cli/)
-	</Card>
-	<Card title="TUI" icon="setting">
-		Best for guided terminal workflows, especially on offline machines.
-		
-		[Use the TUI](../tui/)
-	</Card>
-</CardGrid>
+The [web app](../web-ui/) handles text. For files, use the [CLI](../cli/), the [interactive terminal](../tui/) or the [desktop beta](../desktop/) on Windows x64 or an Apple silicon Mac.
 
-## Before using a real secret
+## <span id="before-using-a-real-secret">Setting up a backup</span>
 
-1. Choose a recovery plan you can run under stress.
-2. Store shares with different people and in separate accounts, devices, or locations. One theft must not expose enough shares to recover. After any single outage, enough usable shares must remain to recover.
-3. Write down who holds each share and how recovery is approved.
-4. Run one recovery drill with synthetic data.
-5. Read the [security model](../security/) before handling production material.
-6. After creating the real backup, complete the [saved-backup checkpoint](../it-devops-guide/break-glass/#verify-saved-backup) before retiring the working copy or relying on the backup. The practice run above does not validate your actual saved Recovery shares.
-
-Next: [choose a recovery plan](../use-cases/).
+[Choose a recovery plan](../use-cases/) and [store the shares separately](../security/). If you add a passphrase, you'll need it for recovery. Keep the original until you've [verified the backup using the copies you actually saved](../it-devops-guide/break-glass/#verify-saved-backup).

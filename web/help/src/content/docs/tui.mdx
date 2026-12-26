@@ -1,71 +1,73 @@
 ---
-title: TUI
-description: Use the interactive terminal UI for guided local split and recovery.
+title: Interactive terminal (TUI)
+description: Use the keyboard to split a file, load shares and save the recovered bytes, even offline.
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 
-The TUI binary is <span class="token token--mono">safeparts-tui</span>. You can also start it through the CLI with <span class="token token--mono">safeparts tui</span>.
+[Install the terminal tools](../build-and-run/#terminal) and run `safeparts-tui` or `safeparts tui`. You can disconnect from the network before you start.
 
-Use the TUI when you want a guided terminal workflow, offline operation, clipboard support, and file load or save actions.
-
-## What the TUI supports
-
-- Split and combine workflows.
-- All four formats: <span class="token">base64url</span>, <span class="token">base58check</span>, <span class="token">mnemo-words</span>, and <span class="token">mnemo-bip39</span>.
-- Auto-detection on combine.
-- Optional passphrases.
-- Loading secrets or share files.
-- Exporting one file per share or saving recovered bytes.
+To switch tabs, use <kbd>Left</kbd> or <kbd>Right</kbd> in the v0.3.1 download. In the current source build, hold <kbd>Alt</kbd> with either arrow. <kbd>F1</kbd> lists the shortcuts for your build.
 
 ## Recovery share input
 
-In the combine tab, paste recovery shares or press <kbd>Ctrl</kbd>+<kbd>L</kbd> to load share files. For <span class="token">mnemo-words</span> and <span class="token">mnemo-bip39</span>, the TUI accepts:
-
-- One complete recovery share per line, including a CLI output file. You do not need to add blank lines or rewrite the file.
-- A recovery share wrapped across several lines. Separate multiple wrapped recovery shares with a blank line.
-
-Both layouts work with Auto encoding or the matching explicit encoding, with LF or CRLF line endings. You can supply the threshold number of recovery shares or more from the same set. The TUI rejects malformed or duplicate recovery shares and mixed sets rather than skipping them.
-
-For <span class="token">base64url</span> and <span class="token">base58check</span>, separate recovery shares with whitespace.
-
-## Offline workflow
-
 <Steps>
-1. Use a machine with the network disconnected if your procedure requires it.
-2. Run <span class="token token--mono">safeparts-tui</span>.
-3. Choose the required share count, total share count, and encoding.
-4. Enter or load the secret.
-5. Split and export shares to separate media or holders.
-6. Complete the [saved-backup checkpoint](../it-devops-guide/break-glass/#verify-saved-backup) using the actual saved custody copies before relying on the backup or retiring the working copy. If policy does not allow verification, retain the working copy and leave setup incomplete.
+1. Put the [shares needed for recovery](../recover/) in one private temporary UTF-8 file. Leave a blank line between word shares. For compact shares, use one line per share.
+2. In <samp>Combine</samp>, press <kbd>Ctrl</kbd>+<kbd>L</kbd>, type the file path and press <kbd>Enter</kbd>. Each load replaces the previous input.
+3. Leave the format on <samp>auto</samp> or select the [format you saved](../encodings/). Enter the original passphrase if you used one.
+4. Press <kbd>Enter</kbd> and check for <samp>combined ok</samp>. Use <kbd>Ctrl</kbd>+<kbd>S</kbd> to save the exact bytes under a new filename. Remove the temporary share file when you're done.
 </Steps>
 
-Offline execution only helps if custody stays separated. Keep fewer recovery shares than the threshold in every account, device, location, administrator domain, and transport channel.
+<kbd>Ctrl</kbd>+<kbd>C</kbd> copies UTF-8 text or, for non-text results, a Base64 string.
+
+### How to separate shares
+
+You can also paste share text directly into the main <samp>Combine</samp> editor with <kbd>Ctrl</kbd>+<kbd>V</kbd> when clipboard access is available.
+
+- For `base64url` and `base58check`, separate shares with spaces or line breaks.
+- For `mnemo-words` and `mnemo-bip39`, each share can span several lines. The v0.3.1 download needs a blank line between shares.
+- To read [CLI output](../cli/#combine) with one complete word share per line, use the CLI or the current TUI source build. That build accepts LF and CRLF in automatic or manual mode.
+
+## Split and save shares offline
+
+<Steps>
+1. In <samp>Split</samp>, type a note or press <kbd>Ctrl</kbd>+<kbd>L</kbd> and enter a file path. The app reads that file again when you split. Typing in the secret field switches back to text.
+2. Use <kbd>Tab</kbd> and the up and down arrows to adjust the defaults (2 of 3, `base64url`) and add an optional passphrase.
+3. Press <kbd>Enter</kbd>. After <samp>split ok</samp>, select a share with the up and down arrows and press <kbd>Ctrl</kbd>+<kbd>C</kbd> to copy it.
+4. <kbd>Ctrl</kbd>+<kbd>S</kbd> exports one file per share to a single folder. Choose a private temporary folder. An empty path uses the current directory.
+</Steps>
+
+Distribute the files to [separate holders or locations](../security/). Keep the original until you've [verified the copies each holder saved](../it-devops-guide/break-glass/#verify-saved-backup) and removed the temporary export.
+
+### If you change an input
+
+In v0.3.1, earlier results can stay visible after edits. Run the operation again before copying or saving. The current source build clears results on edits and new attempts, and keeps them when you move focus or select a share.
 
 ## If a file operation fails
 
-A missing or unreadable file, invalid path, or unwritable destination shows an error in the TUI instead of closing your session. Check the path and file permissions, then press <kbd>Ctrl</kbd>+<kbd>L</kbd> to reopen loading or <kbd>Ctrl</kbd>+<kbd>S</kbd> to choose a save destination and retry.
+In v0.3.1, a file error can end the session. Check permissions and any files already written before restarting. A new split creates a different set.
 
-A failed load keeps your previous Secret input or Recovery-share input. If you load several Recovery-share files, the error identifies the failed file by its position in your list; the TUI replaces the input only after reading every file. Recovery-share files must contain UTF-8 text.
+A build from the current source lets you retry in the same session. File errors omit paths and contents.
 
-A failed save keeps your generated Recovery shares or recovered Secret. If an export stops partway through, the error gives the failed Recovery share number and the count already saved. Those files remain on disk. Each file is written atomically, but the batch is not a single transaction. Check for completed files before retrying, and keep their custody separated.
+- A failed load keeps the previous input and identifies the file by its position in the list. Use <kbd>Ctrl</kbd>+<kbd>L</kbd> to retry. If the original file became unreadable after loading, restore it and press <kbd>Enter</kbd> or load another file.
+- A failed save keeps the result. Each file is written atomically. If a batch stops, the error identifies the failed share and how many files remain on disk. Check those files before retrying with <kbd>Ctrl</kbd>+<kbd>S</kbd>.
 
-The TUI reads a loaded Secret file again when you split. If that read fails, restore the file and press <kbd>Enter</kbd> to retry, or load another file. File-error messages omit paths and sensitive contents. Fatal terminal failures still end the session and attempt to restore terminal settings.
+A fatal terminal error can still end the session. Safeparts tries to restore your terminal settings on exit.
 
 ## Keyboard shortcuts
 
-When a text field has focus, printable characters such as <kbd>?</kbd> go into that field. In the Secret and Recovery-share editors, arrow keys move the cursor through the text. Passphrase fields support typing, Backspace, and clearing with <kbd>Ctrl</kbd>+<kbd>U</kbd>.
+In v0.3.1, <kbd>?</kbd> opens help even in text fields. For secrets or passphrases containing that character, use a file and the [CLI](../cli/#passphrases). The current source build inserts <kbd>?</kbd> as text. <kbd>Backspace</kbd> edits a passphrase.
 
 | Keys | Action |
 | --- | --- |
 | <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> | Move focus. |
-| <kbd>Alt</kbd>+<kbd>Left</kbd> / <kbd>Alt</kbd>+<kbd>Right</kbd> | Switch between split and combine tabs. |
-| <kbd>Left</kbd> / <kbd>Right</kbd> / <kbd>Up</kbd> / <kbd>Down</kbd> | Move the cursor in the focused multiline editor. |
-| <kbd>Up</kbd> / <kbd>Down</kbd> | Adjust the focused numeric setting, Share encoding, or Recovery-share selection. |
+| <kbd>Alt</kbd>+<kbd>Left</kbd> / <kbd>Alt</kbd>+<kbd>Right</kbd> | Switch tabs (current source build). |
+| <kbd>Left</kbd> / <kbd>Right</kbd> / <kbd>Up</kbd> / <kbd>Down</kbd> | Move the cursor in a multiline editor in the current source build. |
+| <kbd>Up</kbd> / <kbd>Down</kbd> | Change the focused number, format or selected share. |
 | <kbd>Enter</kbd> | Run split or combine. |
-| <kbd>Ctrl</kbd>+<kbd>L</kbd> | Load a secret file or share files. |
+| <kbd>Ctrl</kbd>+<kbd>L</kbd> | Load a file containing a secret or shares. |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Save or export output. |
-| <kbd>Ctrl</kbd>+<kbd>C</kbd> | Copy the selected Recovery share or the recovered Secret. |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd> | Copy the selected share or recovered result. |
 | <kbd>Ctrl</kbd>+<kbd>V</kbd> | Paste into the focused editor when clipboard access is available. |
 | <kbd>Ctrl</kbd>+<kbd>U</kbd> | Clear the focused passphrase field. |
 | <kbd>F1</kbd> | Open help from any field or control outside a modal. |

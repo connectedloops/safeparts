@@ -22,7 +22,7 @@ export default defineConfig({
 			// If you change `base`, update the explicit `/help/...` paths below.
 			title: { en: 'Safeparts Help', ar: 'مساعدة Safeparts' },
 			description:
-				'Recover critical secrets without keeping them in one place. Guides for the web app, Windows and Mac betas, CLI, and TUI.',
+				'Recover a secret from saved shares, practice splitting a note, or plan a backup with Safeparts.',
 			defaultLocale: 'root',
 			locales: {
 				root: { label: 'English', lang: 'en' },
@@ -111,14 +111,25 @@ export default defineConfig({
 			],
 			sidebar: [
 				{
-					label: 'Start',
-					translations: { ar: 'البداية' },
-					items: [{ slug: 'getting-started' }, { slug: 'use-cases' }, { slug: 'security' }],
+					label: 'Start here',
+					translations: { ar: 'ابدأ هنا' },
+					items: [{ slug: 'recover' }, { slug: 'getting-started' }, { slug: 'troubleshooting' }],
 				},
 				{
-					label: 'Use Safeparts',
-					translations: { ar: 'استخدام Safeparts' },
-					items: [{ slug: 'web-ui' }, { slug: 'desktop' }, { slug: 'cli' }, { slug: 'tui' }],
+					label: 'Plan a backup',
+					translations: { ar: 'التخطيط للنسخ الاحتياطي' },
+					items: [{ slug: 'use-cases' }, { slug: 'security' }, { slug: 'encodings' }],
+				},
+				{
+					label: 'Apps and installation',
+					translations: { ar: 'التطبيقات والتثبيت' },
+					items: [
+						{ slug: 'web-ui' },
+						{ slug: 'desktop' },
+						{ slug: 'cli' },
+						{ slug: 'tui' },
+						{ slug: 'build-and-run' },
+					],
 				},
 				{
 					label: 'Operations',
@@ -133,14 +144,7 @@ export default defineConfig({
 				{
 					label: 'Reference',
 					translations: { ar: 'مراجع' },
-					items: [
-						{ slug: 'encodings' },
-						{ slug: 'project' },
-						{ slug: 'changelog' },
-						{ slug: 'technical-design' },
-						{ slug: 'build-and-run' },
-						{ slug: 'troubleshooting' },
-					],
+					items: [{ slug: 'project' }, { slug: 'technical-design' }, { slug: 'changelog' }],
 				},
 				{
 					label: 'Developers',

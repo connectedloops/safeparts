@@ -1,26 +1,30 @@
 ---
 title: التثبيت والاستضافة الذاتية
-description: ثبّت مخرجات الإصدار وابن Safeparts من المصدر وشغّل الويب وموقع المساعدة محلياً.
+description: نزّل Safeparts لجهازك وتحقّق من الملف، أو ابنِ البرنامج من المصدر وشغّل تطبيق الويب وموقع المساعدة محلياً.
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 
 ## تنزيلات الإصدارات
 
-نزّل [أرشيفات CLI وTUI على Linux وWindows وmacOS](https://github.com/connectedloops/safeparts/releases/latest) من أحدث إصدار مستقر. اختر الأرشيف المناسب لنظام التشغيل والمعالج. يبدأ اسم الملف بـ `safeparts-<version>-<platform>-<arch>` وينتهي بـ `.tar.gz` على Linux وmacOS أو `.zip` على Windows.
+يضمّ الإصدار التجريبي لتطبيق سطح المكتب نسختين، واحدة [لويندوز بمعالج x64](#windows-beta) وأخرى [لماك بمعالج Apple silicon](#mac-beta). يعمل [تطبيق الويب](../web-ui/) دون تثبيت.
 
-مثلاً، في الإصدار <span dir="ltr">v0.3.1</span>، اسم أرشيف أدوات الطرفية لأجهزة ماك بمعالجات Apple silicon هو `safeparts-0.3.1-macos-aarch64.tar.gz`. لنسختي سطح المكتب لويندوز وماك إصدار تجريبي واحد منفصل عن أدوات الطرفية.
+### <span id="terminal">أدوات الطرفية لأنظمة Linux وWindows وmacOS</span>
+
+يوفر الإصدار المستقر [أرشيفات CLI وTUI على Linux وWindows وmacOS](https://github.com/connectedloops/safeparts/releases/latest). نزّل `SHA256SUMS.txt` وأرشيفاً واحداً يضمّ الأداتين. يبدأ اسم الملف بـ `safeparts-<version>-<platform>-<arch>` وينتهي بـ `.tar.gz` على Linux وmacOS أو `.zip` على Windows.
+
+ابحث عن `x86_64` لأجهزة ماك بمعالجات Intel والحواسيب بمعالجات x64، وعن `aarch64` لأجهزة ماك بمعالجات Apple silicon. مثلاً، اسم أرشيف <span dir="ltr">v0.3.1</span> لأجهزة Apple silicon هو `safeparts-0.3.1-macos-aarch64.tar.gz`. [تحقّق من الأرشيف](#checksum) قبل فكّ الضغط.
 
 مثبتات الواجهات الرسومية التاريخية غير مدعومة. إذا استخدمت أحد تلك التطبيقات، فراجع [دليل الاسترداد من تطبيقات سطح المكتب القديمة](../desktop/#retired-apps).
 
 ### <span id="windows-beta">تطبيق Safeparts لويندوز (نسخة تجريبية)</span>
 
-على جهاز ويندوز بمعالج x64، افتح صفحة [<span dir="ltr">Safeparts Desktop 0.1.0 Beta 4</span>](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4) ونزّل `SHA256SUMS.txt` وأحد الملفين التاليين:
+على جهاز ويندوز بمعالج x64، افتح صفحة [<span dir="ltr">Safeparts Desktop 0.1.0 Beta 4</span>](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4) ونزّل `SHA256SUMS.txt` وأحد الملفين التاليين.
 
 - يعمل `Safeparts-Portable-x64.exe` من دون تثبيت. يفكّ ضغط التطبيق في مجلد مؤقت خاص بحسابك ويحذف الملفات عند الإغلاق العادي.
 - يتيح لك `Safeparts-folder-x64.zip` اختيار المجلد الذي تريد حفظ التطبيق ومكتباته فيه.
 
-النسخة التجريبية غير موقّعة رقمياً. قد يطلب ويندوز موافقتك عند تشغيلها. تحقّق من تجزئة الملف قبل فتحه باتباع الخطوات أدناه.
+نسخة ويندوز التجريبية غير موقّعة رقمياً. قد يطلب ويندوز موافقتك عند تشغيلها. [تحقّق من تجزئة الملف](#checksum) قبل فتحه.
 
 تسري رخصة MIT على Safeparts وحده. تجد إشعارات المكتبات وشيفرتها المصدرية في `Windows-Third-Party-Notices.zip` و`MinGW-Sources.zip` و`qtbase-everywhere-src-6.9.1.tar.xz` على صفحة الإصدار. لا تحتاج إلى هذه الملفات لتشغيل التطبيق.
 
@@ -30,7 +34,7 @@ import { Steps } from '@astrojs/starlight/components';
 
 من صفحة [<span dir="ltr">Safeparts Desktop 0.1.0 Beta 4</span>](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.4)، نزّل `Safeparts-Desktop-0.1.0-beta.4-macos-arm64.zip` و`SHA256SUMS.txt`. يتضمن الأرشيف `Third-Party-Licenses.txt` بجانب `Safeparts.app`. لا تحتاج إلى `LGPL-Sources.tar.xz` لتشغيل التطبيق.
 
-### تحقّق من تجزئة SHA-256
+### <span id="checksum">تحقّق من تجزئة SHA-256</span>
 
 احفظ الملف الذي نزّلته و`SHA256SUMS.txt` من الإصدار الموثوق نفسه في مجلد جديد. نفّذ الأمر المناسب للتنزيل من ذلك المجلد. إذا نزّلت CLI وTUI، فاستبدل اسم الملف في المثال باسم ملفك.
 
@@ -43,7 +47,7 @@ import { Steps } from '@astrojs/starlight/components';
 | أرشيف ZIP لويندوز، PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\Safeparts-folder-x64.zip` |
 | <span dir="ltr">Windows CLI/TUI</span>، PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\safeparts-release.zip` |
 
-قارن جميع محارف التجزئة (64 محرفاً) مع السطر الخاص باسم الملف نفسه في البيان؛ لا يهم اختلاف حالة الأحرف. **توقّف عند عدم التطابق أو غياب السطر.** تطابق التجزئة يتحقق من التنزيل مقابل البيان، لا من موثوقية ناشره.
+قارن محارف التجزئة الـ64 بالسطر الخاص باسم الملف في `SHA256SUMS.txt`، وتجاهل اختلاف حالة الأحرف. **توقّف عند عدم التطابق أو غياب السطر.** تؤكّد المطابقة أن الملف يوافق التجزئة المنشورة، لكنها لا تثبت هوية الناشر.
 
 في ويندوز، شغّل ملف EXE بعد التحقّق منه، أو فكّ ضغط أرشيف ZIP كاملاً وافتح `Safeparts.exe` من داخل المجلد. أبقِ الملفات الأخرى معه.
 
@@ -51,36 +55,36 @@ import { Steps } from '@astrojs/starlight/components';
 
 ### تثبيت CLI وTUI
 
-بعد التطابق فقط، استخرج الأرشيف إلى مجلد إصدار جديد:
+بعد تطابق التجزئة، استبدل اسم الأرشيف في المثال باسم ملفك وفكّ الضغط في مجلد جديد.
 
 - Linux/macOS: شغّل `mkdir safeparts-release` ثم `tar -xzf safeparts-release.tar.gz -C safeparts-release`.
 - Windows PowerShell: شغّل `Expand-Archive -LiteralPath .\safeparts-release.zip -DestinationPath .\safeparts-release`.
 
-مراجع أوامر Windows: [Get-FileHash](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash) و[Expand-Archive](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.archive/expand-archive).
+تشرح Microsoft طريقة استخدام [Get-FileHash](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash) و[Expand-Archive](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.archive/expand-archive).
 
 <Steps>
-1. أضف المجلد المستخرج الذي يحتوي الملفات التنفيذية إلى <span class="token token--mono" dir="ltr">PATH</span> للمستخدم، ثم افتح طرفية جديدة. أو شغّل من ذلك المجلد باستخدام `./safeparts` على Linux/macOS أو `.\safeparts.exe` في PowerShell.
-2. شغّل <span class="token token--mono" dir="ltr">safeparts --help</span>؛ يجب أن يعرض طريقة استخدام CLI.
-3. في طرفية تفاعلية، شغّل <span class="token token--mono" dir="ltr">safeparts-tui</span>. اضغط <kbd>F1</kbd> للمساعدة و<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Q</kbd></span> للخروج.
+1. افتح المجلد الذي يحمل رقم الإصدار داخل `safeparts-release`. يمكنك إضافته إلى `PATH` لتشغيل الأداتين من أي مجلد بعد فتح طرفية جديدة.
+2. لعرض [مساعدة سطر الأوامر](../cli/)، شغّل `./safeparts --help` على Linux أو macOS، أو `.\safeparts.exe --help` في PowerShell.
+3. شغّل [الطرفية التفاعلية](../tui/) باستخدام `./safeparts-tui` أو `.\safeparts-tui.exe`. اضغط <kbd>F1</kbd> للمساعدة أو <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Q</kbd></span> للخروج.
 </Steps>
 
 ## بناء الملفات التنفيذية من المصدر
 
-اتبع [متطلبات إعداد المستودع](https://github.com/connectedloops/safeparts/blob/main/docs/dev/onboarding.md) أولاً. تستخدم الأوامر التالية Bash وتبدأ من جذر المستودع؛ وليست أوامر PowerShell. استخدم إصدار Rust المحدد مع `rustfmt` و`clippy`.
+اتبع [متطلبات إعداد المستودع](https://github.com/connectedloops/safeparts/blob/main/docs/dev/onboarding.md) أولاً. شغّل هذه الأوامر في Bash من جذر المستودع. استخدم إصدار Rust المحدد مع `rustfmt` و`clippy`.
 
 ```bash
 cargo build
 cargo test --all-features
 ```
 
-فحص lint مشابه لـ CI:
+تحقّق من تنسيق الكود وشغّل Clippy.
 
 ```bash
 cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 ```
 
-الملفات التنفيذية للإصدار:
+للحصول على النسختين المحسّنتين من CLI وTUI في `target/release/`، شغّل الأمر التالي.
 
 ```bash
 cargo build --release -p safeparts -p safeparts_tui
@@ -88,11 +92,9 @@ cargo build --release -p safeparts -p safeparts_tui
 
 ## تطبيق الويب
 
-يوجد تطبيق الويب في <span class="token token--mono" dir="ltr">web/</span>. يحتاج إلى خطوة بناء WASM.
-
 أكمل [إعداد المستودع](https://github.com/connectedloops/safeparts/blob/main/docs/dev/onboarding.md) لتثبيت Rust/rustup وBun وNode وBash. قد يثبّت برنامج بناء WASM إصداري `wasm-pack` و`wasm-bindgen-cli` المحددين أو يستبدلهما، وينزّل هدف WASM.
 
-من جذر المستودع:
+من جذر المستودع، ابنِ وحدة WebAssembly وشغّل خادم التطوير.
 
 ```bash
 cd web
@@ -105,16 +107,16 @@ bun run dev
 
 ## استضافة تطبيق الويب ذاتيًا عبر Docker
 
-استخدم Docker عندما تريد تشغيل Safeparts على بنية تحتية تديرها أنت. هذا المسار منفصل عن النشر عبر مزوّد استضافة. يبني WASM وتطبيق الويب وموقع المساعدة باللغتين، ثم يخدم الملفات الثابتة فقط من صورة Nginx غير مميّزة الصلاحيات. لا توجد خدمة خلفية أو بيانات قياس عن بُعد، وتبقى الأسرار وحصص الاسترداد داخل المتصفح.
+تحتوي صورة Docker على وحدة WebAssembly والتطبيق وموقع المساعدة باللغتين. يقدّم Nginx الملفات الثابتة من دون صلاحيات الجذر. يعالج المتصفح السر والحصص، ولا يستخدم التطبيق خدمة خلفية ولا يجمع بيانات قياس عن بُعد.
 
-من جذر المستودع، ابنِ الصورة وشغّلها:
+لتشغيل الموقع على هذا الجهاز، نفّذ الأوامر التالية من جذر المستودع.
 
 ```bash
 docker build --pull --tag safeparts-webui --file web/Dockerfile .
-docker run --detach --name safeparts-web --publish 8080:8080 safeparts-webui
+docker run --detach --name safeparts-web --publish 127.0.0.1:8080:8080 safeparts-webui
 ```
 
-انتظر حتى يعرض Docker الحالة `healthy`، ثم تحقّق من التطبيق:
+عندما يعرض `docker inspect` الحالة `healthy`، تحقّق من مسارات التطبيق والمساعدة باستخدام `curl`.
 
 ```bash
 docker inspect --format '{{.State.Health.Status}}' safeparts-web
@@ -126,13 +128,13 @@ curl --fail --silent --show-error http://localhost:8080/help/ar/ >/dev/null
 
 افتح [http://localhost:8080](http://localhost:8080). المساعدة الإنجليزية على [http://localhost:8080/help/](http://localhost:8080/help/)، والعربية على [http://localhost:8080/help/ar/](http://localhost:8080/help/ar/).
 
-لتشغيل اختبارات المسارات والأصول والترويسات والصحة وبدء التشغيل دون اتصال، وهي نفسها المستخدمة في CI:
+لتنفيذ الفحوص نفسها التي يجريها CI على الترويسات والملفات وبدء التشغيل دون اتصال، شغّل اختبار الحاوية.
 
 ```bash
 bash web/tests/container-smoke.sh
 ```
 
-احذف الحاوية عند الانتهاء:
+احذف الحاوية عند الانتهاء.
 
 ```bash
 docker rm --force safeparts-web
@@ -140,9 +142,7 @@ docker rm --force safeparts-web
 
 ## موقع المساعدة
 
-يوجد موقع المساعدة في <span class="token token--mono" dir="ltr">web/help/</span> ويُخدم تحت <span class="token token--mono" dir="ltr">/help/</span>.
-
-ابدأ بطرفية جديدة في جذر المستودع بعد تثبيت أدوات الإعداد:
+للعمل على صفحات المساعدة، افتح طرفية ثانية في جذر المستودع بعد تثبيت أدوات الإعداد.
 
 ```bash
 cd web/help
@@ -152,7 +152,7 @@ bun run dev
 
 افتح [http://localhost:4321/help/](http://localhost:4321/help/).
 
-لبناء موقع المساعدة الثابت:
+لبناء موقع المساعدة الثابت، شغّل هذا الأمر من مجلد `web/help/`.
 
 ```bash
 bun run build

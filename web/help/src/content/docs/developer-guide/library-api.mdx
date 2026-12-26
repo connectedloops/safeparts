@@ -3,59 +3,55 @@ title: Library API
 description: Use safeparts_core split, combine, encoding, packet, and error APIs.
 ---
 
-Use `safeparts_core` when a Rust application needs Safeparts behavior without shelling out to the CLI.
-
-The crate works on bytes. It handles split, combine, packet validation, integrity checks, text encodings, and optional passphrase protection. Your application still owns storage, authorization, audit policy, and secret lifetime.
-
-Keep secrets, recovered bytes, passphrases, encoded shares, and packet payloads out of logs.
+This reference follows the [current Rust source](https://github.com/connectedloops/safeparts/tree/main/crates/safeparts_core). Check the revision in `Cargo.lock` if a function is missing.
 
 ## Add the crate
 
-From another repository, use a Git dependency until a published crate is available:
+In another Rust project, add this dependency to `Cargo.toml`.
 
 ```toml
 [dependencies]
 safeparts_core = { git = "https://github.com/connectedloops/safeparts", package = "safeparts_core" }
 ```
 
-Inside this workspace, depend on the workspace crate according to the local crate layout.
+A sibling crate in this workspace can use `safeparts_core = { path = "../safeparts_core" }` instead.
 
-If your application wraps sensitive buffers, add `zeroize`:
+For the passphrase example, add the following entry to the same dependencies section.
 
 ```toml
-[dependencies]
 zeroize = "1"
 ```
 
 ## Split and combine bytes
 
 ```rust
-use safeparts_core::{combine_shares, split_secret, CoreResult};
+use safeparts_core::{combine_shares, inspect_share_set, split_secret, CoreResult};
 
 fn split_then_recover() -> CoreResult<()> {
     let secret = b"synthetic integration secret";
+    let packets = split_secret(secret, 2, 3, None)?;
 
-    let shares = split_secret(secret, 2, 3, None)?;
-    let recovered = combine_shares(&shares[..2], None)?;
+    let first = inspect_share_set(&packets[..1])?;
+    assert_eq!(first.threshold, 2);
+    assert_eq!(first.supplied_count, 1);
 
+    let recovered = combine_shares(&packets[..2], None)?;
     assert_eq!(recovered, secret);
     Ok(())
 }
 ```
 
-This creates a 2-of-3 split: two required shares, three total shares. The public API names those values <var>k</var> and <var>n</var>. The core range is <span class="token" dir="ltr">1 &lt;= k &lt;= n &lt;= 255</span>.
+The first argument after the secret is the threshold (<var>k</var>), followed by the total share count (<var>n</var>). The core accepts <span dir="ltr">1 &lt;= k &lt;= n &lt;= 255</span>.
 
-Recovery needs enough packets from the same split set to meet the threshold.
+`inspect_share_set` accepts a nonempty selection even below the threshold. It checks metadata, lengths, encryption parameters and duplicate indexes. You can show the number still needed by comparing `supplied_count` with `threshold`. Inspection doesn't verify the integrity tag or check a passphrase. Wait for an explicit recovery request before calling `combine_shares`.
 
 ## Encode shares for storage
 
 Use `encode_packet(packet, encoding)` with an explicit output encoding. See the [working encoding example](../encodings-and-packets/#encode-packets).
 
-Store each encoded share in a separate failure domain. Keeping enough shares together defeats the threshold plan.
-
 ## Parse and recover pasted shares
 
-Use `parse_share_packets(input, encoding)` for strict input or `parse_share_packets_wrapped_mnemonics(input, encoding)` for text areas and mnemonic files. Pass the resulting packets to `combine_shares`. See [parsing examples and wrapped-input rules](../encodings-and-packets/#parse-pasted-input). Keep pasted shares and recovered bytes out of logs.
+Call `parse_share_packets(input, encoding)` and pass the returned `packets` to `combine_shares`. The current parser accepts wrapped mnemonic input, too. See [framing and v0.3.1 compatibility](../encodings-and-packets/#parse-pasted-input).
 
 ## Add passphrase protection
 
@@ -79,7 +75,9 @@ fn encrypted_round_trip() -> CoreResult<()> {
 }
 ```
 
-Packets store the salt, nonce, and Argon2id parameters needed for recovery. They do not store the passphrase.
+Use `None` for an unprotected split. For a protected split, supply a nonempty passphrase and preserve its exact bytes, including spaces and line endings. Rust passes those bytes unchanged. The [CLI passphrase file](../../cli/#passphrase-file-bytes) trims trailing CR and LF bytes.
+
+Packets store the salt, nonce and Argon2id parameters. They never contain the passphrase. Check `passphrase_protected` if your application requires encryption. Providing a passphrase to `combine_shares` for an unprotected set has no effect.
 
 ## Public API reference
 
@@ -89,9 +87,12 @@ Packets store the salt, nonce, and Argon2id parameters needed for recovery. They
 | --- | --- |
 | `split_secret(secret, k, n, passphrase)` | Main API for creating share packets. |
 | `combine_shares(packets, passphrase)` | Main API for recovering secret bytes. |
+| `inspect_share_set(packets)` | Check the supplied set without reconstructing the secret. |
+| `ShareSetInspection` | Reports `threshold`, `share_count`, `supplied_count`, `expected_secret_len` and `passphrase_protected`. |
+| `split_secret_with_work_factor` | Supply a `crypto::CryptoWorkFactor` within the [supported limits](../../technical-design/#passphrase-protection) for a protected split. |
 | `tag_and_split(secret, k, n)` | Compatibility wrapper for unprotected splits. Prefer `split_secret` in new code. |
 | `combine_and_verify(packets)` | Compatibility wrapper for unprotected combine. Prefer `combine_shares` in new code. |
-| `CoreError` | Typed error enum. |
+| `CoreError` | Match [error variants](../testing-and-errors/) or call `user_message()` for user-facing text. |
 | `CoreResult<T>` | Result alias for core operations. |
 
 ### `encoding` module
@@ -107,7 +108,8 @@ Packets store the salt, nonce, and Argon2id parameters needed for recovery. They
 | `encode_packet(packet, encoding)` | Encode one packet as text. |
 | `decode_packet(text, encoding)` | Decode one packet. |
 | `parse_share_packets(input, encoding)` | Parse one or more shares. |
-| `parse_share_packets_wrapped_mnemonics(input, encoding)` | Parse text area input with wrapped mnemonic shares. |
+| `parse_share_packets_wrapped_mnemonics(input, encoding)` | Uses the same framing as `parse_share_packets` on the current branch. |
+| `parse_share_packets_wrapped_mnemonics_with_versions` | Retain the packet version of each parsed share. |
 | `detect_encoding(input)` | Detect likely encoding without returning packets. |
 
 ### `packet` module
@@ -118,16 +120,9 @@ Packets store the salt, nonce, and Argon2id parameters needed for recovery. They
 | `SharePacket::is_encrypted()` | Returns true when passphrase protection was used. |
 | `SharePacket::encode_binary()` | Serialize to Safeparts binary packet format. |
 | `SharePacket::decode_binary(bytes)` | Parse the binary packet format. |
+| `SharePacket::decode_binary_with_version(bytes)` | Return both the decoded packet and its original version. |
 | `packet::binary_total_len(bytes)` | Compute full packet length from a byte prefix. |
 
 ## Application responsibilities
 
-`safeparts_core` does not decide:
-
-- where each share is stored;
-- who may provide a share;
-- whether passphrases are required;
-- how recovered bytes move through memory or disk;
-- which audit events are safe to record.
-
-A safe audit event says that recovery was attempted or completed under an approved policy. It should not include share text or recovered values.
+Your app decides who may supply shares, whether to require a passphrase, where to store each share and when to clear temporary copies. An audit event can record that someone requested or completed recovery under an approved policy. Keep secrets, passphrases, packet payloads, encoded shares and recovered bytes out of logs.

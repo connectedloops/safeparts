@@ -1,39 +1,33 @@
 ---
-title: Encodings
-description: Choose a share text format for storage, copy and paste, or manual transcription.
+title: Share formats
+description: Choose a share encoding for handwriting or digital storage and match it to the app you plan to use.
 ---
 
-Encodings change how a share packet is written down. They do not change how many shares are required, the secret sharing math, or passphrase protection.
-
-Choose the format your recovery process can store and re-enter accurately.
+The format controls how a share is written. The threshold and passphrase protection stay the same. To [recover existing shares](../recover/), use the format you received.
 
 ## Formats
 
-| Encoding | Best fit | Notes |
-| --- | --- | --- |
-| <span class="token">base64url</span> | Password managers, files, scripts, APIs | Compact URL-safe text. CLI alias: <span class="token">base64</span>. |
-| <span class="token">base58check</span> | Manual copy and paste with compact text | Avoids visually ambiguous characters and includes a Base58Check checksum. CLI alias: <span class="token">base58</span>. |
-| <span class="token">mnemo-words</span> | Paper, metal, and spoken recovery | Uses word groups with CRC16 to catch many transcription errors. |
-| <span class="token">mnemo-bip39</span> | Workflows that expect BIP-39-valid word sequences | Safeparts share text can look like wallet words, but it is not a wallet seed. |
+| Format | When to use it |
+| --- | --- |
+| `mnemo-words` (<samp>Words</samp>) | For handwriting, reading aloud or engraving. A CRC16 checksum catches many copying errors. |
+| `base64url` (<samp>Letters</samp>) | For files, password manager fields and scripts. The compact text can include digits, hyphens and underscores. The CLI also accepts the name `base64`. |
+| `base58check` | For short strings you need to check by eye. It avoids similar characters like `0` and `O` and includes a checksum. The CLI also accepts `base58`. |
+| `mnemo-bip39` | For storage that requires BIP-39 word groups. Each group contains 24 English words. Keep all the groups and the `/` separators together as one share. |
+
+The word groups in a Safeparts share aren't wallet seed phrases. Keep them out of wallet software.
 
 ## Availability by interface
 
-| Interface | Split output | Combine input |
-| --- | --- | --- |
-| Web app | <span class="token">base64url</span>, <span class="token">mnemo-words</span> | Same two formats, with best-effort detection on paste. |
-| [Desktop betas](../desktop/) | All four formats | Use <samp>Auto</samp> or choose a format. |
-| CLI | All four formats | Auto-detect when `--encoding` is omitted, or choose a format. |
-| TUI | All four formats | Auto-detect or choose a format. |
-| Rust library | All four formats through `safeparts_core::encoding` | Automatic detection or parsing with a specified encoding. |
+The [web app](../web-ui/) supports only <samp>Words</samp> and <samp>Letters</samp>. It tries to detect the format on paste.
+
+The following tools can create and read all four formats.
+
+- In the [desktop betas](../desktop/) and [interactive terminal](../tui/), use automatic detection or choose the format yourself.
+- On the [command line](../cli/), omit `--encoding` on `combine` for automatic detection.
+- In the [Rust library](../developer-guide/encodings-and-packets/), `safeparts_core::encoding` can detect the format or parse a specified one.
 
 ## Choosing a format
 
-Use <span class="token">base64url</span> when machines will store or move the shares. It is the shortest common option and works well in files and vault fields.
+For a vault field or a small metal plate, check how much space a share needs. Split a sample with the same byte length and settings, then try saving and reading back one share.
 
-Use <span class="token">base58check</span> when operators may read compact text by eye and you want an encoding-level checksum.
-
-Use <span class="token">mnemo-words</span> when humans will copy, print, read, or engrave shares.
-
-Use <span class="token">mnemo-bip39</span> only when BIP-39-valid word sequences help your storage process.
-
-Mnemonic Safeparts shares are not wallet seed phrases. Do not import them into wallet software.
+Use one format per set. Running <samp>Split</samp> again to change formats creates a new set. Shares from the two sets won't combine.

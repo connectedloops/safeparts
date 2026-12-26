@@ -4,11 +4,10 @@ This maintainer-facing guide keeps the help site clear, current, and non-redunda
 
 ## Voice
 
-- Be direct, calm, and practical.
-- Assume recovery may happen under stress.
-- Say what Safeparts does and does not do.
-- Avoid marketing language, vague guarantees, and filler.
-- Prefer short paragraphs and purposeful headings.
+- Assume a competent reader. Start with the task, the decision or the error they see. Skip pep talks, quizzes and reminders about obvious steps.
+- Explain a consequence where it affects a choice. For example, switching tabs clears split results, so the practice steps say when to save the shares.
+- Keep precautions beside the relevant action. Link to the complete procedure for details. Avoid repeated disclaimers and routine warnings.
+- Use the actual control labels and describe the expected result. Keep English and Arabic equally direct.
 
 ## Page quality bar
 
@@ -31,7 +30,7 @@ If a page cannot answer those questions, merge it, cut it, or narrow it.
 
 Canonical homes:
 
-- Recovery model: `getting-started.mdx` and deeper detail in `project.mdx`.
+- Recovery from existing shares: `recover.mdx`. Practice with sample data: `getting-started.mdx`. Background: `project.mdx`.
 - Security rules: `security.mdx`.
 - Encodings: `encodings.mdx`.
 - CLI syntax: `cli.mdx`.
@@ -43,7 +42,7 @@ Canonical homes:
 
 Use components when they improve scanning:
 
-- `<CardGrid>` for page entry points or choice sets.
+- Use a short link list for related tasks and a table to compare the same properties across choices. Skip cards that repeat a heading and its link.
 - `<Steps>` for ordered procedures.
 - Callouts only for sharp hazards that deserve interruption, such as break-glass rotation. Prefer normal prose for routine handling guidance.
 

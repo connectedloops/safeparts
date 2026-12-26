@@ -1,71 +1,30 @@
 ---
 title: Safeparts documentation
-description: Plan, split, store, and recover threshold shares with Safeparts.
-template: splash
+description: Recover a secret from saved shares, practice with a sample note, or plan a backup.
 hero:
-  tagline: Split critical secrets into shares that require cooperation to recover.
-  image:
-    html: '<img src="/help/logo.svg" alt="" width="160" height="160" />'
+  tagline: Safeparts splits a secret into shares. You can create three shares, for example, and recover the secret with any two.
   actions:
-    - text: Open the web app (new tab)
-      link: /
-      icon: external
-      attrs:
-        target: _blank
-        rel: noopener noreferrer
-    - text: Start with a practice run
-      link: getting-started
-      icon: right-arrow
+    - text: Recover a secret
+      link: recover/
+    - text: Practice with a sample note
+      link: getting-started/
+      variant: secondary
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
+[Check a recovery error](troubleshooting/) or [download and install Safeparts](build-and-run/).
 
-Safeparts splits a secret into recovery shares. In a 2-of-3 plan, two distinct, valid shares from the same split can restore it. If you enable passphrase protection, you also need the original passphrase.
+## <span id="choose-your-path">Apps and terminal tools</span>
 
-Use these docs to choose a recovery plan, pick an interface, and avoid common handling mistakes.
+- For text, <a href="/" target="_blank" rel="noopener noreferrer">open the web app (new tab)</a> or read the [browser guide](web-ui/).
+- For files, the [command line (CLI)](cli/) and [interactive terminal (TUI)](tui/) both preserve the original bytes.
+- The [desktop beta](desktop/) handles notes and files on Windows x64 PCs and Apple silicon Macs.
 
-## Choose your path
+## <span id="what-safeparts-does">Planning a backup</span>
 
-<CardGrid stagger>
-	<Card title="Start with a practice run" icon="star">
-		Learn the flow with a synthetic secret before using Safeparts for anything important.
-		
-		[Open the quickstart](getting-started/)
-	</Card>
-	<Card title="Choose a recovery plan" icon="document">
-		Pick a 2-of-3, 3-of-5, or similar plan, then assign share holders, locations, and drills.
-		
-		[Plan recovery](use-cases/)
-	</Card>
-	<Card title="Read the security model" icon="warning">
-		Understand what shares protect, what passphrases change, and what storage choices still matter.
-		
-		[Review security](security/)
-	</Card>
-	<Card title="Use an app or terminal" icon="laptop">
-		Use the browser for text, the desktop beta for notes and files on Windows x64 or Apple silicon Macs, or the terminal for scripts and guided recovery.
-		
-		[Web app](web-ui/) · [Desktop beta](desktop/) · [CLI](cli/) · [TUI](tui/)
-	</Card>
-	<Card title="Run an operations process" icon="setting">
-		Build CLI runbooks for break-glass recovery, drills, and operator-approved automation.
-		
-		[Open operations guide](it-devops-guide/)
-	</Card>
-	<Card title="Embed the Rust library" icon="open-book">
-		Use `safeparts_core` in a Rust product or internal tool.
-		
-		[Open developer guide](developer-guide/)
-	</Card>
-</CardGrid>
+Safeparts doesn't store your shares. In a 2 of 3 plan, keeping two shares in the same account gives anyone with access to that account enough shares to recover the secret. If you use a passphrase, recovery also requires that passphrase.
 
-For support requests, tests, and screenshots, use synthetic examples instead of live secrets, passphrases, recovery shares, or recovered output.
+[Compare recovery plans](use-cases/), review [storage and delivery](security/) or [plan emergency access for a team](it-devops-guide/).
 
-## What Safeparts does
+## Implementation
 
-- Splits arbitrary bytes with Shamir-style threshold sharing over <span class="token token--mono">GF(256)</span>.
-- Checks set metadata and a BLAKE3 integrity tag to reject mixed sets and detect corruption. These checks [do not authenticate the sender](technical-design/#integrity-tag).
-- Can encrypt before splitting with Argon2id and ChaCha20-Poly1305 when you add a passphrase.
-- Uses the same Rust core for the web app, desktop betas, CLI, TUI, and WASM bindings.
-
-Safeparts is not a vault, password manager, or wallet seed tool. Your storage plan is still the security boundary.
+[How Safeparts works](project/) explains how shares fit together. The [technical design](technical-design/) covers encryption and integrity checks. For integration examples, see the [Rust library guide](developer-guide/).

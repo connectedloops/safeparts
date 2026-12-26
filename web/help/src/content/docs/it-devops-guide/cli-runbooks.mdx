@@ -5,11 +5,11 @@ description: Write operator procedures around safeparts split and combine.
 
 import { Steps } from '@astrojs/starlight/components';
 
-The CLI is non-interactive unless your runbook adds prompts around it. That makes it reliable in procedures, but it also means shell history, terminal scrollback, and temporary files matter.
+This example splits a file into five shares and requires three for recovery. The first pair of commands uses no passphrase. For a protected split, use the [passphrase file commands](#passphrase-file-pattern) instead.
 
 ## Split from a controlled file
 
-Use file input for real credentials when possible. Create the file in a private working directory and remove it after verification.
+The CLI runs without prompting and can replace an existing output file. Use a private directory, disable shell tracing and choose a fresh output path. Keep the original `secret.bin` through [verification and cleanup](../break-glass/#verify-saved-backup).
 
 ```bash
 safeparts split \
@@ -20,11 +20,11 @@ safeparts split \
   --out shares.txt
 ```
 
-Distribute each share from `shares.txt` to its assigned holder or location. Read back those saved copies for verification. Remove the aggregate export after the checkpoint; it is not a long-term backup artifact.
+Each line of `shares.txt` is one complete share. Give each holder their own line. The full file is a temporary export.
 
 ## Combine selected shares
 
-Recovery should use only the shares gathered for the approved event.
+For the approved recovery session, collect three distinct shares from that split in `selected-shares.txt`, one per line. This command writes the original bytes to a new file.
 
 ```bash
 safeparts combine \
@@ -32,7 +32,7 @@ safeparts combine \
   --out recovered-secret.bin
 ```
 
-If needed, pin the encoding:
+If detection fails, specify the encoding the team used when splitting.
 
 ```bash
 safeparts combine \
@@ -43,7 +43,7 @@ safeparts combine \
 
 ## Passphrase file pattern
 
-Prefer a passphrase file over a command-line literal. The CLI removes all trailing CR and LF bytes from that file; other bytes remain unchanged. Use the same convention for split and recovery. See [passphrase file bytes](../../cli/#passphrase-file-bytes) for existing passphrases that intentionally end with those bytes.
+Prefer a passphrase file over a command-line literal. The CLI removes all trailing CR and LF bytes from that file and keeps all other bytes unchanged. Use the same convention for split and recovery. See [passphrase file bytes](../../cli/#passphrase-file-bytes) for existing passphrases that intentionally end with those bytes.
 
 ```bash
 safeparts split \
@@ -55,7 +55,7 @@ safeparts split \
   --out shares.txt
 ```
 
-Recovery uses the same passphrase source:
+To recover the protected file, use the same passphrase and three saved shares from this split.
 
 ```bash
 safeparts combine \
@@ -64,30 +64,18 @@ safeparts combine \
   --out recovered-secret.bin
 ```
 
-Store the passphrase through a separate policy path. Do not put it next to enough shares to recover.
+Retrieve the passphrase from separate storage and keep the local copy only for the session.
 
 ## Runbook template
 
 <Steps>
-1. State the secret name, owner, threshold, encoding, and passphrase policy.
-2. Define who approves split and recovery.
-3. Define the working directory and cleanup commands.
-4. Split a synthetic secret with the same commands.
-5. Split the real secret.
-6. Save and distribute shares, and record custody without recording share text.
-7. Complete the [saved-backup checkpoint](../break-glass/#verify-saved-backup), including every saved Recovery share and the intended Passphrase protection. Synthetic practice does not validate the real backup.
-8. Only after success, restore separated custody and clean up temporary material before retiring the working copy or declaring the backup established. On failure, keep a known-good working copy, correct or recreate the backup, and repeat verification.
-9. Schedule a drill and a custody review.
+1. Record the [owners, approvals and recovery plan](../), including the encoding and passphrase policy.
+2. Specify the private workspace and cleanup procedure. Rehearse the commands with sample data.
+3. Split the real file and distribute the shares. Record who holds each share without copying it into the runbook.
+4. [Verify every saved copy](../break-glass/#verify-saved-backup) with the intended passphrase settings. If any check fails, keep the original, correct the backup and repeat verification.
+5. Return shares to separate storage and remove temporary material before retiring the original. Schedule a drill and a review of who holds the shares.
 </Steps>
 
 ## Files to avoid keeping
 
-Avoid retaining:
-
-- the original plaintext working file after the saved-backup checkpoint succeeds;
-- a file containing all shares;
-- passphrase files outside the approved passphrase path;
-- recovered secret files after the secret has been imported or rotated;
-- terminal transcripts or screenshots containing sensitive material.
-
-For audit, record approvals, participants, timestamps, command versions, and rotation status.
+Remove the export, collected shares, temporary passphrase file and recovered output when the session ends. Exclude terminal transcripts and screenshots from the audit record. Record approvals, participants, timestamps, command versions and rotation status.
