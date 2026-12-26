@@ -1340,6 +1340,11 @@ private slots:
         };
         QTest::keyClick(secret, Qt::Key_X);
         QTRY_VERIFY(split->isEnabled());
+        replace(needed, "42"); // Qt can restore the original selection after rejecting the 4.
+        checkBlocked(QStringLiteral("Needed to recover"));
+        QTest::keySequence(needed, QKeySequence::SelectAll);
+        QTest::keyClick(needed, Qt::Key_2);
+        QVERIFY(split->isEnabled() && primary->isEnabled());
         replace(needed, "10"); // Qt accepts the 1 and rejects the 0 at the initial maximum of 3.
         QCOMPARE(count->value(), 3);
         checkBlocked(QStringLiteral("Needed to recover"));
@@ -1353,6 +1358,25 @@ private slots:
         replace(needed, "10");
         QCOMPARE(needed->value(), 10);
         QCOMPARE(count->value(), 20);
+        QVERIFY(split->isEnabled() && primary->isEnabled());
+
+        replace(count, "15");
+        replace(needed, "190"); // Qt rejects the 9 but accepts the trailing 0.
+        QCOMPARE(needed->value(), 10);
+        checkBlocked(QStringLiteral("Needed to recover"));
+        replace(count, "200");
+        QCOMPARE(count->value(), 200);
+        checkBlocked(QStringLiteral("Needed to recover"));
+        replace(needed, "10");
+        QVERIFY(split->isEnabled() && primary->isEnabled());
+
+        replace(count, "2590"); // 259 is rejected but 250 is valid.
+        QCOMPARE(count->value(), 250);
+        checkBlocked(QStringLiteral("Shares to create"));
+        count->setFocus();
+        QTest::keyClick(count, Qt::Key_End);
+        QTest::keyClick(count, Qt::Key_Backspace);
+        QCOMPARE(count->value(), 25);
         QVERIFY(split->isEnabled() && primary->isEnabled());
 
         replace(count, "256");
