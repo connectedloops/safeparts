@@ -20,7 +20,15 @@ Historical entries describe support at the time of each change, not current inst
 
 ## Unreleased
 
-No additional commits.
+### Documentation
+
+- docs&#58; point Safeparts app and help links to Cloudflare Workers ([3dd67a4](https://github.com/connectedloops/safeparts/commit/3dd67a414f551569709369818c31acb0d036ca03))
+
+### Code style
+
+- style&#40;brand&#41;&#58; adapt Five Bars to headers&#44; browser tabs and installed apps ([6634762](https://github.com/connectedloops/safeparts/commit/6634762d4e0cfefe991eca17df56b4879a329ba2))
+- style&#40;web&#41;&#58; use a transparent Five Bars mark in app and help headers ([24517ac](https://github.com/connectedloops/safeparts/commit/24517ac6a8a3a82e94f091810933b40bcce415cb))
+- style&#40;brand&#41;&#58; use the navy and teal Five Bars logo across apps&#44; docs and icons ([0a82456](https://github.com/connectedloops/safeparts/commit/0a82456057ce2093f29ba002e7c91d57ad9d5994))
 
 ## [v0&#46;3&#46;2](https://github.com/connectedloops/safeparts/releases/tag/v0.3.2) (2026-12-26)
 
