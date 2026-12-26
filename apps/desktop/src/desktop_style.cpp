@@ -88,16 +88,21 @@ public:
         QPainterPath path;
         switch (symbol_) {
         case Symbol::Brand:
-            // Use the original 420-unit safeparts-mark-white.svg paths without a Qt SVG plugin.
+            // Match the web header's 420-unit Five Bars artwork without a Qt SVG plugin.
             p->scale(24.0 / 420, 24.0 / 420);
             p->setPen(Qt::NoPen);
             p->setBrush(Qt::white);
+            p->drawRoundedRect(QRectF(0, 0, 420, 420), 90, 90);
+            p->translate(52.5, 52.5);
+            p->scale(0.75, 0.75);
+            p->setBrush(QColor(0x028978));
+            p->drawRect(QRectF(10, 100, 200, 50));
+            p->drawRect(QRectF(210, 270, 200, 50));
+            p->setBrush(QColor(0x102c48));
             path.moveTo(10, 80); path.arcTo(10, 0, 176, 160, 180, -90);
             path.lineTo(338, 0); path.arcTo(266, 0, 144, 160, 90, -90); path.closeSubpath();
-            path.addRect(10, 100, 200, 50);
             path.moveTo(10, 170); path.lineTo(338, 170); path.arcTo(266, 170, 144, 160, 90, -90);
             path.lineTo(82, 250); path.arcTo(10, 90, 144, 160, 270, -90); path.closeSubpath();
-            path.addRect(210, 270, 200, 50);
             path.moveTo(410, 340); path.arcTo(234, 260, 176, 160, 0, -90);
             path.lineTo(82, 420); path.arcTo(10, 260, 144, 160, 270, -90); path.closeSubpath();
             break;

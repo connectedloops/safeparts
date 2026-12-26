@@ -50,10 +50,6 @@
   :focus-visible {
     outline: 2px solid var(--sl-color-accent-high);
   }
-
-  .site-title img {
-    filter: brightness(0) invert(1);
-  }
 }
 
 /* Header, search and language controls. */

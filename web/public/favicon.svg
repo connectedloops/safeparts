@@ -1,9 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="420" height="420" viewBox="0 0 420 420" role="img" aria-labelledby="title">
   <title id="title">Safeparts — Five Bars</title>
-  <style>@media (prefers-color-scheme: dark) { path, rect { fill: #FFFFFF; } }</style>
-  <path id="top" fill="#102C48" d="M10 80 A88 80 0 0 1 98 0 H338 A72 80 0 0 1 410 80 Z"/>
-  <rect id="upper-left" fill="#028978" x="10" y="100" width="200" height="50"/>
-  <path id="middle" fill="#102C48" d="M10 170 H338 A72 80 0 0 1 410 250 H82 A72 80 0 0 1 10 170 Z"/>
-  <rect id="lower-right" fill="#028978" x="210" y="270" width="200" height="50"/>
-  <path id="bottom" fill="#102C48" d="M410 340 A88 80 0 0 1 322 420 H82 A72 80 0 0 1 10 340 Z"/>
+  <rect width="420" height="420" rx="90" fill="#FFFFFF"/>
+  <g transform="translate(52.5 52.5) scale(.75)">
+    <path id="top" fill="#102C48" d="M10 80 A88 80 0 0 1 98 0 H338 A72 80 0 0 1 410 80 Z"/>
+    <rect id="upper-left" fill="#028978" x="10" y="100" width="200" height="50"/>
+    <path id="middle" fill="#102C48" d="M10 170 H338 A72 80 0 0 1 410 250 H82 A72 80 0 0 1 10 170 Z"/>
+    <rect id="lower-right" fill="#028978" x="210" y="270" width="200" height="50"/>
+    <path id="bottom" fill="#102C48" d="M410 340 A88 80 0 0 1 322 420 H82 A72 80 0 0 1 10 340 Z"/>
+  </g>
 </svg>
