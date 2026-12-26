@@ -1,6 +1,6 @@
 # Safeparts Desktop for Mac
 
-The [public Apple silicon beta](surfaces/release.md#mac-desktop-beta) uses [Qt Widgets](../../apps/desktop/AGENTS.md) and the [Rust CXX bridge](../../crates/safeparts_desktop_bridge/AGENTS.md). See [verification](verification.md#mac-desktop-beta) for prerequisites. The commands below test development builds, not the downloaded ZIP.
+The [public Apple silicon release](surfaces/release.md#mac-desktop-release) uses [Qt Widgets](../../apps/desktop/AGENTS.md) and the [Rust CXX bridge](../../crates/safeparts_desktop_bridge/AGENTS.md). See [verification](verification.md#mac-desktop-release) for prerequisites. The commands below test development builds, not the downloaded ZIP.
 
 The Mac and [Windows](desktop-windows.md) builds share the same Split and Combine forms and result cards. Save your work before switching modes.
 
@@ -124,7 +124,7 @@ With owner-granted macOS Accessibility access for the repository helper, run `mi
 
 For the exact deployed-closure license inventory, offline cached-input command, and replacement limitations, see [Local macOS bundle license material](desktop-macos-license-material.md).
 
-The staged app is not the [published beta ZIP](surfaces/release.md#mac-desktop-beta). It lacks notarization and clean-host, offline, minimum-version and Gatekeeper checks. Its deployment target is a build setting, not a support guarantee. The bundle includes the Safeparts MIT notice, but Qt LGPL/third-party notices, durable corresponding source and build configuration, and a reviewed replacement/relinking procedure remain explicit blockers in the manifest. Do not distribute this material until those obligations and the final signing/channel policy are resolved.
+Local staging is separate from the [published ZIP](surfaces/release.md#mac-desktop-release). It lacks notarization and clean-host, offline, minimum-version and Gatekeeper checks. Its deployment target is a build setting, not a support guarantee. The bundle includes the Safeparts MIT notice, but Qt LGPL/third-party notices, durable corresponding source and build configuration, and a reviewed replacement/relinking procedure remain explicit blockers in the manifest. Do not distribute this material until those obligations and the final signing/channel policy are resolved.
 
 ## Clipboard acquisition exception
 

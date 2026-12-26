@@ -1,6 +1,6 @@
 # Safeparts
 
-> Safeparts is a local-first Rust toolkit for splitting bytes into threshold shares and recombining them through a core library, CLI, TUI, Qt desktop betas, WASM bindings and web UI.
+> Safeparts is a local-first Rust toolkit for splitting bytes into threshold shares and recombining them through a core library, CLI, TUI, Qt desktop apps, WASM bindings and web UI.
 
 LLM integration + maintenance guide for this repository.
 This is not end-user documentation. It exists to help an LLM locate the right code, use the APIs correctly, and make safe changes.
@@ -21,7 +21,7 @@ If you only read one section, read "Non-negotiable safety rules".
 - Rust library for integration: `safeparts_core` (`crates/safeparts_core/`)
 - CLI: `safeparts` (`crates/safeparts/`)
 - TUI: `safeparts-tui` (`crates/safeparts_tui/`) + `safeparts tui` launcher
-- [Safeparts Desktop 0.1.0 Beta 6](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.6): unsigned Windows x64 portable EXE and ZIP, plus an ad hoc signed, unnotarized Apple silicon Mac ZIP. Check all downloads against that release's `SHA256SUMS.txt`.
+- [Safeparts Desktop 0.1.0](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0): unsigned Windows x64 portable EXE and ZIP, plus an ad hoc signed, unnotarized Apple silicon Mac ZIP. Check all downloads against that release's `SHA256SUMS.txt`.
 - WASM bindings: `safeparts_wasm` (`crates/safeparts_wasm/`)
 - Web UI: `web/` (Vite + React; split/combine runs locally in the browser via WASM)
 - Help site: `web/help/` (Astro + Starlight; served under `/help/` and built into `web/dist/help/`)
@@ -251,7 +251,7 @@ Keybindings (high signal)
 Clipboard
 - Uses system clipboard when available, otherwise OSC52 (`crates/safeparts_tui/src/clipboard.rs`).
 
-### Windows and Mac desktop betas
+### Windows and Mac desktop apps
 - [Qt](apps/desktop/AGENTS.md) handles editors and explicit OS I/O. One worker calls the [CXX adapter](crates/safeparts_desktop_bridge/AGENTS.md). Rust owns validation, packets, recovery state and recovered bytes.
 - Split UTF-8/LF text or one exact-byte file. Defaults: 2 of 3, Words, no passphrase. Support all four encodings and confirmed optional protection. Combine defaults to Auto for pasted or loaded shares.
 - Needed to recover cannot exceed Shares to create. The Protect with passphrase switch reveals both fields. Inputs returns to the form without clearing results. Editing inputs or changing settings clears results. Save before switching modes.
@@ -335,7 +335,7 @@ Basic Rust checks (not the complete CI suite)
 - `cargo fmt --all -- --check`
 - `cargo clippy --all-targets --all-features -- -D warnings`
 - `cargo test --all-features --workspace` (includes the Rust desktop bridge)
-- Linux Rust CI also runs `crates/safeparts_desktop_bridge/scripts/policy_guard.sh`. Run `mise run desktop:test` separately on the [development Mac](docs/dev/verification.md#mac-desktop-beta). [Windows CI](.github/workflows/desktop-windows.yml) checks MSVC staging on x64 and ARM64 separately from `mise run verify`. It does not verify MinGW-w64.
+- Linux Rust CI also runs `crates/safeparts_desktop_bridge/scripts/policy_guard.sh`. Run `mise run desktop:test` separately on the [development Mac](docs/dev/verification.md#mac-desktop-release). [Windows CI](.github/workflows/desktop-windows.yml) checks MSVC staging on x64 and ARM64 separately from `mise run verify`. It does not verify MinGW-w64.
 
 Setup and verification are owned by `docs/dev/onboarding.md` and `docs/dev/verification.md`.
 - `mise run verify` runs Rust format/lint/tests, the combined static-site build, DX checks, and workflow policy/actionlint. It omits live RustSec/Trivy scans, coverage, WASM browser tests, browser e2e/accessibility, and Docker smoke.
@@ -387,9 +387,9 @@ Add binary-secret support to the web UI
 
 ## Release packaging
 - `scripts/release/package.py` and the `v*` workflow package CLI/TUI binaries for Linux, macOS and Windows. Web deployment is separate.
-- The [Windows prerelease](docs/dev/desktop-windows.md) uses `build_windows.ps1 -MinGW -Portable` on x64. Both downloads include GNU runtime DLLs and need no Visual C++ Redistributable. The portable launcher, Qt and GNU runtime DLLs lack CFG and CET compatibility. ARM64 remains a development build. Verify SHA-256 before launching the portable EXE or extracting the ZIP.
+- The [Windows release](docs/dev/desktop-windows.md) uses `build_windows.ps1 -MinGW -Portable` on x64. Both downloads include GNU runtime DLLs and need no Visual C++ Redistributable. The portable launcher, Qt and GNU runtime DLLs lack CFG and CET compatibility. ARM64 remains a development build. Verify SHA-256 before launching the portable EXE or extracting the ZIP.
 - The MIT license covers Safeparts only. See the [Windows release assets](docs/dev/surfaces/release.md#windows-x64): `Windows-Third-Party-Notices.zip`, `MinGW-Sources.zip` and `qtbase-everywhere-src-6.9.1.tar.xz`.
-- The [Mac prerelease](docs/dev/surfaces/release.md#mac-desktop-beta) targets macOS 15.5 and is not notarized. Development-host tests do not verify clean installs, offline use, minimum macOS or Gatekeeper. Local `.app` staging does not produce the published ZIP. See [library sources and replacement limits](docs/dev/desktop-macos-license-material.md#published-beta).
+- The [Mac release](docs/dev/surfaces/release.md#mac-desktop-release) targets macOS 15.5 and is not notarized. Development-host tests do not verify clean installs, offline use, minimum macOS or Gatekeeper. Local `.app` staging does not produce the published ZIP. See [library sources and replacement limits](docs/dev/desktop-macos-license-material.md#published-release).
 
 ## Ignore / low-signal directories
 - `desktop/`, `macos/`, `windows/`, `crates/safeparts_uniffi/`: retired Tauri, SwiftUI, WinUI and UniFFI sources, not the Qt app

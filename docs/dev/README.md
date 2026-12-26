@@ -31,12 +31,12 @@ Start here when you work on Safeparts as a contributor or maintainer.
 - [Core library](surfaces/core.md)
 - [CLI](surfaces/cli.md)
 - [TUI](surfaces/tui.md)
-- [Qt Mac beta](desktop-text-round-trip.md): local builds, text and file workflows, package checks and evidence limits.
-- [Qt Windows beta](desktop-windows.md): build and test the x64 beta or the experimental ARM64 app.
+- [Qt Mac app](desktop-text-round-trip.md): local builds, text and file workflows, package checks and evidence limits.
+- [Qt Windows app](desktop-windows.md): build and test the x64 release or the experimental ARM64 app.
 - [WASM bindings](surfaces/wasm.md)
 - [Web app](surfaces/web.md)
 - [Help docs](surfaces/help-docs.md)
-- [Release packaging](surfaces/release.md): CLI/TUI automation and the separate Windows and Mac desktop prerelease.
+- [Release packaging](surfaces/release.md): CLI/TUI automation and the separate Windows and Mac desktop release.
 
 ## Dormant reference
 

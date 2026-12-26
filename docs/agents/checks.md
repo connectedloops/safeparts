@@ -8,7 +8,7 @@ Source of truth:
 - `.github/workflows/release.yml`
 - `.github/workflows/rustsec.yml`
 
-The Rust workspace includes the desktop CXX bridge. The `v*` release workflow publishes CLI/TUI archives for Linux, macOS and Windows, separate from the desktop betas. Retired applications and their dedicated UniFFI bridge are excluded from supported setup, workspace, coverage, dependency policy, verification, and future release packaging.
+The Rust workspace includes the desktop CXX bridge. The `v*` release workflow publishes CLI/TUI archives for Linux, macOS and Windows, separate from the desktop releases. Retired applications and their dedicated UniFFI bridge are excluded from supported setup, workspace, coverage, dependency policy, verification, and future release packaging.
 
 ## Shortcut tasks
 
@@ -89,7 +89,7 @@ The release-workflow policy gate rejects mutable action references, moving build
 
 - Changes under `apps/desktop/` and `crates/safeparts_desktop_bridge/` trigger Rust CI. Linux runs `crates/safeparts_desktop_bridge/scripts/policy_guard.sh` in addition to workspace checks. Both host jobs test CLI/TUI behavior. Only `macos-native` installs Qt 6.9.1 and runs `desktop-file-io` and `desktop-paste-admission` (offscreen).
 - On macOS, `verify:safety` runs both targets and `QT_QPA_PLATFORM=offscreen target/desktop-build/desktop-actions secondaryClicksPreserveCurrentModeAndInput passphraseEditsReuseAcceptedShares recoveryEditsRespectRetainedLimit recoveryFilesRespectRetainedLimit`. Run these four actions directly: the full CTest `desktop-actions` suite uses Cocoa and the system clipboard.
-- Run `mise run desktop:test` on the [development Mac](../dev/verification.md#mac-desktop-beta) for the guard, generated CXX contract and Qt actions. Neither `mise run verify` nor Rust CI builds the Mac app. [Local package checks](../dev/desktop-text-round-trip.md#local-apple-silicon-bundle-material) do not publish a release.
+- Run `mise run desktop:test` on the [development Mac](../dev/verification.md#mac-desktop-release) for the guard, generated CXX contract and Qt actions. Neither `mise run verify` nor Rust CI builds the Mac app. [Local package checks](../dev/desktop-text-round-trip.md#local-apple-silicon-bundle-material) do not publish a release.
 
 ## Qt Windows app
 

@@ -7,32 +7,32 @@ import { Steps } from '@astrojs/starlight/components';
 
 ## Release downloads
 
-The desktop beta includes builds for [Windows x64](#windows-beta) and [Apple silicon Macs](#mac-beta). The [web app](../web-ui/) needs no installation.
+Safeparts Desktop is available for [Windows x64](#windows) and [Apple silicon Macs](#mac). The [web app](../web-ui/) needs no installation.
 
 ### <span id="terminal">Terminal tools for Linux, Windows and macOS</span>
 
-The stable release includes [CLI and TUI archives for Linux, Windows, and macOS](https://github.com/connectedloops/safeparts/releases/latest). Download `SHA256SUMS.txt` and one archive. Each includes both tools. Filenames start with `safeparts-<version>-<platform>-<arch>` and end in `.tar.gz` on Linux and macOS or `.zip` on Windows.
+The terminal release includes [CLI and TUI archives for Linux, Windows, and macOS](https://github.com/connectedloops/safeparts/releases/latest). Download `SHA256SUMS.txt` and one archive. Each includes both tools. Filenames start with `safeparts-<version>-<platform>-<arch>` and end in `.tar.gz` on Linux and macOS or `.zip` on Windows.
 
-Look for `x86_64` on an Intel Mac or x64 PC and `aarch64` on an Apple silicon Mac. For example, the v0.3.1 archive for Apple silicon is `safeparts-0.3.1-macos-aarch64.tar.gz`. [Verify the archive](#checksum) before extracting it.
+Look for `x86_64` on an Intel Mac or x64 PC and `aarch64` on an Apple silicon Mac. For example, the v0.3.2 archive for Apple silicon is `safeparts-0.3.2-macos-aarch64.tar.gz`. [Verify the archive](#checksum) before extracting it.
 
 Historical GUI installers are unsupported. If you used one of those apps, see [recovery from retired desktop apps](../desktop/#retired-apps).
 
-### <span id="windows-beta">Safeparts Desktop for Windows (beta)</span>
+### <span id="windows"><span id="windows-beta">Safeparts Desktop for Windows</span></span>
 
-On a Windows x64 PC, open [Safeparts Desktop 0.1.0 Beta 6](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.6) and download `SHA256SUMS.txt` and one of these files.
+On a Windows x64 PC, open [Safeparts Desktop 0.1.0](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0) and download `SHA256SUMS.txt` and one of these files.
 
 - `Safeparts-Portable-x64.exe` runs without installation. It unpacks the app into a private temporary folder and removes the files on normal exit.
 - `Safeparts-folder-x64.zip` lets you choose where to keep the app and its libraries.
 
-The Windows beta is unsigned. Windows may ask for confirmation. [Verify your download](#checksum) before opening it.
+Both Windows downloads are unsigned. Windows may ask for confirmation. [Verify your download](#checksum) before opening it.
 
 The MIT license covers Safeparts only. For library notices and source code, see `Windows-Third-Party-Notices.zip`, `MinGW-Sources.zip` and `qtbase-everywhere-src-6.9.1.tar.xz` on the release page. You don't need these files to run the app.
 
-### <span id="mac-beta">Safeparts Desktop for Mac (beta)</span>
+### <span id="mac"><span id="mac-beta">Safeparts Desktop for Mac</span></span>
 
 The Mac build is for Apple silicon only. It targets macOS 15.5, but we haven't verified the minimum version or tested a clean installation. The app has an ad hoc signature. Apple hasn't notarized it, so macOS may ask for approval or block the first launch.
 
-From [Safeparts Desktop 0.1.0 Beta 6](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.6), download `Safeparts-Desktop-0.1.0-beta.6-macos-arm64.zip` and `SHA256SUMS.txt`. The ZIP includes `Third-Party-Licenses.txt` beside `Safeparts.app`. You don't need `LGPL-Sources.tar.xz` to run the app.
+From [Safeparts Desktop 0.1.0](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0), download `Safeparts-Desktop-0.1.0-macos-arm64.zip` and `SHA256SUMS.txt`. The ZIP includes `Third-Party-Licenses.txt` beside `Safeparts.app`. You don't need `LGPL-Sources.tar.xz` to run the app.
 
 ### <span id="checksum">Verify the SHA-256 checksum</span>
 
@@ -41,17 +41,17 @@ Save the downloaded file and `SHA256SUMS.txt` from the same trusted release in a
 | Platform and shell | Command |
 | --- | --- |
 | Linux, Bash | `sha256sum safeparts-release.tar.gz` |
-| Mac beta, Terminal | `shasum -a 256 Safeparts-Desktop-0.1.0-beta.6-macos-arm64.zip` |
+| Mac app, Terminal | `shasum -a 256 Safeparts-Desktop-0.1.0-macos-arm64.zip` |
 | macOS CLI/TUI, Bash | `shasum -a 256 safeparts-release.tar.gz` |
-| Windows beta, PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\Safeparts-Portable-x64.exe` |
-| Windows beta ZIP, PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\Safeparts-folder-x64.zip` |
+| Windows EXE, PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\Safeparts-Portable-x64.exe` |
+| Windows ZIP, PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\Safeparts-folder-x64.zip` |
 | Windows CLI/TUI, PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\safeparts-release.zip` |
 
 Compare all 64 characters with the entry for that filename in `SHA256SUMS.txt`, ignoring letter case. **Stop on a mismatch or missing entry.** The checksum verifies the file against the manifest. It can't establish who published it.
 
-For the Windows beta, run the verified EXE or extract the whole ZIP and open `Safeparts.exe` inside the folder. Keep the other files with it.
+On Windows, run the verified EXE or extract the whole ZIP and open `Safeparts.exe` inside the folder. Keep the other files with it.
 
-For the Mac beta, unzip the verified archive, move Safeparts to Applications, and [try a sample note](../desktop/).
+On a Mac, unzip the verified archive, move Safeparts to Applications, and [try a sample note](../desktop/).
 
 ### Install the CLI and TUI
 

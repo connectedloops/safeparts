@@ -1,6 +1,6 @@
 # Verification
 
-Use the smallest check that proves your change, then run the broader gate before a PR when practical. The Rust workspace includes the desktop CXX bridge. Run the Qt app tests separately on [Mac](#mac-desktop-beta) or [Windows](desktop-windows.md). Retired applications and their dedicated UniFFI bridge have no build, test, coverage, dependency, packaging, or parity gate.
+Use the smallest check that proves your change, then run the broader gate before a PR when practical. The Rust workspace includes the desktop CXX bridge. Run the Qt app tests separately on [Mac](#mac-desktop-release) or [Windows](desktop-windows.md). Retired applications and their dedicated UniFFI bridge have no build, test, coverage, dependency, packaging, or parity gate.
 
 ## One-command checks
 
@@ -18,7 +18,7 @@ Once Chromium launches, `mise run verify:safety` covers:
 
 - CLI and deployment tests, offline RustSec and dependency scan fixtures, core `mnemonic_input`, and an isolated Rust bridge release test for protected reinspection at the 160 MiB retained-input limit.
 - A WASM rebuild and three browser specs without retries: `split-touch-focus`, `split-parameters` and `passphrase-line-breaks`.
-- On [macOS](#mac-desktop-beta), `desktop-file-io`, `desktop-paste-admission` and four local offscreen `desktop-actions` checks. Secondary clicks preserve input, passphrase edits reuse accepted shares, and the last two checks cover the combined input limit for editor changes and multi-file loads.
+- On [macOS](#mac-desktop-release), `desktop-file-io`, `desktop-paste-admission` and four local offscreen `desktop-actions` checks. Secondary clicks preserve input, passphrase edits reuse accepted shares, and the last two checks cover the combined input limit for editor changes and multi-file loads.
 
 `mise run verify` is separate from `verify:safety` and runs only these task groups from `mise.toml`:
 
@@ -119,11 +119,13 @@ cargo test -p safeparts_core --test share_compatibility
 
 Then run the core security properties and the full Rust gate.
 
-## Windows desktop beta
+## Windows desktop release
 
-Follow the [Windows build guide](desktop-windows.md) for native file, paste admission, keyboard and Split/Combine tests. For Beta 6 on x64, run the [MinGW-w64 portable checks](desktop-windows.md#build-the-x64-portable-candidate) from a clean checkout. Compare the EXE with its build record. Verify the extracted ZIP against the stage manifest and run `smoke_windows.ps1 -MinGW -AppDir <extracted-app-folder>` on the extracted folder. Check the final [desktop release files](surfaces/release.md#desktop-prerelease) against the combined checksum manifest.
+Follow the [Windows build guide](desktop-windows.md) for native file, paste admission, keyboard and Split/Combine tests. For 0.1.0 on x64, run the [MinGW-w64 portable checks](desktop-windows.md#build-the-x64-portable-candidate) from a clean checkout. Compare the EXE with its build record. Verify the extracted ZIP against the stage manifest and run `smoke_windows.ps1 -MinGW -AppDir <extracted-app-folder>` on the extracted folder. Check the final [desktop release files](surfaces/release.md#desktop-release) against the combined checksum manifest.
 
-## Mac desktop beta
+<a id="mac-desktop-beta"></a>
+
+## Mac desktop release
 
 For a bridge-only Rust change, run the guard and bridge tests without Qt:
 
@@ -132,7 +134,7 @@ crates/safeparts_desktop_bridge/scripts/policy_guard.sh
 cargo test -p safeparts_desktop_bridge --all-features
 ```
 
-To exercise the app, use an Apple silicon development Mac with mise, Xcode tools, CMake 3.21 or newer and Qt Widgets and Test (CMake requires Qt 6.9 or newer; the beta uses 6.9.1). Use only synthetic notes, files and clipboard contents:
+To exercise the app, use an Apple silicon development Mac with mise, Xcode tools, CMake 3.21 or newer and Qt Widgets and Test (CMake requires Qt 6.9 or newer; 0.1.0 uses 6.9.1). Use only synthetic notes, files and clipboard contents:
 
 ```bash
 mise run desktop:test
@@ -143,7 +145,7 @@ mise run desktop:run
 
 **First-load memory risk.** The reinspection checks start from an accepted protected set. They don’t establish a whole-app memory bound or change the input limits. In offscreen Qt 6.9.1 tests, process RSS reached 1 GiB before the first inspection finished with 160 MiB of shares padded with ASCII whitespace. With three 8 MiB shares, each on one unwrapped line, RSS reached 1 GiB before Qt even dispatched the inspection. The watchdog stopped both runs, so these readings are not completed-run peaks.
 
-See the [feature matrix](feature-matrix.md#mac-desktop-beta) for test coverage and the [local bundle guide](desktop-text-round-trip.md#local-apple-silicon-bundle-material) for staging, relocation and license checks. Those checks do not qualify the [public beta](surfaces/release.md#mac-desktop-beta) on a clean host, offline, at the minimum macOS version or under Gatekeeper.
+See the [feature matrix](feature-matrix.md#mac-desktop-release) for test coverage and the [local bundle guide](desktop-text-round-trip.md#local-apple-silicon-bundle-material) for staging, relocation and license checks. Those checks do not qualify the [public release](surfaces/release.md#mac-desktop-release) on a clean host, offline, at the minimum macOS version or under Gatekeeper.
 
 ## Web app
 
@@ -246,7 +248,7 @@ cargo build --release -p safeparts -p safeparts_tui
 python3 scripts/release/package.py --version 0.3.1
 ```
 
-The `v*` workflow packages CLI/TUI archives for Linux, macOS and Windows only. It does not publish desktop betas or retired installers. The assembly job generates one checksum manifest that lists only published assets by their release-page filenames. On `workflow_dispatch`, it uploads the complete result as a short-lived dry-run artifact instead of creating a GitHub Release. With explicit authorization for a remote dry run, run the full platform matrix with `gh workflow run release.yml --ref <branch> -f version=v0.3.1`.
+The `v*` workflow packages CLI/TUI archives for Linux, macOS and Windows only. It does not publish desktop releases or retired installers. The assembly job generates one checksum manifest that lists only published assets by their release-page filenames. On `workflow_dispatch`, it uploads the complete result as a short-lived dry-run artifact instead of creating a GitHub Release. With explicit authorization for a remote dry run, run the full platform matrix with `gh workflow run release.yml --ref <branch> -f version=v0.3.1`.
 
 The release workflow pins every third-party action to a reviewed commit SHA and records the action version in a comment. Release jobs use fixed GitHub-hosted runner labels and the same Rust version from `mise.toml` as Rust CI. Bun/Node belong to web build and deployment tooling, not the Rust archive jobs. Repository permissions default to `contents: read`; only the tag-only `publish` job has `contents: write`. Follow the pin-review procedure in [`surfaces/release.md`](surfaces/release.md) before updating these inputs.
 

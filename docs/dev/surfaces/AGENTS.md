@@ -15,7 +15,7 @@ Owns focused contributor guides for each Safeparts surface.
 - `desktop.md`: retired Tauri source notice and recovery pointers.
 - `help-docs.md`: Astro/Starlight help-site contributor notes.
 - `help-dependencies.md`: help dependency compatibility, exposure review, and scan reproduction.
-- `release.md`: shared desktop prerelease, platform version checks, combined checksum manifest (including MinGW and Qt sources) and separate CLI/TUI release automation.
+- `release.md`: shared desktop release, platform version checks, combined checksum manifest (including MinGW and Qt sources) and separate CLI/TUI release automation.
 - `mobile.md`: dormant mobile prototype expectations.
 - `macos.md`: retired SwiftUI and dedicated UniFFI reference notice.
 - `windows.md`: retired WinUI and dedicated UniFFI reference notice.

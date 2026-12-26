@@ -7,7 +7,7 @@
 
 Safeparts publishes archives containing `safeparts` and `safeparts-tui` for Linux, Windows, Intel macOS, and Apple Silicon macOS. The web UI and help are deployed separately.
 
-The [desktop prerelease](../../docs/dev/surfaces/release.md#desktop-prerelease) includes Windows x64 and Apple silicon Mac builds. Neither these scripts nor the `v*` release workflow builds or publishes the Qt app. The desktop tag `desktop-v0.1.0-beta.6` does not match `v*`. Keep the retired Tauri, SwiftUI, WinUI and UniFFI sources out of release builds and leave historical assets unchanged.
+The [desktop release](../../docs/dev/surfaces/release.md#desktop-release) includes Windows x64 and Apple silicon Mac builds. Neither these scripts nor the `v*` release workflow builds or publishes the Qt app. The desktop tag `desktop-v0.1.0` does not match `v*`. Keep the retired Tauri, SwiftUI, WinUI and UniFFI sources out of release builds and leave historical assets unchanged.
 
 ## Release workflow controls
 

@@ -10,7 +10,7 @@ crates/safeparts/        CLI binary: safeparts
 crates/safeparts_tui/    Terminal UI binary: safeparts-tui
 crates/safeparts_wasm/   wasm-bindgen facade for the browser app
 crates/safeparts_desktop_bridge/  Generated CXX adapter for the Qt app
-apps/desktop/            Qt Widgets Windows and Mac betas for text and files
+apps/desktop/            Qt Widgets Windows and Mac releases for text and files
 web/                    Vite + React browser UI
 web/help/               Astro + Starlight help site under /help/
 scripts/                Repository automation
@@ -47,7 +47,7 @@ share text
 - Cryptography, packet parsing, validation, and encodings live in `crates/safeparts_core/`.
 - CLI, TUI, WASM, web, and the Qt app adapt IO and presentation rather than forking secret-sharing rules.
 - The desktop adapter retains operation state in Rust; Qt sends bounded inputs to one worker and receives typed statuses or bounded presentation copies.
-- Release CI packages CLI/TUI archives for Linux, macOS, and Windows. The [desktop prerelease](surfaces/release.md#desktop-prerelease) pairs Windows x64 with Apple silicon. Local scripts stage a Mac bundle or a [Windows app folder](desktop-windows.md) for testing.
+- Release CI packages CLI/TUI archives for Linux, macOS, and Windows. The [desktop release](surfaces/release.md#desktop-release) pairs Windows x64 with Apple silicon. Local scripts stage a Mac bundle or a [Windows app folder](desktop-windows.md) for testing.
 - The help site is user-facing documentation. Developer workflow docs live under `docs/dev/`.
 
 ## Boundary rules

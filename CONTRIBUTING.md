@@ -9,7 +9,7 @@ Thanks for helping with Safeparts.
 
 Start with the developer docs: [`docs/dev/README.md`](docs/dev/README.md).
 
-Work on the Rust core, CLI, TUI, WASM, web, help or the [Qt desktop beta](docs/dev/surfaces/release.md#desktop-prerelease) for Windows x64 and Apple silicon Macs. The CLI and TUI support Linux, macOS and Windows. Leave the retired Tauri, SwiftUI, WinUI and UniFFI sources untouched.
+Work on the Rust core, CLI, TUI, WASM, web, help or the [Qt desktop app](docs/dev/surfaces/release.md#desktop-release) for Windows x64 and Apple silicon Macs. The CLI and TUI support Linux, macOS and Windows. Leave the retired Tauri, SwiftUI, WinUI and UniFFI sources untouched.
 
 ## Before you edit
 
@@ -30,7 +30,7 @@ Run the checks for the area you changed. The local aggregate gate is:
 mise run verify
 ```
 
-[Verification](docs/dev/verification.md#one-command-checks) lists exactly what this gate runs and the additional CI checks it omits. For desktop changes, follow the [Mac](docs/dev/verification.md#mac-desktop-beta) or [Windows](docs/dev/verification.md#windows-desktop-beta) checks. Windows CI tests MSVC builds on x64 and ARM64 separately from `mise run verify`. Run the [MinGW-w64 checks](docs/dev/desktop-windows.md#build-the-x64-portable-candidate) locally for the Windows x64 beta.
+[Verification](docs/dev/verification.md#one-command-checks) lists exactly what this gate runs and the additional CI checks it omits. For desktop changes, follow the [Mac](docs/dev/verification.md#mac-desktop-release) or [Windows](docs/dev/verification.md#windows-desktop-release) checks. Windows CI tests MSVC builds on x64 and ARM64 separately from `mise run verify`. Run the [MinGW-w64 checks](docs/dev/desktop-windows.md#build-the-x64-portable-candidate) locally for the Windows x64 release.
 
 ## Security-sensitive work
 

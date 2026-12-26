@@ -2,26 +2,28 @@
 
 Contracts: [Qt app](../../../apps/desktop/AGENTS.md), [release scripts](../../../scripts/AGENTS.md) and [repository](../../../AGENTS.md).
 
-## Desktop prerelease
+## Desktop release
 
-[Safeparts Desktop 0.1.0 Beta 6](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.6) includes new Windows x64 and Apple silicon builds of the same Qt app. Use one GitHub prerelease and one `SHA256SUMS.txt` covering the three app downloads and the four notice and source archives below. Check the final files against that manifest, not the local staging hashes.
+[Safeparts Desktop 0.1.0](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0) includes Windows x64 and Apple silicon builds of the same Qt app. Use one GitHub release and one `SHA256SUMS.txt` covering the three app downloads and the four notice and source archives below. Check the final files against that manifest, not the local staging hashes.
 
-The `desktop-v0.1.0-beta.6` tag does not trigger `release.yml`. Local staging and CI do not publish or qualify desktop builds.
+Tag a commit on main as `desktop-v0.1.0` and publish a regular GitHub release with `--latest=false` so the terminal downloads stay at `/releases/latest`. Desktop tags do not trigger `release.yml`. Local staging and CI do not publish or qualify desktop builds.
 
 ### Windows x64
 
-- Run `Safeparts-Portable-x64.exe` on its own, or extract `Safeparts-folder-x64.zip` and launch `Safeparts.exe` with its DLLs in place. Both executables are unsigned. Check for file version `0.1.0.6` and product version `0.1.0 Beta 6` on both. Windows ARM64 remains a development build.
+- Run `Safeparts-Portable-x64.exe` on its own, or extract `Safeparts-folder-x64.zip` and launch `Safeparts.exe` with its DLLs in place. Both executables are unsigned. Check for file version `0.1.0.7` and product version `0.1.0` on both. Windows ARM64 remains a development build.
 - Build both downloads with MinGW-w64 (`build_windows.ps1 -MinGW -Portable`). The default MSVC build and Windows CI do not verify these files. Disclose that the launcher, Qt and GNU runtime DLLs lack CFG and CET compatibility.
 - Safeparts' MIT license applies only to Safeparts. Include `Windows-Third-Party-Notices.zip` for dependency notices, `MinGW-Sources.zip` for MinGW runtime sources and `qtbase-everywhere-src-6.9.1.tar.xz` for Qt Base sources. Use the folder build to test replacement libraries.
 - See [Windows packaging and verification](../desktop-windows.md) for build requirements, runtime checks and remaining qualification work.
+- Windows can materialize an entire foreign clipboard item before Safeparts can check its size. Oversized and delayed-rendered input remain unverified.
 
-## Mac desktop beta
+## Mac desktop release
 
-Check `Safeparts.app/Contents/Info.plist` for `CFBundleShortVersionString` `0.1.0` and `CFBundleVersion` `6`. The Qt 6.9.1 app targets macOS 15.5 on Apple silicon. It has an ad hoc signature and no Apple notarization. Testing on a development Mac leaves clean installs, offline use, minimum-version support and Gatekeeper behavior after download unverified.
+Check `Safeparts.app/Contents/Info.plist` for `CFBundleShortVersionString` `0.1.0` and `CFBundleVersion` `7`. The Qt 6.9.1 app targets macOS 15.5 on Apple silicon. It has an ad hoc signature and no Apple notarization. Testing on a development Mac leaves clean installs, offline use, minimum-version support and Gatekeeper behavior after download unverified.
 
-- `Safeparts-Desktop-0.1.0-beta.6-macos-arm64.zip` contains `Safeparts.app` and `Third-Party-Licenses.txt`.
-- `LGPL-Sources.tar.xz` provides sources for bundled libraries. See [library sources and replacement limits](../desktop-macos-license-material.md#published-beta) for the archive contents and the separate Qt links.
+- `Safeparts-Desktop-0.1.0-macos-arm64.zip` contains `Safeparts.app` and `Third-Party-Licenses.txt`.
+- `LGPL-Sources.tar.xz` provides sources for bundled libraries. See [library sources and replacement limits](../desktop-macos-license-material.md#published-release) for the archive contents and the separate Qt links.
 - [Local packaging](../desktop-text-round-trip.md#local-apple-silicon-bundle-material) stages an `.app` for testing. It neither assembles the public ZIP nor authorizes another release.
+- AppKit can load an entire clipboard item into memory before Safeparts enforces the paste limit. The limit applies to input the app accepts.
 
 ## CLI and TUI archives
 

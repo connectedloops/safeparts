@@ -1,5 +1,5 @@
 ---
-title: Safeparts Desktop for Windows and Mac (beta)
+title: Safeparts Desktop for Windows and Mac
 description: Try splitting and recovering a note or file on a Windows x64 PC or Apple silicon Mac, or recover a secret from shares made with a retired desktop app.
 ---
 
@@ -9,11 +9,11 @@ Safeparts Desktop splits a note or file into recovery shares. If you used Tauri,
 
 ## Before you install
 
-[Safeparts Desktop 0.1.0 Beta 6](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.6) has downloads for Windows and Mac on the same release page.
+[Safeparts Desktop 0.1.0](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0) has downloads for Windows and Mac on the same release page.
 
 ### Windows x64
 
-Choose the portable EXE or the ZIP. Both are unsigned. Windows may ask for confirmation when you open the app. [Choose a download and verify its checksum](../build-and-run/#windows-beta).
+Choose the portable EXE or the ZIP. Both are unsigned. Windows may ask for confirmation when you open the app. We haven't verified the minimum Windows version or a clean, offline installation. [Choose a download and verify its checksum](../build-and-run/#windows).
 
 Both downloads include the MinGW-w64 runtime. You don't need the Visual C++ Redistributable. The portable launcher, Qt libraries and GNU runtime DLLs don't support Windows Control Flow Guard (CFG) or Control-flow Enforcement Technology (CET).
 
@@ -21,7 +21,7 @@ Both downloads include the MinGW-w64 runtime. You don't need the Visual C++ Redi
 
 The Mac ZIP is for **Apple silicon only**. The build targets macOS 15.5. We haven't verified the minimum version, a clean install or offline use.
 
-The app has an ad hoc signature. Apple hasn't notarized this beta. macOS may ask for approval or block the first launch. [Verify the ZIP and install the app](../build-and-run/#mac-beta).
+The app has an ad hoc signature. Apple hasn't notarized it. macOS may ask for approval or block the first launch. [Verify the ZIP and install the app](../build-and-run/#mac).
 
 ## Try it with a sample note
 
@@ -50,7 +50,7 @@ Keep the original until you've [verified recovery from the separately stored cop
 
 ## <span id="retired-apps">Recover a secret from shares made with a retired app</span>
 
-The Tauri, SwiftUI and WinUI installers are no longer supported. The current desktop beta is a separate app.
+The Tauri, SwiftUI and WinUI installers are no longer supported. The current desktop app is a separate app.
 
 Retirement does not invalidate existing recovery shares. Keep the shares and any passphrases you used.
 

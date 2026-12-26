@@ -93,7 +93,7 @@ Default section order:
 ## Child DOX Index
 
 - `.agents/`: repository-local agent skills and skill support files.
-- `apps/desktop/`: shared Qt Widgets app, Windows x64 and Apple silicon betas, and experimental Windows ARM64 builds.
+- `apps/desktop/`: shared Qt Widgets app, Windows x64 and Apple silicon releases, and experimental Windows ARM64 builds.
 - `crates/`: Rust workspace crates for core algorithms, CLI, TUI, WASM, and the generated desktop CXX adapter.
 - `web/`: Vite + React web app, WASM build integration, browser tests, and docs child site.
   - `web/help/`: Astro + Starlight help docs served under `/help/`.
@@ -136,7 +136,7 @@ Use the single-context domain model in `CONTEXT.md` and relevant records under `
 
 ## Supported product scope
 
-- Support core, CLI, TUI, WASM, web, and help. CLI/TUI remain supported on Linux, macOS, and Windows. The [desktop prerelease](docs/dev/surfaces/release.md#desktop-prerelease) covers Windows x64 and Apple silicon Macs. Windows ARM64 remains a development build. Keep availability separate from stable support and platform qualification.
+- Support core, CLI, TUI, WASM, web, and help. CLI/TUI remain supported on Linux, macOS, and Windows. The [desktop release](docs/dev/surfaces/release.md#desktop-release) covers Windows x64 and Apple silicon Macs. Windows ARM64 remains a development build. Keep release status separate from platform qualification.
 - Tauri, SwiftUI, WinUI, and their dedicated `crates/safeparts_uniffi/` bridge are retired. Retain their source as dormant reference; exclude them from supported setup, workspace builds, tests, coverage, releases, and UI parity requirements.
 - Do not port active web changes into retired apps or restore their automation. Reinstatement requires a separate explicit decision.
 - Before new desktop work, read the [approved implementation brief](https://github.com/connectedloops/safeparts/issues/126#issuecomment-5740930939) and its linked decisions/checklist. The [completed Wayfinder map](https://github.com/connectedloops/safeparts/issues/126) indexes the rationale. Work in `apps/desktop/` and reuse `safeparts_core` through the CXX adapter. Keep retired implementations out of the design. Planning completion does not authorize implementation, certify runtime/platform behavior, or reinstate retired products.

@@ -7,7 +7,7 @@
 
 Safeparts splits a secret into recovery shares. With a 2-of-3 setup, any two distinct, valid shares from the same split can recover it. If you enable passphrase protection, you also need the original passphrase.
 
-- [Safeparts Desktop 0.1.0 Beta 6](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.6): split and recover notes or files on [Windows x64](#windows-app-beta) or [Apple silicon Macs](#mac-app-beta).
+- [Safeparts Desktop 0.1.0](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0): split and recover notes or files on [Windows x64](#windows-app) or [Apple silicon Macs](#mac-app).
 - [Web app](https://safeparts-web.mustafamohsen.workers.dev/): work with text locally in your browser.
 - [Stable terminal downloads](https://github.com/connectedloops/safeparts/releases/latest): CLI and TUI for Linux, macOS, and Windows.
 - Integration APIs: [Rust library](#rust-library) and [WASM bindings](docs/dev/surfaces/wasm.md).
@@ -29,19 +29,23 @@ Common starting points are 2 of 3 for personal recovery and 3 of 5 for teams. Pi
 
 ## Install
 
-### Windows app (beta)
+<a name="windows-app-beta"></a>
 
-On a Windows x64 PC, open the [desktop beta release](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.6). Choose `Safeparts-Portable-x64.exe` for a single file, or `Safeparts-folder-x64.zip` if you prefer to unpack the app yourself. Both builds are unsigned. Windows may ask for confirmation.
+### Windows app
 
-[Verify the checksum](https://safeparts-web.mustafamohsen.workers.dev/help/build-and-run/#windows-beta) before opening the EXE or extracting the ZIP. For the ZIP, keep the files together and run `Safeparts.exe` in the extracted folder.
+On a Windows x64 PC, open the [desktop release](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0). Choose `Safeparts-Portable-x64.exe` for a single file, or `Safeparts-folder-x64.zip` if you prefer to unpack the app yourself. Both builds are unsigned. Windows may ask for confirmation. We haven't verified the minimum Windows version or a clean, offline installation.
+
+[Verify the checksum](https://safeparts-web.mustafamohsen.workers.dev/help/build-and-run/#windows) before opening the EXE or extracting the ZIP. For the ZIP, keep the files together and run `Safeparts.exe` in the extracted folder.
 
 Both Windows downloads include the MinGW-w64 runtime. You don't need the Visual C++ Redistributable. The portable launcher, Qt libraries and GNU runtime DLLs don't support two Windows security features: Control Flow Guard (CFG) and Control-flow Enforcement Technology (CET).
 
-### Mac app (beta)
+<a name="mac-app-beta"></a>
 
-[Download the Mac ZIP](https://github.com/connectedloops/safeparts/releases/download/desktop-v0.1.0-beta.6/Safeparts-Desktop-0.1.0-beta.6-macos-arm64.zip) for Apple silicon. The build targets macOS 15.5. It has an ad hoc signature. Apple hasn't notarized it, so macOS may ask for approval or block launch. We haven't verified a clean install, offline use, the minimum macOS version or Gatekeeper behavior after download.
+### Mac app
 
-Compare the ZIP's SHA-256 with `SHA256SUMS.txt` on the [beta release page](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.6). Unzip it and move `Safeparts.app` to Applications.
+[Download the Mac ZIP](https://github.com/connectedloops/safeparts/releases/download/desktop-v0.1.0/Safeparts-Desktop-0.1.0-macos-arm64.zip) for Apple silicon. The build targets macOS 15.5. It has an ad hoc signature. Apple hasn't notarized it, so macOS may ask for approval or block launch. We haven't verified a clean install, offline use, the minimum macOS version or Gatekeeper behavior after download.
+
+Compare the ZIP's SHA-256 with `SHA256SUMS.txt` on the [desktop release page](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0). Unzip it and move `Safeparts.app` to Applications.
 
 ### Try the desktop app
 
@@ -55,7 +59,7 @@ Keep your original until you've verified recovery from your saved shares. For fi
 
 ### Terminal tools (stable)
 
-Choose the `safeparts-<version>-<platform>-<arch>` archive from the [latest stable release](https://github.com/connectedloops/safeparts/releases/latest). It includes `safeparts` for scripts and `safeparts-tui` for interactive use. Follow the [installation and checksum steps](https://safeparts-web.mustafamohsen.workers.dev/help/build-and-run/). Older desktop installers on that page are [retired](#existing-desktop-users).
+Choose the `safeparts-<version>-<platform>-<arch>` archive from the [latest terminal release](https://github.com/connectedloops/safeparts/releases/latest). It includes `safeparts` for scripts and `safeparts-tui` for interactive use. Follow the [installation and checksum steps](https://safeparts-web.mustafamohsen.workers.dev/help/build-and-run/). Older desktop installers are [retired](#existing-desktop-users).
 
 ## CLI quickstart
 
@@ -95,7 +99,7 @@ The web app processes secrets and recovery shares locally in your browser. Use a
 
 Safeparts uses Shamir-style sharing over `GF(256)`. Optional passphrase protection uses Argon2id and ChaCha20-Poly1305 before splitting. A BLAKE3 digest detects corruption during recovery; it does not authenticate the sender or prevent replacement with another valid set. See [technical design](https://safeparts-web.mustafamohsen.workers.dev/help/technical-design/) for packet metadata and integrity limits.
 
-Safeparts does not keep a backup for you. Anyone with enough valid shares and the passphrase, if used, can recover the secret. Mnemonic shares are encodings, **not wallet seeds**. The web UI offers `base64url` and `mnemo-words`; the CLI, TUI, and desktop beta support all four encodings.
+Safeparts does not keep a backup for you. Anyone with enough valid shares and the passphrase, if used, can recover the secret. Mnemonic shares are encodings, **not wallet seeds**. The web UI offers `base64url` and `mnemo-words`; the CLI, TUI, and desktop app support all four encodings.
 
 ## Rust library
 
@@ -150,7 +154,7 @@ These are not the full CI suite. See [verification](docs/dev/verification.md) fo
 
 ## Existing desktop users
 
-The older Tauri, SwiftUI and WinUI apps are retired. Keep your saved recovery shares and any passphrase. You don't need to split again or install a desktop beta. Supported tools retain decoding for released Safeparts V1 and V2 shares.
+The older Tauri, SwiftUI and WinUI apps are retired. Keep your saved recovery shares and any passphrase. You don't need to split again or install the new desktop app. Supported tools retain decoding for released Safeparts V1 and V2 shares.
 
 Use CLI/TUI file output for all encodings and exact binary recovery; use the web app for text workflows. Keep originals until you have checked the recovered bytes in a trusted environment. Never send shares or passphrases to support.
 
@@ -166,4 +170,4 @@ Safeparts was created by [Mustafa Mohsen](https://github.com/mustafamohsen) and 
 
 ## License
 
-The [MIT license](LICENSE) covers Safeparts only. Bundled libraries have their own licenses. See the [desktop beta release](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.6) for notices, sources and instructions for replacing shared libraries. For Windows, see `Windows-Third-Party-Notices.zip`, `MinGW-Sources.zip` and `qtbase-everywhere-src-6.9.1.tar.xz`. The Mac ZIP includes `Third-Party-Licenses.txt` alongside the app. We haven't tested a modified library build.
+The [MIT license](LICENSE) covers Safeparts only. Bundled libraries have their own licenses. See the [desktop release](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0) for notices, sources and instructions for replacing shared libraries. For Windows, see `Windows-Third-Party-Notices.zip`, `MinGW-Sources.zip` and `qtbase-everywhere-src-6.9.1.tar.xz`. The Mac ZIP includes `Third-Party-Licenses.txt` alongside the app. We haven't tested a modified library build.

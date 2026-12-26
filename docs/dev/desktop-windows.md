@@ -1,10 +1,10 @@
 # Build Safeparts Desktop on Windows
 
-The [Windows x64 beta](surfaces/release.md#windows-x64) shares the [Qt app](../../apps/desktop/AGENTS.md) and [Rust bridge](../../crates/safeparts_desktop_bridge/AGENTS.md) with the Mac beta. ARM64 builds are for local testing only. Use synthetic data to test Split and Combine. Leave the retired WinUI code under `windows/` out of the build.
+The [Windows x64 release](surfaces/release.md#windows-x64) shares the [Qt app](../../apps/desktop/AGENTS.md) and [Rust bridge](../../crates/safeparts_desktop_bridge/AGENTS.md) with the Mac app. ARM64 builds are for local testing only. Use synthetic data to test Split and Combine. Leave the retired WinUI code under `windows/` out of the build.
 
 ## Build and launch
 
-Use [MinGW-w64 for the x64 beta](#build-the-x64-portable-candidate). The default development build and GitHub-hosted Windows CI use MSVC on x64 and ARM64. They don't verify the MinGW build.
+Use [MinGW-w64 for the x64 release](#build-the-x64-portable-candidate). The default development build and GitHub-hosted Windows CI use MSVC on x64 and ARM64. They don't verify the MinGW build.
 
 ### MSVC development build
 
@@ -34,7 +34,7 @@ For the full Qt action tests, run `./apps/desktop/scripts/build_windows.ps1 -Des
 
 ## Build the x64 portable candidate
 
-Start with a clean checkout on native x64. Check that `git status --porcelain --untracked-files=all` prints nothing. For Beta 6, use PowerShell 7, CMake 3.21 or newer, Ninja and Qt 6.9.1 (`win64_mingw`). Put Qt's MinGW-w64 GCC 13.1.0 and `windres` first on `PATH`. Use Rust 1.93.0 with host `x86_64-pc-windows-gnu` and its bundled LLD. Check `rustc -vV` and leave `CARGO_BUILD_TARGET` unset. Adjust the Qt paths to match your installation:
+Start with a clean checkout on native x64. Check that `git status --porcelain --untracked-files=all` prints nothing. For 0.1.0, use PowerShell 7, CMake 3.21 or newer, Ninja and Qt 6.9.1 (`win64_mingw`). Put Qt's MinGW-w64 GCC 13.1.0 and `windres` first on `PATH`. Use Rust 1.93.0 with host `x86_64-pc-windows-gnu` and its bundled LLD. Check `rustc -vV` and leave `CARGO_BUILD_TARGET` unset. Adjust the Qt paths to match your installation:
 
 ```powershell
 $env:QT_ROOT_DIR = 'C:\Qt\6.9.1\mingw_64'
@@ -71,7 +71,7 @@ $stage = 'target\desktop-windows\mingw-only-x64\stage-<id>'
 
 ## Collect license material for review
 
-For Beta 6, compare the staged DLLs with the MinGW Qt kit and GCC installation. Review the Rust dependencies and match the [Windows notices and source archives](surfaces/release.md#windows-x64) to the binaries, including the launcher's statically linked runtime code. Test library replacement in the folder build. Safeparts' MIT license does not cover bundled dependencies.
+For 0.1.0, compare the staged DLLs with the MinGW Qt kit and GCC installation. Review the Rust dependencies and match the [Windows notices and source archives](surfaces/release.md#windows-x64) to the binaries, including the launcher's statically linked runtime code. Test library replacement in the folder build. Safeparts' MIT license does not cover bundled dependencies.
 
 ### MSVC only
 
@@ -98,4 +98,4 @@ The icon comes from the active web artwork. To regenerate it with ImageMagick, r
 
 Windows may materialize another process's entire clipboard payload during `GetClipboardData`, before the app can measure it. The 16 MiB paste limit bounds the UTF-8 conversion, not that OS allocation. Before accepting Windows Paste, measure peak working set and private commit with oversized and delayed-rendered text from a separate synthetic clipboard owner. Confirm that rejection preserves the current selection and results. The Mac clipboard exception does not cover Windows.
 
-Keep new local builds private until publication is explicitly authorized. Track native workflows and accessibility, memory use, network and file activity, and clean-host offline tests separately from beta availability. Review the dependency audit, license material, signing plan and SmartScreen behavior for each release. Printing remains deferred.
+Keep new local builds private until publication is explicitly authorized. Track native workflows and accessibility, memory use, network and file activity, and clean-host offline tests separately from release availability. Review the dependency audit, license material, signing plan and SmartScreen behavior for each release. Printing remains deferred.

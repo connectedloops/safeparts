@@ -1,16 +1,16 @@
 import { expect, test } from '@playwright/test'
 
-const desktopRelease = 'https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.6'
-const releaseTitle = 'Safeparts Desktop 0.1.0 Beta 6'
-const macZip = 'Safeparts-Desktop-0.1.0-beta.6-macos-arm64.zip'
+const desktopRelease = 'https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0'
+const releaseTitle = 'Safeparts Desktop 0.1.0'
+const macZip = 'Safeparts-Desktop-0.1.0-macos-arm64.zip'
 const interfaces = ['web-ui', 'desktop', 'cli', 'tui']
 
 for (const locale of ['', 'ar/']) {
   const root = `/help/${locale}`
-  const desktopTitle = locale ? 'تطبيق Safeparts لويندوز وماك (نسخة تجريبية)' : 'Safeparts Desktop for Windows and Mac (beta)'
-  const macTitle = locale ? 'تطبيق Safeparts للماك (نسخة تجريبية)' : 'Safeparts Desktop for Mac (beta)'
+  const desktopTitle = locale ? 'تطبيق Safeparts لويندوز وماك' : 'Safeparts Desktop for Windows and Mac'
+  const macTitle = locale ? 'تطبيق Safeparts للماك' : 'Safeparts Desktop for Mac'
 
-  test(`downloads distinguish desktop betas from terminal archives and retired installers: ${root} @smoke`, async ({ page }) => {
+  test(`downloads distinguish desktop downloads from terminal archives and retired installers: ${root} @smoke`, async ({ page }) => {
     await page.goto(`${root}build-and-run/`)
     const main = page.locator('main')
     const terminalDownloads = locale
@@ -20,7 +20,9 @@ for (const locale of ['', 'ar/']) {
       'href', 'https://github.com/connectedloops/safeparts/releases/latest',
     )
     await expect(main).toContainText('safeparts-<version>-<platform>-<arch>')
-    await expect(main.locator('#windows-beta')).toBeVisible()
+    for (const id of ['windows', 'mac', 'windows-beta', 'mac-beta']) {
+      await expect(main.locator(`#${id}`)).toBeVisible()
+    }
     const releaseLinks = main.locator(`a[href="${desktopRelease}"]`)
     await expect(releaseLinks).toHaveText([releaseTitle, releaseTitle])
     for (const link of await releaseLinks.all()) await expect(link).toBeVisible()
@@ -28,7 +30,7 @@ for (const locale of ['', 'ar/']) {
       await expect(main).toContainText(`Get-FileHash -Algorithm SHA256 -LiteralPath .\\${file}`)
     }
     await expect(main).toContainText(locale ? 'غير موقّعة' : 'unsigned')
-    await expect(main.locator('#mac-beta')).toHaveText(macTitle)
+    await expect(main.locator('#mac')).toHaveText(macTitle)
     await expect(main).toContainText('Third-Party-Licenses.txt')
     await expect(main).toContainText(`shasum -a 256 ${macZip}`)
     await expect(main).toContainText('SHA256SUMS.txt')
@@ -40,7 +42,7 @@ for (const locale of ['', 'ar/']) {
     await expect(main).not.toContainText(/tauri:|macos:package|AppImage|\.dmg|\.msi|safeparts_uniffi|xattr/)
   })
 
-  test(`Desktop beta discovery and desktop migration: ${root} @smoke`, async ({ page }) => {
+  test(`Desktop app discovery and desktop migration: ${root} @smoke`, async ({ page }) => {
     await page.goto(root)
     for (const slug of interfaces) {
       const link = page.locator(`main a[href="${slug}/"]`)
@@ -60,14 +62,14 @@ for (const locale of ['', 'ar/']) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(desktopTitle)
     const main = page.locator('main')
     await expect(main.locator(`a[href="${desktopRelease}"]`)).toHaveText(releaseTitle)
-    await expect(main.locator('a[href="../build-and-run/#windows-beta"]')).toBeVisible()
+    await expect(main.locator('a[href="../build-and-run/#windows"]')).toBeVisible()
     await expect(main).toContainText('Ctrl+O')
     await expect(main).toContainText('Ctrl+S')
     for (const control of ['Needed to recover', 'Shares to create', 'Protect with passphrase', 'Inputs']) {
       await expect(main.locator('samp').filter({ hasText: control }).first()).toBeVisible()
     }
     await expect(main).toContainText(locale ? 'قبل تغيير الوضع' : 'before switching modes')
-    await expect(main.locator('a[href="../build-and-run/#mac-beta"]')).toBeVisible()
+    await expect(main.locator('a[href="../build-and-run/#mac"]')).toBeVisible()
     await expect(main).toContainText(locale ? 'Apple silicon فقط' : 'Apple silicon only')
     await expect(main).toContainText('macOS 15.5')
     await expect(main).toContainText(locale ? 'لم توثّق Apple' : /Apple hasn['’]t notarized/)

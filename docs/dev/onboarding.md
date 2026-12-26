@@ -14,7 +14,7 @@ The `AGENTS.md` files are the working contracts for this repo. If you add a dura
 
 ## 2. Install tools
 
-Run the examples in **Bash from the repository root** on Linux/macOS, or in a separately installed Unix-like shell on Windows. These blocks are not PowerShell commands. The shared setup covers the Rust workspace (including the desktop bridge), web and help. For the Qt app, follow the separate [Mac](verification.md#mac-desktop-beta) or [Windows PowerShell](desktop-windows.md) instructions. Mise does not install Qt, CMake or the platform SDKs.
+Run the examples in **Bash from the repository root** on Linux/macOS, or in a separately installed Unix-like shell on Windows. These blocks are not PowerShell commands. The shared setup covers the Rust workspace (including the desktop bridge), web and help. For the Qt app, follow the separate [Mac](verification.md#mac-desktop-release) or [Windows PowerShell](desktop-windows.md) instructions. Mise does not install Qt, CMake or the platform SDKs.
 
 Install these prerequisites separately:
 
@@ -68,7 +68,7 @@ mise run docs:dev
 - Core algorithm or encoding: [Core library](surfaces/core.md)
 - CLI flags or stdin/stdout behavior: [CLI](surfaces/cli.md)
 - Terminal workflow: [TUI](surfaces/tui.md)
-- Desktop betas: [Windows x64](desktop-windows.md) and [Apple silicon Mac](desktop-text-round-trip.md)
+- Desktop releases: [Windows x64](desktop-windows.md) and [Apple silicon Mac](desktop-text-round-trip.md)
 - Browser bindings: [WASM bindings](surfaces/wasm.md)
 - React browser UI: [Web app](surfaces/web.md)
 - Help-site content: [Help docs](surfaces/help-docs.md)

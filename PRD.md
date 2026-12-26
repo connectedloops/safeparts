@@ -2,7 +2,7 @@
 
 ## Title
 
-**Safeparts** - Threshold secret sharing toolkit (Rust core, CLI, TUI, desktop betas, web and help)
+**Safeparts** - Threshold secret sharing toolkit (Rust core, CLI, TUI, desktop apps, web and help)
 
 ---
 
@@ -22,7 +22,7 @@ The project ships as a single repo with multiple deliverables:
 - Web UI (Vite + React): `web/`
 - Help website (Astro Starlight, i18n): `web/help/`
 
-CLI/TUI archives support Linux, macOS, and Windows. [Safeparts Desktop 0.1.0 Beta 6](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0-beta.6) targets Windows x64 and Apple silicon Macs. Tauri, native SwiftUI macOS,
+CLI/TUI archives support Linux, macOS, and Windows. [Safeparts Desktop 0.1.0](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0) targets Windows x64 and Apple silicon Macs. Tauri, native SwiftUI macOS,
 native WinUI Windows, and their dedicated UniFFI bridge are retired. Their source
 remains dormant reference outside supported builds, tests, packaging, and feature
 parity.
@@ -132,13 +132,13 @@ Requirements:
 
 - Served under `/help/` on the same domain as the main app.
 - i18n: English + Arabic (RTL).
-- Includes docs for the Web UI, CLI, TUI, desktop betas, recovery from retired apps,
+- Includes docs for the Web UI, CLI, TUI, desktop apps, recovery from retired apps,
   build/run instructions, encodings, and security notes.
 
 ### 2.7 Safeparts Desktop for Windows and Mac
 
 - Split a note (UTF-8 with LF line endings) or one file (exact bytes). Default to 2 of 3, Words and no passphrase. Keep Needed to recover at or below Shares to create without changing the other count. The passphrase switch reveals two fields that must match exactly.
-- Combine pasted or loaded shares using Auto by default or an explicit encoding. Recover unprotected V1/V2 and protected V2 shares within [desktop limits](docs/dev/feature-matrix.md#mac-desktop-beta).
+- Combine pasted or loaded shares using Auto by default or an explicit encoding. Recover unprotected V1/V2 and protected V2 shares within [desktop limits](docs/dev/feature-matrix.md#mac-desktop-release).
 - Save each share separately and recovered bytes exactly. Display and copy recovered text only when it is valid UTF-8. Inputs returns to the form without discarding results. Editing inputs or settings invalidates the result. Save before switching modes, which discards unsaved work.
 - Run core operations locally on one worker through the Rust CXX adapter. Qt handles presentation and explicit clipboard and file access.
 
@@ -172,8 +172,8 @@ Portability:
 
 Rust:
 
-- Linux Rust CI checks the CXX bridge policy and runs formatting, Clippy and all-feature workspace tests, including the bridge. [Qt tests and packaging](docs/dev/verification.md#mac-desktop-beta) run separately on a development Mac.
-- The `v*` release workflow publishes CLI/TUI archives and checksums only. The Windows and Mac builds share one `desktop-v*` prerelease and checksum manifest.
+- Linux Rust CI checks the CXX bridge policy and runs formatting, Clippy and all-feature workspace tests, including the bridge. [Qt tests and packaging](docs/dev/verification.md#mac-desktop-release) run separately on a development Mac.
+- The `v*` release workflow publishes CLI/TUI archives and checksums only. The Windows and Mac builds share one `desktop-v*` release and checksum manifest.
 
 Web and help:
 
@@ -195,7 +195,7 @@ Implemented:
 - Core split/combine + integrity + optional passphrase encryption.
 - Base64url, Base58check, mnemo-words, mnemo-bip39 encodings in Rust.
 - CLI + TUI.
-- Windows and Mac desktop betas for text and files.
+- Windows and Mac desktop apps for text and files.
 - WASM bindings.
 - Web UI (split/combine) with encoding auto-detection.
 - Help website under `/help/` with English/Arabic.

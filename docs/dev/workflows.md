@@ -68,7 +68,7 @@ Follow the [Windows build guide](desktop-windows.md) on a native host. Test both
 2. Run `mise run desktop:test` after changing the CXX seam, worker, clipboard adapter, or UI actions.
 3. Launch the development build with `mise run desktop:run`. Use synthetic notes and files only.
 4. Run `mise run verify` separately. The desktop gate is host-specific and does not certify a release platform.
-5. For [local bundle checks](desktop-text-round-trip.md#local-apple-silicon-bundle-material), use a clean checkout. These tasks do not produce or publish the [Mac beta ZIP](surfaces/release.md#mac-desktop-beta).
+5. For [local bundle checks](desktop-text-round-trip.md#local-apple-silicon-bundle-material), use a clean checkout. These tasks do not produce or publish the [Mac release ZIP](surfaces/release.md#mac-desktop-release).
 
 ## Change CI verification triggers
 
@@ -96,7 +96,7 @@ Tauri, SwiftUI, WinUI, and their dedicated UniFFI bridge are retired. Preserve t
 ## Change CLI/TUI release packaging
 
 1. Preserve CLI/TUI archives for Linux, macOS, and Windows.
-2. Keep the `v*` workflow separate from the desktop betas and retired installers. Leave historical releases unchanged.
+2. Keep the `v*` workflow separate from the desktop releases and retired installers. Leave historical releases unchanged.
 3. Run the CLI/TUI package checks and `mise run workflow:check`.
 4. Verify archive layout, filenames, and the checksum manifest against the published asset set.
 5. Preserve pinned inputs, read-only assembly, tag-only publication permissions, and artifact-only web deployment.
