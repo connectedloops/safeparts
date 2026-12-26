@@ -364,8 +364,8 @@ export function SplitForm({ strings }: SplitFormProps) {
           ) : null}
         </div>
 
-        <div className="split-options flex flex-wrap items-center gap-3">
-          <details className="min-w-0 open:w-full" data-testid="split-advanced-options">
+        <div className="split-options grid grid-cols-1 gap-3">
+          <details data-testid="split-advanced-options">
             <summary>{strings.advancedLabel}</summary>
             <div className="grid gap-4 pt-2">
               <div className="block">
@@ -443,7 +443,7 @@ export function SplitForm({ strings }: SplitFormProps) {
             data-keytip="Ctrl/Cmd+Enter"
             disabled={!canSplit || busy}
             onClick={onSplit}
-            className="btn-primary ms-auto w-full sm:w-auto"
+            className="btn-primary w-full"
           >
             {busy ? strings.working : strings.splitCta}
           </button>
