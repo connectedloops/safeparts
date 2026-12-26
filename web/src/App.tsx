@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import headerLogo from "./assets/logo-header.svg";
 import { CombineForm } from "./components/CombineForm";
 import { KeytipsOverlay } from "./components/KeytipsOverlay";
 import { KeyboardShortcutsHelp } from "./components/KeyboardShortcutsHelp";
@@ -153,7 +154,7 @@ export function App() {
             <div className="page-width masthead">
               <h1 className="wordmark" dir="ltr">
                 <img
-                  src="/favicon.svg"
+                  src={headerLogo}
                   alt="Safeparts"
                   aria-hidden="true"
                   className="h-full w-auto shrink-0"

@@ -8,7 +8,7 @@ Owns the Astro + Starlight documentation site served under `/help/` in English a
 
 - `src/content/docs/`: user-facing documentation pages.
 - `src/content/docs/ar/`: Arabic documentation pages.
-- `src/components/`, `src/styles/`, `src/assets/`: documentation presentation support.
+- `src/components/`, `src/styles/`: documentation presentation support. Starlight uses the web app’s `../src/assets/logo-header.svg` in both locales.
 - `DOCS_MAP.md` and `DOCS_STYLE.md`: local documentation structure and style references.
 
 ## Local Contracts
@@ -17,7 +17,7 @@ Owns the Astro + Starlight documentation site served under `/help/` in English a
 - Keep English and Arabic documentation structures aligned when changing navigation or core user guidance.
 - Keep recovery from existing shares (`recover/`) and practice with sample data (`getting-started/`) directly accessible from each home page and sidebar.
 - Preserve the `/help/` base path behavior.
-- Keep the screen theme dark in both locales, including the home hero, diagrams, search, and code blocks. Reserve mint for actions, links, focus, and technical design diagram cues.
+- Keep the screen theme dark in both locales, including the home hero, diagrams, search, and code blocks. Reserve mint for the header logo, actions, links, focus, and technical design diagram cues.
 - Ordinary references and social links stay in the current tab. App-entry links keep opener isolation and show one decorative external-link icon beside the short label. Announce the new tab only in the localized accessible name. Set these attributes directly on each link.
 - Keep the explicit remark Markdown processor and HTML-aware compression when upgrading Astro; defaults differ in Astro 7. For dependency changes, read `../../docs/dev/surfaces/help-dependencies.md` for compatibility constraints, exposure assessment, and the all-severity scan including development dependencies.
 - English/Arabic `changelog.md` pages are tracked generated Markdown, not hand-maintained MDX. Regenerate them with root `CHANGELOG.md` through `mise run changelog:generate`; see `scripts/dev/README.md#changelog-snapshots`. Preserve full history in both locales and original commit wording; localize only fixed presentation text.

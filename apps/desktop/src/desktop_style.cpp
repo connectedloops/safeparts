@@ -88,7 +88,7 @@ public:
         QPainterPath path;
         switch (symbol_) {
         case Symbol::Brand:
-            // Match the web header's 420-unit Five Bars artwork without a Qt SVG plugin.
+            // Draw the 420-unit Five Bars artwork without a Qt SVG plugin.
             p->scale(24.0 / 420, 24.0 / 420);
             p->setPen(Qt::NoPen);
             p->setBrush(Qt::white);

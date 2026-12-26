@@ -42,7 +42,7 @@ Owns the Vite + React browser UI, web packaging, WASM build integration, and loc
 
 ## Child DOX Index
 
-- `src/`: React browser app source and generated WASM package boundary.
+- `src/`: React browser app source, shared app and help header logo, and generated WASM package boundary.
 - `scripts/`: WASM helpers, component reachability tests, combined static-site build, and deployment artifact verification.
 - `tests/`: Playwright/axe browser and docs tests plus Docker runtime smoke coverage.
 - `help/`: Astro/Starlight help documentation site deployed under `/help/`.

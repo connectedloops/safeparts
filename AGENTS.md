@@ -82,7 +82,7 @@ Default section order:
 
 ## User Preferences
 
-- Keep the Five Bars logo navy and teal across active apps, docs and icons. On dark backgrounds, use a white tile behind the mark.
+- Use the transparent ink and mint Five Bars mark in web app and help headers. Keep the navy and teal mark elsewhere, with a white tile on dark backgrounds.
 - Use only GitHub-hosted runners for all GitHub Actions jobs, including matrix builds.
 - Keep `rustsec.yml` unscheduled. Run it on every pull request, path-filtered pushes to `main`, and manual dispatch.
 - For exploratory or manual browser work, use isolated local Stagehand via the `browser` skill / `browse` CLI (`browse env local`). Use ad hoc Playwright only on explicit user request.

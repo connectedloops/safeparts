@@ -29,7 +29,7 @@ export default defineConfig({
 				ar: { label: 'العربية', lang: 'ar', dir: 'rtl' },
 			},
 			logo: {
-				src: './src/assets/logo.svg',
+				src: '../src/assets/logo-header.svg',
 				alt: 'Safeparts',
 			},
 			// Starlight prefixes the configured `base` to this path.
