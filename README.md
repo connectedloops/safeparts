@@ -1,6 +1,7 @@
-<p align="center">
-  <img src="web/src/assets/logo.svg" width="120" alt="Safeparts logo" />
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="web/src/assets/logo-white.svg" />
+  <img src="web/src/assets/logo.svg" width="64" height="64" alt="Safeparts logo" />
+</picture>
 
 # Safeparts
 
