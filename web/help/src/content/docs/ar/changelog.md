@@ -26,6 +26,7 @@ description: تاريخ الفرع الرئيسي والإصدارات المن�
 
 ### ميزات
 
+- <span dir="ltr">feat&#33;&#58; simplify web recovery feedback&#44; retire the TUI and remove obsolete clients &#40;&#35;171&#41; ([5362b92](https://github.com/connectedloops/safeparts/commit/5362b92c67db02c4f38baa3879788a06ff541823))</span>
 - <span dir="ltr">feat&#40;changelog&#41;&#58; list official desktop releases separately from terminal history ([9fab93c](https://github.com/connectedloops/safeparts/commit/9fab93cbe8b522d6720072181b4d49d0b1290682))</span>
 
 ### إصلاحات
