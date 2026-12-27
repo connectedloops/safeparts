@@ -18,8 +18,8 @@ function failure(operation: () => unknown): unknown {
 
 function bounds(field: Locator) {
   return field.evaluate(element => {
-    const { left, width, top, bottom } = element.getBoundingClientRect()
-    return { left, width, top, bottom }
+    const { left, right, width, height, top, bottom } = element.getBoundingClientRect()
+    return { left, right, width, height, top, bottom }
   })
 }
 
@@ -67,6 +67,11 @@ for (const locale of ['en', 'ar'] as const) {
   })
 
   test(`${locale}: Combine keeps concise format options and full-width shares in numbered order`, async ({ page }) => {
+    const sample = 'synthetic-paste'.repeat(20)
+    await page.addInitScript(text => {
+      Object.defineProperty(navigator, 'permissions', { value: undefined })
+      Object.defineProperty(navigator, 'clipboard', { value: { readText: async () => text } })
+    }, sample)
     await page.goto('/')
     await waitForWasmReady(page)
     if (locale === 'ar') await page.getByRole('button', { name: 'العربية' }).click()
@@ -82,8 +87,12 @@ for (const locale of ['en', 'ar'] as const) {
     await panel.getByRole('button', { name: locale === 'en' ? 'Add share' : 'إضافة حصة', exact: true }).click()
     await share(3).fill('synthetic third field')
 
+    const remove = panel.getByRole('button', { name: locale === 'en' ? 'Remove' : 'حذف', exact: true }).nth(1)
+    const paste = panel.getByRole('button', { name: /^(Paste share|لصق الحصة) 2$/ })
+    const clear = panel.getByRole('button', { name: /^(Clear share|مسح الحصة) 2$/ })
     for (const width of [1280, 320]) {
       await page.setViewportSize({ width, height: 800 })
+      await remove.hover()
       const passphrase = await bounds(panel.locator('#recover-passphrase'))
       const boxes = await Promise.all([share(1), share(2), share(3)].map(bounds))
       for (const [index, box] of boxes.entries()) {
@@ -91,9 +100,56 @@ for (const locale of ['en', 'ar'] as const) {
         expect(box.width).toBeCloseTo(passphrase.width)
         if (index > 0) expect(box.top).toBeGreaterThanOrEqual(boxes[index - 1].bottom)
       }
+
+      const field = boxes[1]
+      const inset = (box: typeof field) => locale === 'en' ? field.right - box.right : box.left - field.left
+      expect(await bounds(remove)).toMatchObject({ width: 44, height: 44 })
+      const surface = remove.locator('svg').locator('..')
+      await expect(remove).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      await expect(surface).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      const highlight = await bounds(surface)
+      expect.soft(highlight).toMatchObject({ width: 28, height: 28 })
+      expect.soft(field.top - highlight.bottom).toBeGreaterThanOrEqual(6)
+      expect(inset(highlight)).toBeLessThanOrEqual(16)
+      await expect(share(2)).toHaveCSS('direction', 'ltr')
+      await expect(share(2)).toHaveCSS(locale === 'en' ? 'padding-right' : 'padding-left', '48px')
+      await expect(paste).toBeVisible()
+      for (const action of [paste, clear]) {
+        const box = await bounds(action)
+        expect(inset(box)).toBeGreaterThanOrEqual(0)
+        expect(inset(box)).toBeLessThanOrEqual(16)
+        expect(box.top).toBeGreaterThanOrEqual(field.top)
+        expect(box.bottom).toBeLessThanOrEqual(field.bottom)
+        await action.click()
+        await expect(share(2)).toHaveValue(action === paste ? sample : '')
+      }
     }
 
-    await panel.getByRole('button', { name: locale === 'en' ? 'Remove' : 'حذف', exact: true }).nth(1).click()
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await paste.click()
+    await expect(share(2)).toHaveValue(sample)
+    await page.setViewportSize({ width: 320, height: 800 })
+    await expect.poll(() => share(2).evaluate(el => el.scrollHeight - el.clientHeight)).toBe(0)
+    await clear.click()
+    await page.evaluate(() => {
+      navigator.clipboard.readText = async () => { throw new DOMException('Denied') }
+    })
+    await paste.click()
+    await expect(share(2)).toBeFocused()
+    await expect(panel.getByRole('status')).toContainText(locale === 'en' ? 'manually' : 'يدويًا')
+    await page.evaluate(() => {
+      navigator.clipboard.readText = () => new Promise(resolve => {
+        window.addEventListener('finish-read', () => resolve('late paste'), { once: true })
+      })
+    })
+    await paste.click()
+    await share(2).fill('typed while waiting')
+    await page.evaluate(() => window.dispatchEvent(new Event('finish-read')))
+    await expect(share(2)).toHaveValue('typed while waiting')
+    await clear.click()
+    await paste.click()
+    await remove.click()
+    await page.evaluate(() => window.dispatchEvent(new Event('finish-read')))
     await expect(share(2)).toHaveValue('synthetic third field')
     await expect(share(3)).toHaveCount(0)
     await expectNoA11yViolations(page)

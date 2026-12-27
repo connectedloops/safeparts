@@ -23,7 +23,7 @@ type ShareBox = {
 
 function MinusIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" aria-hidden="true">
       <path
         d="M7 12h10"
         stroke="currentColor"
@@ -64,6 +64,7 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
     createShareBox(),
     createShareBox(),
   ]);
+  const [manualPasteId, setManualPasteId] = useState<string | null>(null);
   const [invalidShareBoxIds, setInvalidShareBoxIds] = useState<string[]>([]);
   const [shareBoxFlashIds, setShareBoxFlashIds] = useState<string[]>([]);
   const [secret, setSecret] = useState("");
@@ -109,7 +110,8 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
 
   const resizeShareTextarea = useCallback((textarea: HTMLTextAreaElement) => {
     textarea.style.height = "auto";
-    textarea.style.height = `${textarea.scrollHeight}px`;
+    const border = textarea.offsetHeight - textarea.clientHeight;
+    textarea.style.height = `${textarea.scrollHeight + border}px`;
   }, []);
 
   const setShareTextareaRef = useCallback(
@@ -145,11 +147,12 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
   }, [shareBoxCount, triggerShareBoxFlash]);
 
   useEffect(() => {
-    for (const box of shareBoxes) {
-      const textarea = shareTextareasRef.current[box.id];
-      if (textarea) resizeShareTextarea(textarea);
+    function resizeShares() {
+      Object.values(shareTextareasRef.current).forEach(resizeShareTextarea);
     }
-  }, [shareBoxes, resizeShareTextarea]);
+    window.addEventListener("resize", resizeShares);
+    return () => window.removeEventListener("resize", resizeShares);
+  }, [resizeShareTextarea]);
 
   useEffect(() => {
     if (!pasteRequestedRef.current) return;
@@ -208,6 +211,7 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
     .join("\n\n");
 
   function setShareBoxValue(id: string, value: string) {
+    if (manualPasteId === id) setManualPasteId(null);
     invalidateRecoveryResult();
     setShareBoxes((prev) =>
       prev.map((b) => (b.id === id ? { ...b, value } : b)),
@@ -324,18 +328,20 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
                     {shareBoxCount > 2 && (
                       <button
                         type="button"
-                        className="icon-button -my-2 h-11 w-11"
+                        className="group -my-2 grid h-11 w-11 place-items-center rounded-md text-mint"
                         onClick={() => removeShareBox(box.id)}
                         aria-label={strings.removeShare}
                         aria-describedby={`share-${box.id}-label`}
                         title={strings.removeShare}
                       >
-                        <MinusIcon />
+                        <span className="grid h-7 w-7 place-items-center rounded-md transition-colors group-hover:bg-mint/10">
+                          <MinusIcon />
+                        </span>
                       </button>
                     )}
                   </div>
 
-                  <div className="relative" dir="ltr">
+                  <div className="relative">
                     <textarea
                       ref={(textarea) => setShareTextareaRef(box.id, textarea)}
                       dir="ltr"
@@ -351,7 +357,7 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
                         pasteRequestedRef.current = true;
                       }}
                       rows={2}
-                      className={`input input-with-clear ${isFlashing ? "flash" : ""}`}
+                      className={`input ${lang === "ar" ? "pl-12" : "pr-12"} ${isFlashing ? "flash" : ""}`}
                       aria-labelledby={`share-${box.id}-label`}
                       aria-describedby={
                         isInvalid ? `share-${box.id}-error` : undefined
@@ -361,10 +367,7 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
                     {box.value.length === 0 ? (
                       <span
                         aria-hidden="true"
-                        dir={lang === "ar" ? "rtl" : "ltr"}
-                        className={`pointer-events-none absolute left-3 right-12 top-3 overflow-hidden text-muted ${
-                          lang === "ar" ? "text-right" : "text-left"
-                        }`}
+                        className="pointer-events-none absolute start-3 end-12 top-3 overflow-hidden text-start text-muted"
                       >
                         {strings.sharePlaceholder}
                       </span>
@@ -376,7 +379,11 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
                           pasteRequestedRef.current = true;
                           setShareBoxValue(box.id, text);
                         }}
-                        className="absolute top-2 end-2"
+                        onPasteFailure={() => {
+                          setManualPasteId(box.id);
+                          shareTextareasRef.current[box.id]?.focus();
+                        }}
+                        className="absolute top-2 end-2 text-muted hover:text-mint focus-visible:text-mint"
                       />
                     ) : (
                       <ClearButton
@@ -386,6 +393,9 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
                       />
                     )}
                   </div>
+                  {manualPasteId === box.id && (
+                    <p className="mt-1 field-hint" role="status">{strings.manualPasteShare}</p>
+                  )}
                   {isInvalid && (
                     <p className="mt-1 field-error" id={`share-${box.id}-error`} role="alert">
                       {strings.shareRequired}

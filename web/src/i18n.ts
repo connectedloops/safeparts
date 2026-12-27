@@ -55,6 +55,7 @@ export const STRINGS = {
     pastePassphrase: "Paste passphrase",
     pastePassphraseConfirmation: "Paste passphrase confirmation",
     pasteShare: "Paste share",
+    manualPasteShare: "Couldn’t read the clipboard. Paste the share manually.",
 
     splitCta: "Split",
     combineCta: "Combine",
@@ -162,6 +163,7 @@ export const STRINGS = {
     pastePassphrase: "لصق عبارة المرور",
     pastePassphraseConfirmation: "لصق تأكيد عبارة المرور",
     pasteShare: "لصق الحصة",
+    manualPasteShare: "تعذّرت قراءة الحافظة. الصق الحصة يدويًا.",
 
     splitCta: "قسم",
     combineCta: "استعادة",
