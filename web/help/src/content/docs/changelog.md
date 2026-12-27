@@ -30,6 +30,7 @@ Historical entries describe support at the time of each change, not current inst
 
 ### Fixes
 
+- fix&#40;help&#41;&#58; open external references in isolated new tabs &#40;&#35;170&#41; ([04e571d](https://github.com/connectedloops/safeparts/commit/04e571d56572151daa74a8a33de8f99e62dca92d))
 - fix&#40;web&#41;&#58; stack recovery shares and simplify the Combine form ([fd463d2](https://github.com/connectedloops/safeparts/commit/fd463d29b4adae8fbd0905f589513aa0877a9545))
 
 ### Documentation
