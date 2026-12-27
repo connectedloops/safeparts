@@ -251,7 +251,7 @@ test.describe('Web App E2E Smoke @smoke', () => {
     await recoverShares(page, shares, 'base64url')
 
     await expect(page.getByRole('alert')).toContainText(
-      'Not UTF-8 text. Use CLI or TUI file output to recover the exact bytes.',
+      'Not UTF-8 text. Use the CLI to save the exact bytes to a file.',
     )
     await expect(page.getByRole('heading', { name: /recovered secret/i })).toHaveCount(0)
     await expect(
@@ -269,7 +269,7 @@ test.describe('Web App E2E Smoke @smoke', () => {
     await recoverShares(page, shares, 'base64url')
 
     await expect(page.getByRole('alert')).toContainText(
-      'السر ليس نصًا بترميز UTF-8. استخدم CLI أو TUI لاستعادة البايتات بدقة في ملف.',
+      'السر ليس نصًا بترميز UTF-8. استخدم سطر الأوامر لحفظ البايتات الأصلية في ملف.',
     )
     await expect(page.getByRole('heading', { name: /السر المستعاد/i })).toHaveCount(0)
   })

@@ -118,7 +118,6 @@ try {
 						{ slug: 'web-ui' },
 						{ slug: 'desktop' },
 						{ slug: 'cli' },
-						{ slug: 'tui' },
 						{ slug: 'build-and-run' },
 					],
 				},

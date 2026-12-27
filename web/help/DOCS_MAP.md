@@ -14,7 +14,6 @@ Keep English and Arabic routes aligned.
 - `/help/web-ui/` <-> `/help/ar/web-ui/`
 - `/help/desktop/` <-> `/help/ar/desktop/`
 - `/help/cli/` <-> `/help/ar/cli/`
-- `/help/tui/` <-> `/help/ar/tui/`
 - `/help/it-devops-guide/` <-> `/help/ar/it-devops-guide/`
 - `/help/it-devops-guide/cli-runbooks/` <-> `/help/ar/it-devops-guide/cli-runbooks/`
 - `/help/it-devops-guide/break-glass/` <-> `/help/ar/it-devops-guide/break-glass/`
@@ -34,7 +33,7 @@ Keep English and Arabic routes aligned.
 
 - Start here: recover from saved shares, practice with a sample note, troubleshooting.
 - Plan a backup: recovery planning, security model, share encodings.
-- Apps and installation: web app, Safeparts Desktop for Windows and Mac, CLI, TUI, installation and self-hosting.
+- Apps and installation: web app, Safeparts Desktop for Windows and Mac, CLI, installation and self-hosting.
 - Operations: operational model, CLI runbooks, break-glass, automation.
 - Reference: how it works, technical design, changelog.
 - Developers: Rust and WASM integration, API, packets, testing.
@@ -51,7 +50,6 @@ Keep English and Arabic routes aligned.
 | `/help/web-ui/` | Browser users | Use the web app safely. | Web-specific workflow and exposed encodings. |
 | `/help/desktop/` | Current and former desktop users | Use the Windows or Mac app or recover from a retired app. | Shared Windows x64 and Apple silicon release, limitations, linked counts, passphrase switch, result navigation, sample split and recovery, original retention, separate `#retired-apps` migration guidance. |
 | `/help/cli/` | CLI users | Run split/combine commands. | CLI syntax, encodings, passphrase file usage. |
-| `/help/tui/` | Terminal users | Use the interactive terminal UI. | TUI features, offline workflow, shortcuts. |
 | `/help/it-devops-guide/` | Operators | Decide where Safeparts belongs operationally. | Operational fit and minimum runbook questions. |
 | `/help/it-devops-guide/cli-runbooks/` | Operators | Write a safe CLI runbook. | File patterns, passphrase files, cleanup. |
 | `/help/it-devops-guide/break-glass/` | Incident teams | Design emergency recovery. | Custody, saved-backup verification before working-copy retirement, approval, recovery, rotation. |
@@ -59,7 +57,7 @@ Keep English and Arabic routes aligned.
 | `/help/encodings/` | All users | Choose a share text format. | Encoding trade-offs and surface availability. |
 | `/help/project/` | Curious users | Understand the main mechanics. | Threshold sharing, packets, integrity, passphrases. |
 | `/help/technical-design/` | Engineers and reviewers | Review implementation design. | Data flow, packet format, crypto choices, limits. |
-| `/help/build-and-run/` | Installers and self-hosters | Install or build Safeparts. | Windows EXE and ZIP (`#windows`), Mac ZIP (`#mac`), CLI/TUI archives, checksum verification, historical installer distinction, Rust, web, Docker, docs. |
+| `/help/build-and-run/` | Installers and self-hosters | Install or build Safeparts. | Windows EXE and ZIP (`#windows`), Mac ZIP (`#mac`), CLI archives, checksum verification, historical installer distinction, Rust, web, Docker, docs. |
 | `/help/changelog/` | Users and contributors | Read main-branch and published-release history. | Generated release groups, separate groups for desktop releases and historical prereleases, original commit subjects, source links, and pointers to current installation and retired-desktop recovery; full copy also in root `CHANGELOG.md`. |
 | `/help/troubleshooting/` | Users with errors | Diagnose failures safely. | Common errors, WASM setup, build fixes. |
 | `/help/developer-guide/` | Developers | Choose how to integrate Safeparts. | Rust core and WASM bindings. |

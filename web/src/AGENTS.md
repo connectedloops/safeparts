@@ -36,7 +36,7 @@ Owns the Vite + React browser application source and generated WASM package boun
 - Combine stacks full-width Recovery shares above the optional passphrase at every width. Place Share format beside the heading when space permits.
 - Each Recovery-share textarea is named by its localized visible field number; numbering follows current field order after add/remove. Keep share text LTR, mirror the placeholder and controls in Arabic, and separate Remove’s 28px hover surface from its 44px target.
 - Show Paste on empty shares when secure clipboard reads are available. Read only on activation, ignore late reads after filling or removing the field, and focus it for manual paste on failure. Show Clear on filled shares.
-- Recovery of non-UTF-8 output directs users to CLI/TUI file output in both languages. Dormant desktop mirrors are not parity targets.
+- Recovery of non-UTF-8 output directs users to CLI file output in both languages. Dormant desktop mirrors are not parity targets.
 - Editing Share count never changes the Threshold. Preserve drafts and invalidate results on every edit. Until both counts are integers satisfying `2 ≤ k ≤ n ≤ 255`, show localized feedback and block Split by button and shortcut.
 - Coarse-pointer Threshold and Share count focus selects the current value after dispatch only while the original input remains connected and focused; fine-pointer caret behavior stays native.
 

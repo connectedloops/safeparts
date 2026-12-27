@@ -9,9 +9,9 @@ import { Steps } from '@astrojs/starlight/components';
 
 Safeparts Desktop is available for [Windows x64](#windows) and [Apple silicon Macs](#mac). The [web app](../web-ui/) needs no installation.
 
-### <span id="terminal">Terminal tools for Linux, Windows and macOS</span>
+### <span id="terminal">CLI for Linux, Windows and macOS</span>
 
-The terminal release includes [CLI and TUI archives for Linux, Windows, and macOS](https://github.com/connectedloops/safeparts/releases/latest). Download `SHA256SUMS.txt` and one archive. Each includes both tools. Filenames start with `safeparts-<version>-<platform>-<arch>` and end in `.tar.gz` on Linux and macOS or `.zip` on Windows.
+From the [CLI archives for Linux, Windows, and macOS](https://github.com/connectedloops/safeparts/releases/latest), download the archive for your system and `SHA256SUMS.txt`. Filenames start with `safeparts-<version>-<platform>-<arch>` and end in `.tar.gz` on Linux and macOS or `.zip` on Windows.
 
 Look for `x86_64` on an Intel Mac or x64 PC and `aarch64` on an Apple silicon Mac. For example, the v0.3.2 archive for Apple silicon is `safeparts-0.3.2-macos-aarch64.tar.gz`. [Verify the archive](#checksum) before extracting it.
 
@@ -36,16 +36,16 @@ From [Safeparts Desktop 0.1.0](https://github.com/connectedloops/safeparts/relea
 
 ### <span id="checksum">Verify the SHA-256 checksum</span>
 
-Save the downloaded file and `SHA256SUMS.txt` from the same trusted release in a new folder. In that folder, run the command for your download. For the CLI and TUI, replace the example filename with yours.
+Save the downloaded file and `SHA256SUMS.txt` from the same trusted release in a new folder. In that folder, run the command for your download. For the CLI, replace the example filename with yours.
 
 | Platform and shell | Command |
 | --- | --- |
 | Linux, Bash | `sha256sum safeparts-release.tar.gz` |
 | Mac app, Terminal | `shasum -a 256 Safeparts-Desktop-0.1.0-macos-arm64.zip` |
-| macOS CLI/TUI, Bash | `shasum -a 256 safeparts-release.tar.gz` |
+| macOS CLI, Bash | `shasum -a 256 safeparts-release.tar.gz` |
 | Windows EXE, PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\Safeparts-Portable-x64.exe` |
 | Windows ZIP, PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\Safeparts-folder-x64.zip` |
-| Windows CLI/TUI, PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\safeparts-release.zip` |
+| Windows CLI, PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\safeparts-release.zip` |
 
 Compare all 64 characters with the entry for that filename in `SHA256SUMS.txt`, ignoring letter case. **Stop on a mismatch or missing entry.** The checksum verifies the file against the manifest. It can't establish who published it.
 
@@ -53,7 +53,7 @@ On Windows, run the verified EXE or extract the whole ZIP and open `Safeparts.ex
 
 On a Mac, unzip the verified archive, move Safeparts to Applications, and [try a sample note](../desktop/).
 
-### Install the CLI and TUI
+### Install the CLI
 
 Once the hash matches, replace the example archive name with yours and extract it into a new folder.
 
@@ -63,12 +63,11 @@ Once the hash matches, replace the example archive name with yours and extract i
 Microsoft documents [Get-FileHash](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash) and [Expand-Archive](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.archive/expand-archive).
 
 <Steps>
-1. Open the versioned folder inside `safeparts-release`. You can add it to your `PATH` to run either tool from any directory in a new terminal.
+1. Open the versioned folder inside `safeparts-release`. You can add it to your `PATH` to run `safeparts` from any directory in a new terminal.
 2. For [CLI help](../cli/), run `./safeparts --help` on Linux or macOS, or `.\safeparts.exe --help` in PowerShell.
-3. Launch the [interactive terminal](../tui/) with `./safeparts-tui` or `.\safeparts-tui.exe`. Press <kbd>F1</kbd> for help or <kbd>Ctrl</kbd>+<kbd>Q</kbd> to quit.
 </Steps>
 
-## Build Rust binaries from source
+## Build the CLI from source
 
 Follow the repository [onboarding prerequisites](https://github.com/connectedloops/safeparts/blob/main/docs/dev/onboarding.md) first. Run these commands in Bash from the repository root. Use the pinned Rust toolchain with `rustfmt` and `clippy`.
 
@@ -84,10 +83,10 @@ cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 ```
 
-Build the optimized CLI and TUI in `target/release/`.
+Build the optimized CLI in `target/release/`.
 
 ```bash
-cargo build --release -p safeparts -p safeparts_tui
+cargo build --release -p safeparts
 ```
 
 ## Web app

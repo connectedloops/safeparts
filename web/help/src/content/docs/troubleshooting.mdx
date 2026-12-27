@@ -17,7 +17,7 @@ Splitting the same text twice produces two sets. Check when each share was creat
 
 ### A share is unreadable
 
-Copy the entire saved text again without any heading, share number or extra punctuation. Check the [share encoding](../encodings/). A list of words might be either mnemo-words or mnemo-bip39. The browser accepts only the first of those. For other formats, follow the [terminal input instructions](../tui/#recovery-share-input).
+Copy the entire saved text again without any heading, share number or extra punctuation. Check the [share encoding](../encodings/). A list of words might be either mnemo-words or mnemo-bip39. The browser accepts only the first of those. For other formats, follow the [CLI instructions for combining shares](../cli/#combine).
 
 A different intact share from the same set can replace a damaged one.
 
@@ -37,17 +37,16 @@ For an unexplained failure, confirm that you have saved copies before reloading.
 
 ## <span id="web-says-the-recovered-secret-is-not-valid-utf-8">The recovered secret isn't valid UTF-8</span>
 
-The browser can't display or copy those bytes as text without changing them. Use the [CLI](../cli/#combine) or [TUI](../tui/#recovery-share-input) to save the exact bytes to a new file.
+The browser can't display or copy those bytes as text without changing them. Use the [CLI](../cli/#combine) to save the exact bytes to a new file.
 
 ## The Split button is disabled
 
 Enter a secret. Both counts must be whole numbers from 2 to 255, and the total must be at least the minimum. Open <samp>Advanced</samp> to check for a mismatched confirmation or a rejected line break. Clearing the first passphrase field turns protection off.
 
-## Common CLI/TUI error messages
+## Common CLI error messages
 
 | Message | What to check |
 | --- | --- |
-| <samp>combine error: combine failed</samp> | The TUI uses this message for too few shares, duplicates, mixed sets and an incorrect passphrase. The CLI can give a more specific error. |
 | <samp>no shares provided</samp> | The input was empty or contained only whitespace. Check the input file or pipe. |
 | <samp>need at least k shares</samp> | Compare the required count with how many distinct shares you supplied. |
 | <samp>duplicate x coordinate</samp> | The same share appeared twice. Remove the duplicate and check the count again. |

@@ -98,7 +98,7 @@ export const STRINGS = {
     errorUnsupportedEncoding: "Select the original share format.",
     errorRecoveryFailed: "Recovery failed. Check the shares and retry.",
     errorRecoveredSecretNotText:
-      "Not UTF-8 text. Use CLI or TUI file output to recover the exact bytes.",
+      "Not UTF-8 text. Use the CLI to save the exact bytes to a file.",
     errorNotEnoughSharesOne: "Add 1 more share.",
     errorNotEnoughSharesMany: "Add {missing} more shares.",
 
@@ -207,7 +207,7 @@ export const STRINGS = {
     errorUnsupportedEncoding: "اختر صيغة الحصص الأصلية.",
     errorRecoveryFailed: "تعذّرت الاستعادة. راجع الحصص وحاول مجددًا.",
     errorRecoveredSecretNotText:
-      "السر ليس نصًا بترميز UTF-8. استخدم CLI أو TUI لاستعادة البايتات بدقة في ملف.",
+      "السر ليس نصًا بترميز UTF-8. استخدم سطر الأوامر لحفظ البايتات الأصلية في ملف.",
     errorNotEnoughSharesOne: "أضف حصة أخرى.",
     errorNotEnoughSharesMany: "عدد الحصص المتبقية: {missing}.",
 

@@ -5,7 +5,7 @@ description: Split a text secret or recover it from Words or Letters shares in y
 
 import { LinkButton, Steps } from '@astrojs/starlight/components';
 
-Use the web app for text. If you need to recover a file byte for byte, use the [CLI](../cli/#combine) or [interactive terminal](../tui/#recovery-share-input) and save the result to a file.
+Use the web app for text. If you need to recover a file byte for byte, use the [CLI](../cli/#combine) and save the result to a file.
 
 <LinkButton href="/" icon="external" target="_blank" rel="noopener noreferrer" aria-label="Open the web app (new tab)">
 	Open the web app
@@ -50,4 +50,4 @@ Outside an input field, hold <kbd>?</kbd> to see shortcuts or press <kbd>Ctrl</k
 
 ## Privacy boundary
 
-WebAssembly runs in your browser. The app doesn't send your inputs to a server. A modified build, browser extension or screen recorder could read the page, and clipboard sync can copy shares to another device. See [browser privacy](../security/) or [use the terminal offline](../tui/).
+WebAssembly runs in your browser. The app doesn't send your inputs to a server. A modified build, browser extension or screen recorder could read the page, and clipboard sync can copy shares to another device. See [browser privacy](../security/) or [use the CLI offline](../cli/).
