@@ -6,7 +6,7 @@ Safeparts is a cross-platform, local-first toolkit for threshold secret sharing 
 Primary deliverables in this repo:
 - Rust core library: `crates/safeparts_core/`
 - CLI: `crates/safeparts/` (binary: `safeparts`)
-- TUI: `crates/safeparts_tui/` (binary: `safeparts-tui`, plus `safeparts tui` launcher)
+- Qt desktop app: `apps/desktop/` with the Rust CXX adapter in `crates/safeparts_desktop_bridge/`
 - WASM bindings: `crates/safeparts_wasm/` (for the Web UI)
 - Web UI: `web/` (Vite + React)
 - Help site: `web/help/` (Astro Starlight)

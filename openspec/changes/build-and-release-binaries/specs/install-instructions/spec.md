@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: README provides download and install instructions per OS
-The repository README SHALL document how to download and install released binaries on macOS, Linux, and Windows.
+The repository README SHALL document how to download and install the CLI on macOS, Linux, and Windows.
 
 #### Scenario: macOS instructions
 - **WHEN** a user reads the README on macOS
@@ -29,9 +29,9 @@ Documentation SHALL include a basic verification step after installation.
 - **WHEN** a user installs `safeparts`
 - **THEN** they can run a documented command (e.g., `safeparts --help` or `safeparts --version`) to confirm it works
 
-### Requirement: Documentation distinguishes CLI vs TUI binaries
-Documentation SHALL explain the difference between the CLI and TUI binaries and how to run each.
+### Requirement: Documentation explains CLI usage
+Documentation SHALL show how to split and combine data with `safeparts`.
 
-#### Scenario: Running the TUI
-- **WHEN** a user wants the terminal UI
-- **THEN** documentation shows how to launch `safeparts-tui`
+#### Scenario: Running the CLI
+- **WHEN** a user wants to try the CLI
+- **THEN** documentation shows `safeparts split` and `safeparts combine` with synthetic data

@@ -11,7 +11,7 @@ Today, use-case guidance exists at:
 - `web/help/src/content/docs/use-cases.mdx`
 - `web/help/src/content/docs/ar/use-cases.mdx`
 
-Those pages are concise and reference-like. The goal of this change is to replace that experience with a tutorial-style guide that is discoverable and routes users to the right interface (Web UI vs CLI vs TUI).
+Those pages are concise and reference-like. The tutorial will help readers choose between the Web UI and the CLI.
 
 ## Goals / Non-Goals
 
@@ -19,13 +19,13 @@ Those pages are concise and reference-like. The goal of this change is to replac
 
 - Introduce a tutorial-style Getting Started guide that is value-first and example-heavy
 - Keep English and Arabic versions in parity (same sections/examples, translated appropriately)
-- Route users to Web UI / CLI / TUI depending on use case and technical comfort
+- Recommend the Web UI or CLI based on the task and the user's experience
 - Preserve the existing docs structure and localization model
 - Keep the change documentation-only (no app/CLI behavior changes)
 
 **Non-Goals:**
 
-- No changes to the Web UI, CLI, or TUI implementations
+- No changes to the Web UI or CLI implementations
 - No new dependencies (no diagrams/images required; ASCII is OK)
 - No secret material in docs (no real-looking shares)
 
@@ -75,7 +75,7 @@ Those pages are concise and reference-like. The goal of this change is to replac
 
 - Provide a suggested `k` and `n`
 - Provide a recommended distribution plan
-- Provide a recommended interface (Web UI / CLI / TUI)
+- Recommend the Web UI or the CLI
 - Avoid any copy/pasteable "real share" output
 
 ## Risks / Trade-offs

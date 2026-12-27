@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: GitHub Releases are created from version tags
-The project SHALL publish binaries via GitHub Releases when a version tag is pushed.
+The project SHALL publish CLI archives and checksums via GitHub Releases when a version tag is pushed.
 
 #### Scenario: Version tag trigger
 - **WHEN** a git tag matching `v<MAJOR>.<MINOR>.<PATCH>` is pushed
@@ -25,13 +25,12 @@ Each release SHALL include binaries for macOS, Linux, and Windows.
 - **AND** downloadable artifacts for Linux
 - **AND** downloadable artifacts for Windows
 
-### Requirement: Release artifacts include both CLI and TUI binaries
-Each release artifact set SHALL include both `safeparts` and `safeparts-tui` binaries.
+### Requirement: Release archives contain the CLI
+Each platform archive SHALL include only the `safeparts` CLI as an executable.
 
-#### Scenario: Included binaries
-- **WHEN** a user downloads the release artifacts for their OS
-- **THEN** they can install and run `safeparts` (CLI)
-- **AND** they can install and run `safeparts-tui` (TUI)
+#### Scenario: Included executable
+- **WHEN** a user extracts the archive for their OS
+- **THEN** they can install and run `safeparts.exe` on Windows or `safeparts` on Linux and macOS
 
 ### Requirement: Release artifacts are packaged and checksummed
 Release artifacts SHALL be packaged in a user-friendly archive format and accompanied by checksums.

@@ -1,7 +1,11 @@
 ## ADDED Requirements
 
 ### Requirement: Release automation is isolated from normal CI
-The release workflow SHALL run only for version tags and SHALL NOT run on normal pushes or pull requests.
+The CLI release workflow SHALL publish only for version tags and SHALL NOT run on normal branch pushes or pull requests.
+
+#### Scenario: Manual dry run
+- **WHEN** a maintainer starts a manual run with a valid release version
+- **THEN** the workflow assembles the CLI archives and checksums without publishing a release
 
 #### Scenario: PR does not run release
 - **WHEN** a pull request is opened or updated

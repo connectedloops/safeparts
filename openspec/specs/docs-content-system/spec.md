@@ -19,7 +19,7 @@ The help docs SHALL cover the main user journeys and reference topics required t
 
 #### Scenario: Required pages exist
 - **WHEN** the docs are built
-- **THEN** the docs include pages that cover installation/build, getting started, use cases, security guidance, encodings, CLI usage, TUI usage, web UI usage, and an explanation of how Safeparts works
+- **THEN** the docs include pages that cover installation/build, getting started, use cases, security guidance, encodings, CLI usage, web UI usage, and an explanation of how Safeparts works
 
 ### Requirement: English and Arabic docs stay in sync
 The docs site SHALL maintain bilingual parity between English and Arabic content.

@@ -7,7 +7,7 @@
 
 - [x] 2.1 Create `web/help/src/content/docs/getting-started.mdx` with a tutorial-style outline
 - [x] 2.2 Write value-first intro explaining why k-of-n helps (failure + compromise)
-- [x] 2.3 Add tool selection guidance (Web UI vs CLI vs TUI) with links to existing pages
+- [x] 2.3 Explain when to use the Web UI or CLI and link to both guides
 - [x] 2.4 Add at least 12 real-world examples with recommended k/n, storage pattern, and best interface
 - [x] 2.5 Add safety warnings (no real shares; avoid chat/tickets/logs)
 

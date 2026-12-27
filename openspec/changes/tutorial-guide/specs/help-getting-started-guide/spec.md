@@ -22,7 +22,7 @@ The guide SHALL open with a value-first explanation of why k-of-n secret sharing
 - **THEN** they understand what failure/compromise risks Safeparts reduces
 
 ### Requirement: Tool selection guidance
-The guide SHALL provide clear decision guidance for when to use the Web UI, CLI, or TUI based on the user's technical comfort and the use case.
+The guide SHALL explain when to use the Web UI or CLI based on the user's experience and the task.
 
 #### Scenario: Beginner is routed to Web UI
 - **WHEN** a user is doing a one-off task and prefers not to install tools
@@ -33,7 +33,7 @@ The guide SHALL provide clear decision guidance for when to use the Web UI, CLI,
 - **THEN** the guide points them to the CLI guide
 
 ### Requirement: Not Web-UI-exclusive
-The guide SHALL NOT assume the Web UI is the only interface; examples SHALL reference Web UI and native tooling (CLI/TUI) as appropriate.
+The examples SHALL cover both Web UI and CLI workflows.
 
 #### Scenario: Example recommends the best interface
 - **WHEN** a user reads any example
@@ -61,8 +61,8 @@ The guide SHALL warn users not to paste real shares/secrets into chat, tickets, 
 - **THEN** they see explicit guidance to use synthetic examples for debugging and documentation
 
 ### Requirement: Link-out to detailed interface docs
-The guide SHALL link to dedicated pages for Web UI, CLI, and TUI for step-by-step instructions.
+The guide SHALL link to step-by-step instructions for the Web UI and the CLI.
 
 #### Scenario: User can go deeper per interface
 - **WHEN** a user wants to execute a workflow
-- **THEN** the guide provides links to Web UI / CLI / TUI pages
+- **THEN** the guide provides links to the Web UI and CLI pages
