@@ -1,8 +1,10 @@
 # Verification
 
-Use the smallest check that proves your change, then run the broader gate before a PR when practical. The Rust workspace includes the desktop CXX bridge. Run the Qt app tests separately on [Mac](#mac-desktop-release) or [Windows](desktop-windows.md). Retired applications and their dedicated UniFFI bridge have no build, test, coverage, dependency, packaging, or parity gate.
+Use the smallest check that proves your change, then run the broader gate before a PR when practical. The Rust workspace includes the desktop CXX bridge. Run the Qt app tests separately on [Mac](#mac-desktop-release) or [Windows](desktop-windows.md).
 
 ## One-command checks
+
+Follow [onboarding](onboarding.md#2-install-tools) first, including `mise run setup` for web and help dependencies. Choose the check you need:
 
 ```bash
 mise run doctor          # local environment diagnostics
@@ -12,7 +14,9 @@ mise run verify:safety   # focused Rust, deployment and web checks, plus Qt on m
 mise run verify          # local aggregate gate (scope below)
 ```
 
-Install the web packages first with `mise run setup`. If the Playwright version installed in `web/` can't launch its pinned Chromium headlessly, `mise run doctor` warns and `mise run verify:safety` stops before builds or tests. Neither check installs anything or calls `npx`. To install the matching browser, run `(cd web && bun run test:a11y:install)`.
+The Chromium preflight uses Playwright from `web/` to launch and close its pinned headless browser. It never installs a browser or calls `npx`. If the launch fails, `mise run doctor` warns and `mise run verify:safety` stops before builds or tests. To install the matching Chromium explicitly, run `(cd web && bun run test:a11y:install)` from the repository root.
+
+Both `verify:safety` and `verify` build WASM and may need network access. `web/scripts/build-wasm.sh` runs `rustup target add wasm32-unknown-unknown` and uses `cargo install --locked --force` to install or replace `wasm-pack` or `wasm-bindgen-cli` in your Cargo bin directory if missing or at the wrong version. Builds write to `target/` and regenerate `web/src/wasm_pkg/`. `verify` also rebuilds `web/dist/`.
 
 Once Chromium launches, `mise run verify:safety` covers:
 
@@ -42,8 +46,6 @@ It is not a claim of full CI equivalence. Run additional checks for the affected
 | Docker image/runtime smoke | `bash web/tests/container-smoke.sh` |
 | Native Windows/macOS CLI behavior | Host jobs in `.github/workflows/rust-ci.yml` |
 
-Complete [onboarding](onboarding.md#2-install-tools) before these commands. Browser suites need both web/help dependencies, generated WASM, and the browser install step below.
-
 `mise run workflow:check` runs workflow policy, coverage filtering, offline RustSec and dependency scan fixtures, changelog checks and actionlint. Rust CI and the PR merge gate both run the dependency fixtures in `workflow policy and actionlint`. Branch protection is managed outside this repository.
 
 Changes under `apps/desktop/` or `crates/safeparts_desktop_bridge/` trigger Rust CI on pull requests and main pushes. The PR merge gate requires the matching Rust jobs. Linux runs `crates/safeparts_desktop_bridge/scripts/policy_guard.sh` and `cargo test --all-features --workspace`, including the bridge's `capacity-test-hooks` tests. Linux also runs `protected_reinspection_at_retained_limit_allows_recovery` separately. Capacity measurements still require the [fresh-process runner](desktop-text-round-trip.md#automated-issue-147-evidence). The `macos-native` job builds and runs only `desktop-file-io` and `desktop-paste-admission` for Qt. The separate [Windows workflow](../../.github/workflows/desktop-windows.yml) builds and tests MSVC stages on GitHub-hosted x64 and ARM64 runners. It does not verify MinGW-w64, publish a package or qualify a release.
@@ -54,7 +56,7 @@ Relevant Rust, desktop, dependency, and workflow pull requests also run `cargo t
 
 Run `mise run security:scan` for the supported Cargo, web and help lockfiles, including development dependencies. It writes JSON and a summary under `target/security/supported/`; vulnerabilities exit 1, while incomplete scans and operational failures exit 2. Keep `mise run audit` for the independent RustSec policy.
 
-See [dependency scans](dependency-scans.md) for tool pins, database freshness, exact scope, artifacts and the separately invoked retired-source report. The offline orchestration fixtures run with `python3 scripts/dev/test_dependency_scan.py` and are included in `mise run workflow:policy`. Live scans are explicit local commands, not part of `mise run verify`.
+See [dependency scans](dependency-scans.md) for tool pins, database freshness, exact scope and artifacts. The offline orchestration fixtures run with `python3 scripts/dev/test_dependency_scan.py` and are included in `mise run workflow:policy`. Live scans are explicit local commands, not part of `mise run verify`.
 
 ## Rust
 
@@ -184,34 +186,44 @@ python3 ../scripts/dev/test_web_deploy.py
 
 ### Development-server automated suite
 
-After onboarding and a WASM build, `(cd web && bun run test:e2e:full)` starts Vite/Astro development servers unless `PLAYWRIGHT_BASE_URL` is set. A preceding build does not make that command test the built output. Install Chromium once with `(cd web && bun run test:a11y:install)`.
+After [setup and Chromium installation](#one-command-checks), run this in Bash from the repository root. It starts fresh Vite and Astro servers, even if you've already built `web/dist/`. Free ports 5173 and 4321 first.
+
+```bash
+(
+  cd web && bun run build:wasm &&
+  CI=1 ASTRO_DEV_BACKGROUND=0 PLAYWRIGHT_BASE_URL= \
+    SELENIUM_REMOTE_URL= PW_TEST_CONNECT_WS_ENDPOINT= PWDEBUG= \
+    bun run test:e2e:full --retries=0
+)
+```
+
+In either recipe, replace `test:e2e:full` with `test:e2e:smoke` for `@smoke` tests. `test:a11y` is an alias for the full suite. Keep the command-scoped settings: `CI=1` prevents dev server reuse, `--retries=0` overrides CI retries, and explicit empty values block shell or `.env` overrides. Use fresh local browser sessions, synthetic inputs and a mock or browser-isolated clipboard. Never use the system clipboard.
 
 ### Built-site browser suite
 
-CI tests the combined `web/dist` artifact. To test the same kind of output locally, run from the repository root:
+To test the combined `web/dist/` artifact as CI does, complete [setup and Chromium installation](#one-command-checks). In Bash from the repository root, build and serve a fresh copy on loopback:
 
 ```bash
-mise run web:build:site
-(cd web && bun run test:a11y:install)
+mise run web:build:site &&
+  python3 -m http.server 4173 --bind 127.0.0.1 --directory web/dist
 ```
 
-In a separate terminal at the root, keep a loopback-only static server running:
+Wait for this server to report that it's serving on `127.0.0.1:4173`. If the build or bind fails, stop. Never test against an existing listener. Leave the new server running and use a second Bash terminal at the repository root:
 
 ```bash
-python3 -m http.server 4173 --bind 127.0.0.1 --directory web/dist
+(
+  cd web &&
+  CI=1 PLAYWRIGHT_BASE_URL=http://127.0.0.1:4173 \
+    SELENIUM_REMOTE_URL= PW_TEST_CONNECT_WS_ENDPOINT= PWDEBUG= \
+    bun run test:e2e:full --retries=0
+)
 ```
 
-Then, from the root:
-
-```bash
-(cd web && PLAYWRIGHT_BASE_URL=http://127.0.0.1:4173 bun run test:e2e:full)
-```
-
-Stop the server with Ctrl+C afterward. Use a plain static server: Vite preview inherits the `/help` development proxy. Do not start retired desktop servers.
+Stop the server with Ctrl+C afterward. Use a plain static server: Vite preview inherits the `/help` development proxy.
 
 Use the [Web artifact deployment guide](../deployment/web-artifact.md) to prepare and dry-run the same credential-free provider package. Keep the site and evidence directories separate. `prepare` rejects overlapping paths before changing either directory and never deletes directories recursively.
 
-For manual exploration, use local Stagehand (`browse env local`). Agents may run the repository's Playwright suites and Chromium preflight locally. Use fresh, isolated sessions and synthetic inputs for all browser checks. Keep the system clipboard untouched.
+For manual exploration, agents use isolated local Stagehand (`browse env local`) unless the user explicitly requests ad hoc Playwright. The [browser policy](../../AGENTS.md#checks-mirrors-ci) allows the checked-in Playwright suites and Chromium preflight locally.
 
 For Docker self-hosting, run the clean build and offline runtime smoke from the repository root:
 
@@ -230,17 +242,13 @@ bun install --frozen-lockfile
 bun run build
 ```
 
-For route parity and accessibility coverage, run the web test suites from `web/`.
-
-## Dormant application reference
-
-Tauri, SwiftUI, WinUI, and the dedicated UniFFI bridge retain source and tests as reference. Old build commands for those apps are unsupported. See the [reference notices](README.md#dormant-reference); supported changes do not require native binding refresh, copied-UI synchronization, or preview promotion.
+For route parity and accessibility coverage, follow the [built-site browser recipe](#built-site-browser-suite) from the repository root.
 
 ## Release packaging
 
-Follow the [CLI archive checks](surfaces/release.md#useful-checks) for local packaging and the optional remote dry run. The `v*` workflow publishes CLI archives for Linux, macOS and Windows, not desktop releases or retired installers. Manual runs upload a short-lived artifact instead of creating a GitHub Release.
+Follow the [CLI archive checks](surfaces/release.md#useful-checks) to verify the checked-out version, build the archive and check its checksum.
 
-The release workflow pins every third-party action to a reviewed commit SHA and records the action version in a comment. Release jobs use fixed GitHub-hosted runner labels and the same Rust version from `mise.toml` as Rust CI. Bun/Node belong to web build and deployment tooling, not the Rust archive jobs. Repository permissions default to `contents: read`; only the tag-only `publish` job has `contents: write`. Follow the pin-review procedure in [`surfaces/release.md`](surfaces/release.md) before updating these inputs.
+The [remote dry run](../../scripts/release/README.md#authorized-remote-dry-run) requires explicit authorization. It keeps the platform archives and `SHA256SUMS.txt` for seven days. Only `v*` tag pushes publish CLI releases. Review the [workflow pins and permissions](surfaces/release.md#pinned-inputs-and-publication-permissions) before changing release inputs.
 
 ## DX checks
 

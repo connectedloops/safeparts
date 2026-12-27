@@ -56,7 +56,7 @@ After a successful clipboard handoff, the Copy button shows a checkmark for abou
 
 Help and About are local dialogs. The app has no Edit menu or session persistence.
 
-The Finder/Dock icon is `apps/desktop/resources/Safeparts.icns`, derived from the active brand asset `web/public/icon-512.png`, not a retired app. To reproduce it with installed macOS tools:
+The Finder/Dock icon is `apps/desktop/resources/Safeparts.icns`, derived from the active brand asset `web/public/icon-512.png`. To reproduce it with installed macOS tools:
 
 ```bash
 mkdir -p target/desktop-polish-icon.iconset

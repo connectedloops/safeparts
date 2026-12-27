@@ -12,7 +12,7 @@ Owns repository automation scripts.
 ## Local Contracts
 
 - Scripts must be deterministic, explicit about inputs/outputs, and avoid embedding secrets.
-- Release packaging behavior must match `scripts/release/README.md`: package only the CLI and license for Linux, Windows, and both macOS architectures. Retired GUI applications and their UniFFI bridge are outside active setup, verification, dependency policy, and future releases; preserve their implementation source as dormant reference.
+- Release packaging behavior must match `scripts/release/README.md`: package only the CLI and license for Linux, Windows, and both macOS architectures. Keep desktop installers out of the CLI archive workflow.
 
 ## Work Guidance
 

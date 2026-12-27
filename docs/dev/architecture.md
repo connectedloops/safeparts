@@ -15,8 +15,6 @@ web/help/               Astro + Starlight help site under /help/
 scripts/                Repository automation
 ```
 
-`desktop/` (Tauri), `macos/` (SwiftUI), `windows/` (WinUI), and `crates/safeparts_uniffi/` are dormant reference for retired applications. `mobile/` retains dormant prototype artifacts. These are outside supported builds, tests, coverage, packaging, and parity requirements; the retired Rust crates are excluded from the active workspace.
-
 ## Data flow
 
 ```text
@@ -54,7 +52,6 @@ share text
 - Do not add a backend for split/combine. Browser workflows stay local.
 - Do not log share text, passphrases, or recovered secrets.
 - Keep generated WASM output out of source edits unless the task is explicitly about generated artifacts.
-- Leave dormant native bindings and schemas unchanged during supported-surface work.
 - Keep release packaging scripts deterministic and explicit about inputs and outputs.
 
 ## Where to make changes

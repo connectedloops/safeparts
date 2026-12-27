@@ -29,7 +29,7 @@ Check `Safeparts.app/Contents/Info.plist` for `CFBundleShortVersionString` `0.1.
 
 [`scripts/release/package.py`](../../../scripts/release/package.py) packages `safeparts` (`safeparts.exe` on Windows) in each platform archive. On `v*` tag pushes, [release.yml](../../../.github/workflows/release.yml) publishes Linux, Windows, Intel Mac and Apple silicon Mac archives and a `SHA256SUMS.txt` listing those archives. A manual dispatch produces only a short-lived dry-run artifact. Version validation covers core, CLI and WASM, not the desktop bridge or app.
 
-Keep retired Tauri, SwiftUI, WinUI and UniFFI output out of this workflow. Leave historical assets unchanged. Netlify and Cloudflare deploy the [tested web artifact](../../deployment/web-artifact.md) separately.
+Leave historical assets unchanged. Netlify and Cloudflare deploy the [tested web artifact](../../deployment/web-artifact.md) separately.
 
 ## CLI change rules
 
@@ -52,7 +52,7 @@ Workflow permissions default to `contents: read`. Artifact assembly stays read-o
 2. Resolve the reviewed tag to its commit SHA. For an annotated tag, use the dereferenced value from `git ls-remote <repository-url> 'refs/tags/<version>^{}'`.
 3. For `dtolnay/rust-toolchain`, resolve `refs/heads/stable`, review that commit, and update the date in its comment.
 4. Update the SHA and version comment together.
-5. Run `mise run workflow:check`, then start the release dry run and inspect the assembled artifact before merging.
+5. Run `mise run workflow:check`, then get explicit authorization for the [remote dry run](../../../scripts/release/README.md#authorized-remote-dry-run) and inspect the assembled artifact before merging.
 
 Do not replace a SHA with a major tag, `stable`, `latest`, an `x` version, or a `*-latest` runner label.
 
@@ -68,7 +68,9 @@ Treat a Rust compiler update as one coordinated change:
 
 ## Useful checks
 
-Run `mise run workflow:check`, then [build and package the CLI locally](../../../scripts/release/README.md#cli-archives). Check the archive layout and filenames. With explicit authorization, run the [multi-platform dry run](../../../scripts/release/README.md#release-workflow-controls) and verify that `SHA256SUMS.txt` lists exactly the four release archives.
+Run `mise run workflow:check` and `python3 scripts/release/test_release_scripts.py`. Follow the [version-checked local packaging steps](../../../scripts/release/README.md#cli-archives), then check the archive layout, filenames and `SHA256SUMS.txt`. Local checks need no GitHub writes.
+
+With explicit authorization, run the [multi-platform dry run](../../../scripts/release/README.md#authorized-remote-dry-run) and verify that `SHA256SUMS.txt` lists exactly the four release archives.
 
 ## When release behavior changes
 

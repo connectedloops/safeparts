@@ -1,6 +1,6 @@
 # Build Safeparts Desktop on Windows
 
-The [Windows x64 release](surfaces/release.md#windows-x64) shares the [Qt app](../../apps/desktop/AGENTS.md) and [Rust bridge](../../crates/safeparts_desktop_bridge/AGENTS.md) with the Mac app. ARM64 builds are for local testing only. Use synthetic data to test Split and Combine. Leave the retired WinUI code under `windows/` out of the build.
+The [Windows x64 release](surfaces/release.md#windows-x64) shares the [Qt app](../../apps/desktop/AGENTS.md) and [Rust bridge](../../crates/safeparts_desktop_bridge/AGENTS.md) with the Mac app. ARM64 builds are for local testing only. Use synthetic data to test Split and Combine.
 
 ## Build and launch
 

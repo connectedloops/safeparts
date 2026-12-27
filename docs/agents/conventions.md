@@ -15,7 +15,7 @@ The sections below are the established repo standards and conventions for agenti
 ### Docs writing
 
 - When editing or creating user-facing docs (for example `README.md`, `web/help/**/*.mdx`, and other end-user/contributor docs), load and apply the `humanizer` skill before finalizing the text.
-- Do not apply this to internal instruction/tooling files (for example `AGENTS.md`, `openspec/**`, `.opencode/**`, or similar).
+- Skip `humanizer` for internal instructions and tooling files such as `AGENTS.md` and `docs/agents/**`.
 - Keep developer-only guidance in `docs/dev/`; update `docs/dev/feature-matrix.md` when feature behavior changes across surfaces.
 
 ### Rust Style

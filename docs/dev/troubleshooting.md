@@ -33,17 +33,13 @@ bun run dev
 
 `web/src/wasm_pkg/` is generated and ignored by git, so a fresh clone needs this step before the browser UI can call the Rust bindings.
 
-## Old native build commands fail
-
-Tauri, SwiftUI, WinUI, and their dedicated UniFFI bridge are retired and excluded from supported setup. Their old build commands are unsupported. For the Qt Mac app, use [the desktop build and test guide](verification.md#mac-desktop-release) instead. The CLI supports Linux, macOS, and Windows.
-
 ## `dx:verify` reports a stale AGENTS child path
 
 Open the nearest parent `AGENTS.md` and fix its Child DOX Index. Either create the missing child path, correct the path, or remove a stale entry.
 
 ## `dx:verify` reports package-manager ambiguity
 
-Use Bun for web and help. Review accidental npm, pnpm, or yarn lockfiles against the package-manager policy. Preserve user-owned untracked files and dormant dependency state.
+Use Bun for web and help. Review accidental npm, pnpm, or yarn lockfiles against the package-manager policy. Preserve user-owned untracked files.
 
 ## A check is too expensive locally
 

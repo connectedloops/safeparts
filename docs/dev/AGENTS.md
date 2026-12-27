@@ -16,7 +16,7 @@ Owns contributor onboarding, local workflow docs, feature coverage maps, and sur
 - `desktop-text-round-trip.md`: Qt Mac app development, local packaging and qualification limits.
 - `desktop-windows.md`: MinGW-w64 x64 release packaging and native checks, default MSVC development builds and the MSVC-only license script. Windows CI covers MSVC only.
 - `desktop-macos-license-material.md`: published library sources, local bundle inventory and untested library replacement.
-- `dependency-scans.md`: local supported dependency scope, scanner/database contract, fail-closed exits, artifacts and explicit retired-source coverage gaps.
+- `dependency-scans.md`: local supported dependency scope, scanner/database contract, fail-closed exits and artifacts.
 - `generated-artifacts.md`: generated/tracked artifact policy.
 - `branch-protection.md`: prepared PR merge-gate, required-check, rollout, rollback, and changelog-writer compatibility guidance.
 - `troubleshooting.md`: common local setup and verification fixes.
@@ -28,8 +28,8 @@ Owns contributor onboarding, local workflow docs, feature coverage maps, and sur
 - These docs are for contributors, not end users. Do not replace help-site content here.
 - Update `feature-matrix.md` whenever a change adds, removes, or changes a feature surface.
 - Keep every surface guide aligned with the nearest source `AGENTS.md` contract.
-- Distinguish Linux Rust bridge checks, Windows staging and local Qt tests from release qualification. Keep the shared Windows and Mac release separate from `v*` CLI releases. Retired application and UniFFI guides are concise dormant-reference notices; omit obsolete commands and parity obligations.
-- Local dependency-report guidance must keep live scans separate from offline fixtures and the independent RustSec audit. Require exact name/version matches for every locked Cargo crate, including local crates, and every canonical Bun identity. Preserve Bun source-key mappings and distinguish lock records from identity/advisory counts. Retired inventory gaps are disclosed limitations, not a reinstated verification gate.
+- Distinguish Linux Rust bridge checks, Windows staging and local Qt tests from release qualification. Keep the shared Windows and Mac release separate from `v*` CLI releases.
+- Local dependency-report guidance must keep live scans separate from offline fixtures and the independent RustSec audit. Require exact name/version matches for every locked Cargo crate, including local crates, and every canonical Bun identity. Preserve Bun source-key mappings and distinguish lock records from identity/advisory counts.
 - Apply the `humanizer` skill before finalizing prose edits.
 
 ## Work Guidance
@@ -46,4 +46,4 @@ Owns contributor onboarding, local workflow docs, feature coverage maps, and sur
 ## Child DOX Index
 
 - `manuals/`: long-form developer manuals for Rust library integration and CLI automation.
-- `surfaces/`: active guides for core, CLI, WASM, web, help docs, and release; dormant-reference notices for Tauri, SwiftUI, WinUI and mobile. The Qt app guides live directly under `dev/`.
+- `surfaces/`: active guides for core, CLI, WASM, web, help docs, and release. The Qt app guides live directly under `dev/`.

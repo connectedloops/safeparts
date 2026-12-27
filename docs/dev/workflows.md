@@ -55,7 +55,7 @@ Use these checklists to keep future changes predictable.
 2. Keep split/combine local to the browser.
 3. Build WASM before running the app.
 4. Keep accessibility labels, live regions, keyboard behavior, and RTL support intact.
-5. Update help guidance when user-visible behavior changes. Retired applications have no parity requirement.
+5. Update help guidance when user-visible behavior changes.
 6. Run web build, typecheck, and the relevant browser checks.
 
 ## Work on the Qt Windows app
@@ -89,14 +89,10 @@ Follow the [Windows build guide](desktop-windows.md) on a native host. Test both
 7. Do not add provider build hooks, source rebuilds, or live installer commands.
 8. Verify every configured provider serves the retained commit and content digests.
 
-## Dormant application source
-
-Tauri, SwiftUI, WinUI, and their dedicated UniFFI bridge are retired. Preserve their source and user-owned files as reference; supported feature work does not update or verify them. Reactivation requires a separate decision.
-
 ## Change CLI release packaging
 
 1. Preserve CLI archives for Linux, macOS, and Windows.
-2. Keep the `v*` workflow separate from the desktop releases and retired installers. Leave historical releases unchanged.
+2. Keep the `v*` workflow separate from the desktop releases. Leave historical releases unchanged.
 3. Run the CLI package checks and `mise run workflow:check`.
 4. Verify archive layout, filenames, and the checksum manifest against the published asset set.
 5. Preserve pinned inputs, read-only assembly, tag-only publication permissions, and artifact-only web deployment.

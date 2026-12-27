@@ -2,11 +2,11 @@
 
 ## Purpose
 
-Owns browser smoke, end-to-end, docs route, and accessibility tests for the supported web app and help site, plus dormant desktop test reference source.
+Owns browser smoke, end-to-end, docs route, and accessibility tests for the supported web app and help site.
 
 ## Ownership
 
-- `*.spec.ts`: Playwright and axe coverage used by CI. `desktop-*.spec.ts` is dormant reference source excluded by the standard Playwright config.
+- `*.spec.ts`: Playwright and axe coverage used by CI.
 - `docs.smoke.spec.ts` and `docs.a11y.spec.ts`: bilingual help route/accessibility coverage, including generated changelog navigation, literal history text, LTR isolation, same-tab help navigation, isolated external links, and localized opener-isolated app links.
 - `container-smoke.sh`: clean image build and offline runtime HTTP checks used by CI.
 - `a11y-utils.ts`: shared accessibility and UI readiness helpers. Wait for the visible Split tab, not a development-only import or lazy WASM initialization.
@@ -19,7 +19,6 @@ Owns browser smoke, end-to-end, docs route, and accessibility tests for the supp
 - Sensitive-input coverage inspects live effective spellchecking and writing-assistance attributes in English and Arabic, including added Recovery-share fields, and checks exact input/paste content and Share encoding detection with synthetic data.
 - `recovery-errors.e2e.spec.ts` checks Combine’s localized format choices, full-width single-column Recovery shares at desktop and narrow widths, and accessible numbering after adding and removing fields. Check Remove’s hover surface separately from its hit target, and exercise mirrored Paste/Clear controls without pre-granted clipboard access. Cover one localized missing-share hint with and without empty fields, selective highlighting, passphrase descriptions, language changes, and clearing errors on edits.
 - `passphrase-line-breaks.e2e.spec.ts` uses a mock clipboard and native paste events with real WASM, zero retries, and both languages. Cover rejection in both Split fields, shortcut gating, output invalidation, and exact recovery of legacy multiline passphrases through Combine.
-- Active suites require only web/help servers. Retained desktop tests are not smoke/full verification or web parity requirements.
 - `docs.a11y.spec.ts` maps root and nested index pages to their directory URLs and requires HTTP 200 before checking each help page. Include both recovery guides in localized app-link checks.
 - The 320px Arabic search layout check needs the built Pagefind UI. It runs with `PLAYWRIGHT_BASE_URL` pointing to the static site and skips the default Astro dev server.
 - `retirement.e2e.spec.ts` covers bilingual Windows and Mac download discovery, shared release links, checksum guidance, Qt controls and the save-before-switching warning, CLI downloads, and recovery from retired apps.
@@ -38,8 +37,7 @@ Owns browser smoke, end-to-end, docs route, and accessibility tests for the supp
 
 ## Verification
 
-- `cd web && bun run test:e2e:smoke`
-- `cd web && bun run test:e2e:full`
+- Browser smoke and full suites: follow the isolated [development-server](../../docs/dev/verification.md#development-server-automated-suite) or [built-site](../../docs/dev/verification.md#built-site-browser-suite) recipe.
 - `cd web && bun run test:container`
 - `cd web && bun run typecheck`
 

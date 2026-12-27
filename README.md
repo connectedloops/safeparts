@@ -156,7 +156,7 @@ The older Tauri, SwiftUI and WinUI apps are retired. Keep your saved recovery sh
 
 For exact binary recovery with any share encoding, use [CLI file output](#cli-quickstart). Use the web app for text. Keep originals until you have checked the recovered bytes in a trusted environment. Never send shares or passphrases to support.
 
-For older apps, see the recovery section below the desktop instructions in the [desktop guide](https://safeparts-web.mustafamohsen.workers.dev/help/desktop/) ([Arabic](https://safeparts-web.mustafamohsen.workers.dev/help/ar/desktop/)) or the [dormant source references](docs/dev/README.md#dormant-reference).
+Follow the recovery steps for older desktop apps in [English](https://safeparts-web.mustafamohsen.workers.dev/help/desktop/#retired-apps) or [Arabic](https://safeparts-web.mustafamohsen.workers.dev/help/ar/desktop/#retired-apps).
 
 ## Contributing
 

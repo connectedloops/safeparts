@@ -21,10 +21,7 @@ The project ships as a single repo with multiple deliverables:
 - Web UI (Vite + React): `web/`
 - Help website (Astro Starlight, i18n): `web/help/`
 
-CLI archives support Linux, macOS, and Windows. [Safeparts Desktop 0.1.0](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0) targets Windows x64 and Apple silicon Macs. Tauri, native SwiftUI macOS,
-native WinUI Windows, and their dedicated UniFFI bridge are retired. Their source
-remains dormant reference outside supported builds, tests, packaging, and feature
-parity.
+CLI archives support Linux, macOS, and Windows. [Safeparts Desktop 0.1.0](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0) targets Windows x64 and Apple silicon Macs.
 
 Primary use cases:
 

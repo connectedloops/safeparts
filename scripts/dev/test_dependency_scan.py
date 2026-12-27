@@ -34,6 +34,8 @@ if name == "cargo":
         print("Cargo.lock needs to be updated but --locked was passed", file=sys.stderr)
         sys.exit(101)
     crates = ["safeparts_core", "safeparts", "safeparts_wasm", "safeparts_desktop_bridge"]
+    if mode == "cargo-member-drift":
+        crates.append("unexpected")
     print(json.dumps({"workspace_members": crates, "packages": [
         {"id": c, "name": c, "manifest_path": str(pathlib.Path.cwd() / "crates" / c / "Cargo.toml")}
         for c in crates]}))
@@ -142,8 +144,7 @@ class DependencyScanTests(unittest.TestCase):
             tool.write_text(TOOL.replace("#!/usr/bin/env python3", f"#!{sys.executable}"))
             tool.chmod(0o755)
         self.env = dict(os.environ, PATH=str(tools) + os.pathsep + os.environ["PATH"])
-        self.put("Cargo.toml", '[workspace]\nmembers = ' + json.dumps([f"crates/{c}" for c in CRATES]) +
-                 '\nexclude = ["desktop/src-tauri", "crates/safeparts_uniffi"]\n')
+        self.put("Cargo.toml", '[workspace]\nmembers = ' + json.dumps([f"crates/{c}" for c in CRATES]) + '\n')
         self.put("Cargo.lock", '''version = 4
 [[package]]
 name = "fixture"
@@ -159,23 +160,22 @@ version = "0.1.0"
 ''')
         for crate in CRATES:
             self.put(f"crates/{crate}/Cargo.toml", f'[package]\nname = "{crate}"\nversion = "0.1.0"\n')
-        for directory in ("web", "web/help", "desktop"):
+        for directory in ("web", "web/help"):
             self.put(f"{directory}/package.json", '{"name":"fixture", "devDependencies":{"fixture":"1.0.0"}}')
             self.put(f"{directory}/bun.lock", json.dumps({"lockfileVersion": 1,
                 "workspaces": {"": {"name": "fixture", "devDependencies": {"fixture": "1.0.0"}}},
                 "packages": {"fixture": ["fixture@1.0.0", "", {}, "integrity"]}}))
-        self.put("mobile/src-native/Cargo.lock", (self.root / "Cargo.lock").read_text())
 
     def put(self, path: str, text: str) -> None:
         target = self.root / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text)
 
-    def scan(self, scope: str = "supported", mode: str = "") -> tuple[subprocess.CompletedProcess[str], dict]:
-        result = subprocess.run([sys.executable, str(self.script), "--scope", scope],
+    def scan(self, *args: str, mode: str = "") -> tuple[subprocess.CompletedProcess[str], dict]:
+        result = subprocess.run([sys.executable, str(self.script), *args],
                                 cwd=self.root, env=dict(self.env, FIXTURE_MODE=mode),
                                 text=True, capture_output=True)
-        path = self.root / f"target/security/{scope}/report.json"
+        path = self.root / "target/security/supported/report.json"
         return result, json.loads(path.read_text()) if path.exists() else {}
 
     def test_duplicate_scanner_keys_cannot_hide_findings(self) -> None:
@@ -251,17 +251,18 @@ version = "0.1.0"
                 self.assertIsNone(report["finding_count"])
                 self.assertIn("Cargo.lock", " ".join(report["errors"]))
 
-    def test_supported_scan_retains_dev_findings_without_example_or_retired_inputs(self) -> None:
+    def test_default_scan_retains_dev_findings_without_unrelated_inputs(self) -> None:
         path = self.root / "web/help/bun.lock"
         path.write_text(path.read_text().replace('"fixture@1.0.0"', '"fixture-vulnerable@1.0.0"'))
-        for poison in ("mobile/src-native/Cargo.lock", "desktop/bun.lock",
+        for poison in ("examples/other/Cargo.lock", "examples/other/bun.lock",
                        "web/node_modules/example/Gemfile.lock", "web/help/dist/bun.lock",
-                       "web/src/wasm_pkg/Cargo.lock", "target/generated/Cargo.lock",
-                       "windows/obj/Cargo.lock", "macos/.build/Cargo.lock",
-                       "crates/safeparts_uniffi/Cargo.lock"):
+                       "web/src/wasm_pkg/Cargo.lock", "target/generated/Cargo.lock"):
             self.put(poison, "fixture-vulnerable")
         result, report = self.scan()
         self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(report["schema"], 2)
+        self.assertEqual(report["scope"], "supported")
+        self.assertEqual(report["coverage_gaps"], [])
         self.assertEqual([item["path"] for item in report["inventory"]],
                          ["Cargo.lock", "web/bun.lock", "web/help/bun.lock"])
         self.assertEqual(report["finding_count"], 1)
@@ -323,29 +324,17 @@ version = "0.1.0"
         self.assertEqual(result.returncode, 2)
         self.assertEqual(report["status"], "error")
 
-    def test_retired_report_separates_locked_findings_and_unresolved_surfaces(self) -> None:
-        result, report = self.scan("retired")
+    def test_only_supported_scope_is_accepted(self) -> None:
+        for scope in ("retired", "unknown"):
+            with self.subTest(scope=scope):
+                result, _ = self.scan("--scope", scope)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("--scope", result.stderr)
+                self.assertFalse((self.root / "target/security").exists())
+        result, report = self.scan("--scope", "supported")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertFalse(report["coverage_complete"])
-        self.assertEqual({gap["surface"] for gap in report["coverage_gaps"]},
-                         {"desktop/src-tauri", "macos", "windows", "crates/safeparts_uniffi"})
-        self.assertIn("INCOMPLETE COVERAGE", result.stdout)
-        self.assertNotIn("PASSED", result.stdout)
-        self.assertEqual([item["path"] for item in report["inventory"]],
-                         ["desktop/bun.lock", "mobile/src-native/Cargo.lock"])
-        self.put("mobile/src-native/Cargo.lock", (self.root / "Cargo.lock").read_text() + "# fixture-vulnerable\n")
-        self.put("mobile/node_modules/example/Gemfile.lock", "fixture-vulnerable")
-        self.put("web/help/bun.lock", "fixture-vulnerable")
-        result, report = self.scan("retired")
-        self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertEqual(report["finding_count"], 1)
-        self.assertIn("mobile/src-native/Cargo.lock: 1", result.stdout)
-        result, report = self.scan("retired", mode="cargo-partial")
-        self.assertEqual(result.returncode, 2, result.stdout)
-        self.assertFalse(report["coverage_complete"])
-        self.assertIsNone(report["finding_count"])
-        self.assertIn("INCOMPLETE COVERAGE", result.stdout)
-        self.assertIn("mobile/src-native/Cargo.lock", " ".join(report["errors"]))
+        self.assertEqual(report["scope"], "supported")
+        self.assertTrue(report["coverage_complete"])
 
     def test_missing_or_invalid_scanner_inventory_never_passes(self) -> None:
         for mode in ("missing-result", "extra-result", "empty-packages", "wrong-type", "bad-vulnerability", "wrong-schema"):
@@ -405,7 +394,8 @@ version = "0.1.0"
             "invalid-cargo": ("Cargo.lock", "not TOML"),
             "missing-manifest": ("web/help/package.json", None),
             "manifest-drift": ("web/package.json", '{"name":"fixture","devDependencies":{"fixture":"2.0.0"}}'),
-            "workspace-drift": ("Cargo.toml", '[workspace]\nmembers=["desktop/src-tauri"]\n'),
+            "workspace-drift": ("Cargo.toml", '[workspace]\nmembers=["crates/other"]\n'),
+            "workspace-exclusion": ("Cargo.toml", (self.root / "Cargo.toml").read_text() + 'exclude = ["crates/other"]\n'),
         }
         for name, (path, content) in cases.items():
             with self.subTest(case=name):
@@ -419,14 +409,18 @@ version = "0.1.0"
                 self.assertEqual(result.returncode, 2, result.stderr)
                 self.assertEqual(report["status"], "error")
                 file.write_text(original)
+        result, report = self.scan(mode="cargo-member-drift")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("Cargo metadata", " ".join(report["errors"]))
         result, report = self.scan(mode="cargo-stale")
         self.assertEqual(result.returncode, 2, result.stderr)
         self.assertIn("--locked", " ".join(report["errors"]))
 
-    def test_symlink_cannot_substitute_a_retired_graph_for_supported_input(self) -> None:
+    def test_symlink_cannot_substitute_an_unrelated_graph_for_supported_input(self) -> None:
         lock = self.root / "web/bun.lock"
+        self.put("examples/other/bun.lock", lock.read_text())
         lock.unlink()
-        lock.symlink_to(self.root / "desktop/bun.lock")
+        lock.symlink_to(self.root / "examples/other/bun.lock")
         result, report = self.scan()
         self.assertEqual(result.returncode, 2, result.stderr)
         self.assertIn("symlink", " ".join(report["errors"]))

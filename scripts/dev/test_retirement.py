@@ -17,19 +17,19 @@ RELEASE_CRATES = {
     "crates/safeparts_core", "crates/safeparts", "crates/safeparts_wasm",
 }
 WORKSPACE_CRATES = RELEASE_CRATES | {"crates/safeparts_desktop_bridge"}
-RETIRED = ("desktop/src-tauri", "macos/", "windows/", "safeparts_uniffi", "tauri", "uniffi")
+RETIRED = ("macos/", "windows/", "tauri", "uniffi")
 
 
-class RetirementTests(unittest.TestCase):
+class WorkloadBoundaryTests(unittest.TestCase):
     def test_workspace_and_default_tasks_require_only_supported_surfaces(self) -> None:
         workspace = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]
-        self.assertEqual(set(workspace["members"]), WORKSPACE_CRATES)
-        self.assertTrue({"desktop/src-tauri", "crates/safeparts_uniffi"} <= set(workspace["exclude"]))
+        self.assertCountEqual(workspace["members"], WORKSPACE_CRATES)
+        self.assertNotIn("exclude", workspace)
         tasks = tomllib.loads((ROOT / "mise.toml").read_text())["tasks"]
         for name, task in tasks.items():
             with self.subTest(task=name):
                 for retired in RETIRED:
-                    self.assertNotIn(retired, name + str(task))
+                    self.assertNotIn(retired, (name + str(task)).lower())
         self.assertEqual(set(tasks["verify"]["depends"]), {
             "verify:rust", "web:build:site", "dx:verify", "workflow:check",
         })
@@ -113,41 +113,59 @@ class RetirementTests(unittest.TestCase):
             if cli == "safeparts":
                 self.assertEqual((bundle / cli).stat().st_mode & 0o111, 0o111)
 
-    def test_release_version_validation_ignores_dormant_manifests(self) -> None:
+    def test_version_check_requires_only_release_crates(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             checker = root / "scripts/release/check-version.py"
             checker.parent.mkdir(parents=True)
             shutil.copyfile(ROOT / "scripts/release/check-version.py", checker)
-            for crate in RELEASE_CRATES:
+            matching = '[package]\nversion = "9.8.7"\n'
+            mismatch = '[package]\nversion = "1.0.0"\n'
+            for crate in WORKSPACE_CRATES:
                 manifest = root / crate / "Cargo.toml"
                 manifest.parent.mkdir(parents=True)
-                manifest.write_text('[package]\nversion = "9.8.7"\n')
-            for dormant in ("desktop/src-tauri/Cargo.toml", "crates/safeparts_uniffi/Cargo.toml"):
-                manifest = root / dormant
-                manifest.parent.mkdir(parents=True)
-                manifest.write_text('not a valid active manifest')
-            result = subprocess.run([sys.executable, str(checker), "v9.8.7"], capture_output=True, text=True)
+                manifest.write_text(matching if crate in RELEASE_CRATES else mismatch)
+            command = [sys.executable, str(checker), "v9.8.7"]
+            result = subprocess.run(command, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("across 3 manifests", result.stdout)
-            (root / "crates/safeparts/Cargo.toml").write_text('[package]\nversion = "1.0.0"\n')
-            result = subprocess.run([sys.executable, str(checker), "v9.8.7"], capture_output=True, text=True)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("release version mismatch", result.stderr)
+            for crate in RELEASE_CRATES:
+                with self.subTest(crate=crate):
+                    manifest = root / crate / "Cargo.toml"
+                    manifest.write_text(mismatch)
+                    result = subprocess.run(command, capture_output=True, text=True)
+                    manifest.write_text(matching)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("release version mismatch", result.stderr)
+                    self.assertIn(f"{crate}/Cargo.toml", result.stderr)
 
-    def test_docker_build_inputs_resolve_without_retired_source(self) -> None:
+    def test_docker_context_allows_only_web_build_inputs(self) -> None:
+        rules = (ROOT / ".dockerignore").read_text().splitlines()
+        rules = [rule for rule in rules if rule and not rule.startswith("#")]
+        self.assertEqual(rules[0], "*")
+        includes = [rule for rule in rules if rule.startswith("!")]
+        self.assertCountEqual(includes, [
+            "!Cargo.lock", "!crates/safeparts_core/", "!crates/safeparts_wasm/", "!web/",
+        ])
+        exclusions = rules[rules.index(includes[-1]) + 1:]
+        for pattern in ("**/.env", "**/.env.*", "**/node_modules/", "web/help/.astro/"):
+            self.assertIn(pattern, exclusions)
+
+    def test_docker_stages_only_isolated_wasm_workspace_inputs(self) -> None:
         dockerfile = (ROOT / "web/Dockerfile").read_text()
-        ignore = (ROOT / ".dockerignore").read_text().splitlines()
-        for retired in ("desktop/", "macos/", "windows/", "crates/safeparts_uniffi/"):
-            self.assertIn(retired, ignore)
-        # Rehearse the real Cargo COPY boundary without requiring a Docker daemon.
         stage = dockerfile.split("FROM rust-tools AS wasm-builder\n", 1)[1].split("FROM ${BUN_IMAGE}", 1)[0]
+        copies = [line.split() for line in stage.splitlines() if re.match(r"\s*(COPY|ADD)\b", line, re.I)]
+        self.assertCountEqual(copies, [
+            ["COPY", "web/docker/wasm-workspace.toml", "./Cargo.toml"],
+            ["COPY", "Cargo.lock", "./Cargo.lock"],
+            ["COPY", "crates/safeparts_core", "./crates/safeparts_core"],
+            ["COPY", "crates/safeparts_wasm", "./crates/safeparts_wasm"],
+        ])
+        # Rehearse the real Cargo COPY boundary without requiring a Docker daemon.
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            for source, destination in re.findall(r"^COPY (\S+) (\S+)$", stage, re.MULTILINE):
+            for _, source, destination in copies:
                 src, dst = ROOT / source, root / destination
-                for retired in RETIRED:
-                    self.assertNotIn(retired, source)
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 if src.is_dir():
                     shutil.copytree(src, dst)

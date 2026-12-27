@@ -8,11 +8,11 @@ Source of truth:
 - `.github/workflows/release.yml`
 - `.github/workflows/rustsec.yml`
 
-The Rust workspace includes the desktop CXX bridge. The `v*` release workflow publishes CLI archives for Linux, macOS and Windows, separate from the desktop releases. Retired applications and their dedicated UniFFI bridge are excluded from supported setup, workspace, coverage, dependency policy, verification, and future release packaging.
+The Rust workspace includes the desktop CXX bridge. The `v*` release workflow publishes CLI archives for Linux, macOS and Windows, separate from the desktop releases.
 
 ## Shortcut tasks
 
-- Environment doctor: `mise run doctor` warns if Playwright’s pinned headless Chromium cannot start. `mise run verify:safety` stops before expensive work in that case. Neither installs a browser. To install the pinned browser explicitly, run `(cd web && bun run test:a11y:install)`.
+- Environment doctor: `mise run doctor` warns if pinned Chromium cannot start. `mise run verify:safety` fails at that preflight. Review [browser installation and WASM build side effects](../dev/verification.md#one-command-checks) before running verification.
 - DX structure checks: `mise run dx:verify`
 - Rust gate: `mise run verify:rust`
 - Developer safety checks: `mise run verify:safety` runs CLI, core mnemonic input, isolated bridge, RustSec classifier, dependency scan fixture and deployment tests, rebuilds WASM and runs focused Split and passphrase specs in Playwright. On macOS it also runs the [focused Qt checks](#qt-mac-app). This is separate from `verify`. Follow the [local browser policy](../../AGENTS.md#checks-mirrors-ci) before running it as an agent.
@@ -94,10 +94,6 @@ The release-workflow policy gate rejects mutable action references, moving build
 
 - Follow [Windows development builds](../dev/desktop-windows.md) for the native PowerShell entry point, required kits, tests and staged launch. Keep tests that replace the clipboard opt-in on an isolated desktop. Windows CI does not publish a download.
 
-## Dormant application reference
-
-Tauri, SwiftUI, WinUI, and dedicated UniFFI source and tests remain reference only. Their old build commands are unsupported. There is no copied-UI parity, binding-refresh, or native promotion gate. Preserve user-owned files and secret-handling safeguards; see `docs/dev/README.md#dormant-reference`.
-
 ## React / TypeScript (Web UI)
 
 **Location**: `web/`
@@ -133,12 +129,5 @@ Tauri, SwiftUI, WinUI, and dedicated UniFFI source and tests remain reference on
 ## Web tests (Playwright + axe a11y)
 
 - Tests live under `web/tests/`; follow that subtree's contract.
-- Set `PLAYWRIGHT_BASE_URL` for a separately started local server. Built-site checks use a plain static server, not Vite preview's `/help` proxy or retired desktop servers. See `docs/dev/verification.md`.
+- For smoke, full or `test:a11y` runs, use the isolated [development-server](../dev/verification.md#development-server-automated-suite) or [built-site](../dev/verification.md#built-site-browser-suite) recipe.
 - Unless the user narrows the task, agents may run existing local Playwright suites, `verify:safety` and the pinned headless browser preflight without asking. Follow the [isolation rules](../../AGENTS.md#checks-mirrors-ci). For manual or exploratory checks use isolated local Stagehand (`browse env local`); ad hoc Playwright requires an explicit user request.
-- Smoke suite (from `web/`): `bun run test:e2e:smoke`
-- Full suite (from `web/`): `bun run test:e2e:full`
-- Legacy/all-tests alias (from `web/`): `bun run test:a11y`
-
-## OpenSpec tooling
-
-- `openspec/` and `.opencode/` contain OpenSpec artifacts/tooling; avoid editing unless the task is explicitly about specs/tool config.

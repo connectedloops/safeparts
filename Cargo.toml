@@ -6,8 +6,6 @@ members = [
   "crates/safeparts_wasm",
   "crates/safeparts_desktop_bridge",
 ]
-# Retained reference source; restoring these manifests may require workspace repair.
-exclude = ["desktop/src-tauri", "crates/safeparts_uniffi"]
 
 [workspace.package]
 edition = "2024"

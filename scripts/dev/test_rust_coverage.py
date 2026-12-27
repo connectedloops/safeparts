@@ -30,12 +30,12 @@ class RustCoverageTests(unittest.TestCase):
             self.assertEqual(components["core"], rust_coverage.LineMetric(2, 1))
             self.assertEqual(overall, rust_coverage.LineMetric(2, 1))
 
-    def test_retired_source_cannot_change_supported_coverage(self) -> None:
+    def test_unrelated_source_cannot_change_supported_coverage(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             repo = Path(temporary)
             lcov = repo / "coverage.lcov"
             records = []
-            for relative in ("crates/safeparts_core/src/lib.rs", "crates/safeparts_uniffi/src/lib.rs", "desktop/src-tauri/src/lib.rs"):
+            for relative in ("crates/safeparts_core/src/lib.rs", "crates/example/src/lib.rs", "examples/tool/src/lib.rs"):
                 source = repo / relative
                 source.parent.mkdir(parents=True)
                 source.write_text("fn synthetic() {}\n")

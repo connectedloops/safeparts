@@ -16,17 +16,6 @@ Generated files should be easy to refresh and review. Do not hand-edit generated
 | `web/help/node_modules/` | Bun | No | Dependency install output. Never commit. Preserve user-owned local links. |
 | `web/help/dist/` and `web/help/.astro/` | Astro | No | Build/cache output. Never commit. |
 
-## Dormant artifacts
-
-Retired applications and their dedicated UniFFI bridge have no active generation or drift-check requirement. Retain these reference files without refreshing them for supported changes:
-
-- `desktop/src-tauri/gen/schemas/`: partially tracked Tauri schemas.
-- `macos/Generated/` and `macos/Sources/SafepartsKit/Generated.swift`: tracked Swift, header, and module-map outputs.
-- `windows/Generated/safeparts_uniffi.cs`: tracked C# binding.
-- Retained native manifests and lockfiles, including `desktop/bun.lock`.
-
-Old native preparation commands are not supported after root workspace exclusion. Keep `desktop/node_modules/`, `desktop/dist/`, `macos/Native/`, `macos/.build/`, Windows `bin/` and `obj/`, and mobile dependency/build output untracked. Preserve user-owned files; retirement does not authorize cleanup or deletion.
-
 ## Refresh commands
 
 WASM package:
@@ -55,7 +44,7 @@ bun run build
 
 ## Lockfiles
 
-Bun is the package manager for web and help. Their tracked lockfiles are `web/bun.lock` and `web/help/bun.lock`. Do not add npm, pnpm, or yarn lockfiles unless the project deliberately changes package managers. Dormant package lockfiles remain reference, not active install requirements.
+Bun is the package manager for web and help. Their tracked lockfiles are `web/bun.lock` and `web/help/bun.lock`. Do not add npm, pnpm, or yarn lockfiles unless the project deliberately changes package managers.
 
 ## Review checklist
 

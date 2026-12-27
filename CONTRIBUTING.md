@@ -9,7 +9,7 @@ Thanks for helping with Safeparts.
 
 Start with the developer docs: [`docs/dev/README.md`](docs/dev/README.md).
 
-Work on the Rust core, CLI, WASM, web, help or the [Qt desktop app](docs/dev/surfaces/release.md#desktop-release) for Windows x64 and Apple silicon Macs. The CLI supports Linux, macOS and Windows. Leave the retired Tauri, SwiftUI, WinUI and UniFFI sources untouched.
+Work on the Rust core, CLI, WASM, web, help or the [Qt desktop app](docs/dev/surfaces/release.md#desktop-release) for Windows x64 and Apple silicon Macs. The CLI supports Linux, macOS and Windows.
 
 ## Before you edit
 

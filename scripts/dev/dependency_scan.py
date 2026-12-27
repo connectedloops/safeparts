@@ -31,15 +31,6 @@ ACTIVE_CRATES = {
     "crates/safeparts_desktop_bridge",
 }
 SUPPORTED = {"Cargo.lock": "cargo", "web/bun.lock": "bun", "web/help/bun.lock": "bun"}
-RETIRED = {"desktop/bun.lock": "bun", "mobile/src-native/Cargo.lock": "cargo"}
-RETIRED_GAPS = {
-    "desktop/src-tauri": ["desktop/src-tauri/Cargo.toml"],
-    "macos": ["macos/Package.swift"],
-    "windows": [f"windows/{name}/{name}.csproj" for name in (
-        "Safeparts.App", "Safeparts.AppModel", "Safeparts.Native", "Safeparts.AppModel.Tests",
-        "Safeparts.InteropSmoke", "Safeparts.UiAutomation.Tests")],
-    "crates/safeparts_uniffi": ["crates/safeparts_uniffi/Cargo.toml"],
-}
 
 
 def sha256(path: Path) -> str:
@@ -92,29 +83,26 @@ def strict_jsonc(text: str) -> dict:
     return json.loads(text, object_pairs_hook=unique_object)
 
 
-def validate_inputs(repo: Path, work: Path, graphs: dict[str, str], report: dict[str, Any]) -> dict[str, dict]:
-    manifests = []
+def validate_inputs(repo: Path, work: Path, report: dict[str, Any]) -> dict[str, dict]:
     inventories = {}
-    if report["scope"] == "supported":
-        workspace = tomllib.loads(input_file(repo, "Cargo.toml").read_text())["workspace"]
-        if set(workspace["members"]) != ACTIVE_CRATES or not {"desktop/src-tauri", "crates/safeparts_uniffi"} <= set(workspace.get("exclude", [])):
-            raise ValueError("Cargo workspace differs from the supported scan boundary")
-        manifests = ["Cargo.toml", *[f"{crate}/Cargo.toml" for crate in sorted(ACTIVE_CRATES)]]
-        for manifest in manifests:
-            input_file(repo, manifest)
+    workspace = tomllib.loads(input_file(repo, "Cargo.toml").read_text())["workspace"]
+    if sorted(workspace["members"]) != sorted(ACTIVE_CRATES) or workspace.get("exclude", []) != []:
+        raise ValueError("Cargo workspace differs from the supported scan boundary")
+    manifests = ["Cargo.toml", *[f"{crate}/Cargo.toml" for crate in sorted(ACTIVE_CRATES)]]
+    for manifest in manifests:
+        input_file(repo, manifest)
     bun_version = run(["bun", "--version"], work, report).strip()
     if bun_version != BUN_VERSION:
         raise ValueError(f"Bun {BUN_VERSION} required to parse Bun lockfiles; run mise install")
     report["bun_version"] = bun_version
-    for relative, kind in graphs.items():
+    for relative, kind in SUPPORTED.items():
         path = input_file(repo, relative)
         if kind == "cargo":
             inventories[relative] = cargo_inventory(tomllib.loads(path.read_text()), relative)
-            if report["scope"] == "supported":
-                metadata = json.loads(run(["cargo", "metadata", "--locked", "--all-features", "--format-version", "1"], repo, report))
-                members = {package["name"] for package in metadata["packages"] if package["id"] in metadata["workspace_members"]}
-                if members != {Path(crate).name for crate in ACTIVE_CRATES}:
-                    raise ValueError("Cargo metadata differs from the supported workspace")
+            metadata = json.loads(run(["cargo", "metadata", "--locked", "--all-features", "--format-version", "1"], repo, report))
+            members = {package["name"] for package in metadata["packages"] if package["id"] in metadata["workspace_members"]}
+            if members != {Path(crate).name for crate in ACTIVE_CRATES}:
+                raise ValueError("Cargo metadata differs from the supported workspace")
             continue
         manifest_path = str(Path(relative).with_name("package.json"))
         manifest = json.loads(input_file(repo, manifest_path).read_text())
@@ -245,17 +233,10 @@ def scan(repo: Path, output: Path, report: dict[str, Any]) -> None:
         work = Path(temporary)
         stage = work / "inputs"
         stage.mkdir()
-        graphs = SUPPORTED if report["scope"] == "supported" else RETIRED
-        if report["scope"] == "retired":
-            for surface, paths in RETIRED_GAPS.items():
-                report["coverage_gaps"].append({"surface": surface,
-                    "reason": "No usable locked graph in the scan contract; dependencies are unresolved and were not restored.",
-                    "manifests": [{"path": path, "present": (repo / path).is_file(),
-                                   "sha256": sha256(repo / path) if (repo / path).is_file() else None} for path in paths]})
-        inventories = validate_inputs(repo, work, graphs, report)
+        inventories = validate_inputs(repo, work, report)
         for kind in ("cargo", "bun"):
-            report[f"{kind}_inventory_comparison"] = [inventories[path] for path in graphs if graphs[path] == kind]
-        for path, kind in graphs.items():
+            report[f"{kind}_inventory_comparison"] = [inventories[path] for path in SUPPORTED if SUPPORTED[path] == kind]
+        for path, kind in SUPPORTED.items():
             destination = stage / path
             destination.parent.mkdir(parents=True, exist_ok=True)
             if kind == "cargo":
@@ -287,7 +268,7 @@ def scan(repo: Path, output: Path, report: dict[str, Any]) -> None:
         raw_text = run(command, work, report)
         (output / "scanner.json").write_text(raw_text)
         raw = json.loads(raw_text, object_pairs_hook=unique_object)
-        report["results"] = validate_results(raw, {path: kind for path, kind in graphs.items() if kind == "cargo"})
+        report["results"] = validate_results(raw, {path: kind for path, kind in SUPPORTED.items() if kind == "cargo"})
         for result in report["results"]:
             reconcile_inventory(result, inventories[result["Target"]])
         for inventory in report["bun_inventory_comparison"]:
@@ -325,14 +306,11 @@ def scan(repo: Path, output: Path, report: dict[str, Any]) -> None:
     report["totals"] = {"by_severity": dict(severities), "dev_findings": dev_findings,
                         "other_or_unknown_findings": report["finding_count"] - dev_findings}
     report["status"] = "findings" if report["finding_count"] else "no-findings"
-    report["coverage_complete"] = report["scope"] == "supported"
+    report["coverage_complete"] = True
 
 
 def write_report(output: Path, report: dict[str, Any]) -> None:
     lines = [f"Dependency scan ({report['scope']}): {report['status'].upper()}"]
-    if report["scope"] == "retired":
-        lines.append("INCOMPLETE COVERAGE: only the listed locked graphs were scanned; retired sources remain unsupported.")
-        lines.extend(f"Coverage gap: {gap['surface']}: {gap['reason']}" for gap in report["coverage_gaps"])
     if report.get("scanner"):
         lines.append(f"Trivy {report['scanner'].get('Version')}; development dependencies included; all severities")
     if report.get("database"):
@@ -358,7 +336,7 @@ def write_report(output: Path, report: dict[str, Any]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scope", choices=["supported", "retired"], default="supported")
+    parser.add_argument("--scope", choices=["supported"], default="supported")
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[2]
     output = repo / "target/security" / args.scope

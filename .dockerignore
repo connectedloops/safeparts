@@ -1,22 +1,19 @@
-.git/
-.github/
-target/
-**/target/
+# Only send the Web image's source inputs to the builder.
+*
+!Cargo.lock
+!crates/safeparts_core/
+!crates/safeparts_wasm/
+!web/
 
+**/.env
+**/.env.*
+**/target/
 **/node_modules/
 web/dist/
 web/src/wasm_pkg/
+web/help/.astro/
 web/help/dist/
 web/test-results/
-
-openspec/
-docs/
-
-# Retired application source is not a Web image input.
-desktop/
-macos/
-windows/
-crates/safeparts_uniffi/
 
 **/.DS_Store
 **/*.log

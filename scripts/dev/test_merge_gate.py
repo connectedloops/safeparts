@@ -79,15 +79,9 @@ class MergeGateTests(unittest.TestCase):
                 result = self.run_gate([path], BASE_CHECKS + RUST_CHECKS)
                 self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_retired_desktop_changes_require_only_base_checks(self) -> None:
+    def test_unrelated_manifests_require_only_base_checks(self) -> None:
         result = self.run_gate(
-            [
-                "desktop/package.json",
-                "desktop/src-tauri/Cargo.toml",
-                "macos/Package.swift",
-                "windows/Safeparts.App/App.xaml",
-                "crates/safeparts_uniffi/Cargo.toml",
-            ],
+            ["examples/package.json", "examples/Cargo.toml", "crates/example/Cargo.toml"],
             BASE_CHECKS,
         )
         self.assertEqual(result.returncode, 0, result.stderr)

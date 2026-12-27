@@ -63,7 +63,7 @@ The lockfile was regenerated with the pinned Bun 1.3.11 after upgrading direct d
 
 The #115 scan reported zero help findings and 24 main-web findings (0 critical, 16 high, 6 medium, 2 low, 0 unknown), all marked `Dev: true`. Omitting development dependencies gave zero for the main-web target. That comparison showed the effect of the inclusion flag in that scanner output; it did not establish correct nested Bun identities or complete coverage. No suppression file or exception policy was added.
 
-The broad historical scan also found dormant desktop/mobile and installed example dependencies. The supported scan uses only its named locked graphs: it stages Cargo alone and scans normalized Bun inventories; retired inventory is separate. Neither the historical help result nor a clean help graph establishes that the full supported scan passes. The [main-web review](web-dependencies.md#unresolved-upstream-constraint) retains the two unresolved Sharp highs without an approved exception.
+The historical scan also found dependencies from older desktop and mobile projects and installed examples. The supported scan stages Cargo alone and scans normalized Bun inventories. Neither the historical help result nor a clean help graph establishes that the full supported scan passes. The [main-web review](web-dependencies.md#unresolved-upstream-constraint) retains the two unresolved Sharp highs without an approved exception.
 
 ## Verification
 

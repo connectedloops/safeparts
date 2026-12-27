@@ -37,16 +37,6 @@ Start here when you work on Safeparts as a contributor or maintainer.
 - [Help docs](surfaces/help-docs.md)
 - [Release packaging](surfaces/release.md): CLI automation and the separate Windows and Mac desktop release.
 
-## Dormant reference
-
-These sources are unsupported reference, outside active builds, tests, packaging, and parity. See the linked notices for boundaries and recovery guidance. The CLI supports Linux, macOS, and Windows.
-
-- [Retired Tauri application](surfaces/desktop.md)
-- [Retired SwiftUI application](surfaces/macos.md)
-- [Retired WinUI application](surfaces/windows.md)
-- [Dedicated UniFFI bridge contract](../../crates/safeparts_uniffi/AGENTS.md)
-- [Dormant mobile prototype](surfaces/mobile.md)
-
 ## DX maintenance rule
 
 When a change affects how a developer builds, tests, runs, extends, or reviews Safeparts, update the closest developer doc and the nearest `AGENTS.md` contract. If a feature changes any product surface, update [feature-matrix.md](feature-matrix.md).

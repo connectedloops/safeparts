@@ -7,7 +7,7 @@
 
 Safeparts publishes the `safeparts` CLI and its license in a ZIP archive for Windows and tar.gz archives for Linux, Intel Macs and Apple silicon Macs. The web UI and help are deployed separately.
 
-The [desktop release](../../docs/dev/surfaces/release.md#desktop-release) includes Windows x64 and Apple silicon Mac builds. Neither these scripts nor the `v*` release workflow builds or publishes the Qt app. The desktop tag `desktop-v0.1.0` does not match `v*`. Keep the retired Tauri, SwiftUI, WinUI and UniFFI sources out of release builds and leave historical assets unchanged.
+The [desktop release](../../docs/dev/surfaces/release.md#desktop-release) includes Windows x64 and Apple silicon Mac builds. Neither these scripts nor the `v*` release workflow builds or publishes the Qt app. The desktop tag `desktop-v0.1.0` does not match `v*`. Leave historical release assets unchanged.
 
 ## Release workflow controls
 
@@ -19,30 +19,37 @@ Before changing a release pin, follow the review and SHA-resolution steps in [`d
 mise run workflow:check
 ```
 
-This checks release pins and permissions, supported workload boundaries, archive contents and checksums. Release version validation reads only the core, CLI and WASM manifests. Dormant manifests may need repair before they can be built again.
+This checks release pins and permissions, supported workload boundaries, archive contents and checksums. Release version validation reads the core, CLI and WASM manifests, not the desktop bridge manifest.
 
 For the next CLI release, add the [prepared note](../../.github/RELEASE_NOTES.md) to the release description alongside GitHub's generated notes.
 
-With explicit authorization, test the platform builds without publishing a GitHub Release. Use the version in the branch's release manifests in place of `v0.3.2` if it differs:
-
-```bash
-gh workflow run release.yml --ref <branch> -f version=v0.3.2
-```
-
-The dispatch uploads a seven-day `safeparts-release-dry-run-v0.3.2` artifact after the platform archives are downloaded and checksummed. Assembly rejects duplicate asset names and empty archive sets. Tag pushes publish `.tar.gz`, `.zip`, and `SHA256SUMS.txt` only.
-
 ## CLI archives
 
-From the repository root:
+Run this block from the repository root in Bash with Python 3.11 or newer. On Windows, use `py -3` in place of `python3`. Use the default host target: check that neither `CARGO_BUILD_TARGET` nor Cargo's `build.target` is set. The `&&` chain stops before packaging if validation, tests or the build fail.
 
 ```bash
-RELEASE_VERSION=v0.3.2
-python3 scripts/release/check-version.py "$RELEASE_VERSION"
-cargo test --all-features --locked
-cargo build --release --locked -p safeparts
-python3 scripts/release/package.py --version "$RELEASE_VERSION"
+unset RELEASE_VERSION &&
+version=$(python3 -c 'import tomllib; print("v" + tomllib.load(open("crates/safeparts/Cargo.toml", "rb"))["package"]["version"])') &&
+python3 scripts/release/check-version.py "$version" &&
+cargo test --workspace --all-features --locked &&
+cargo build --release --locked -p safeparts --target-dir target &&
+python3 scripts/release/package.py --version "$version" &&
+RELEASE_VERSION=$version
 ```
 
-On Windows, run the packaging command with `py -3` instead of `python3`.
+`check-version.py` checks the CLI version against all three release manifests. `package.py` checks the format of `--version` and uses it to name the archive. It doesn't verify the binary's version. Pass the value as a quoted argument, never as generated shell code.
 
-`--version` controls the archive name and must be passed as an argument or shell environment value, not embedded into generated shell text. The release manifests and CLI must already carry the matching project version. The packager reads the CLI from `target/release`, or `target/<triple>/release` with `--target`, and writes to `dist/release` by default.
+`--target-dir target` puts the CLI binary in `target/release` where the packager looks, even if you normally build elsewhere. For an explicit target on the same OS, pass the same `--target` triple to Cargo and the packager, and set `--arch` on the packager to match the target architecture.
+
+Check the archive in `dist/release` against `SHA256SUMS.txt` in that directory. Each local run replaces the checksum file with the entry for that archive.
+
+## Authorized remote dry run
+
+Only with explicit authorization, use the same Bash session after local packaging succeeds. Confirm that the branch already on GitHub points to the exact commit you tested and that your checkout has no local changes. Enter that remote branch name when prompted. This starts GitHub Actions, not a local check.
+
+```bash
+read -r -p 'Remote branch to dispatch: ' branch &&
+gh workflow run release.yml --ref "${branch:?branch required}" -f "version=${RELEASE_VERSION:?complete local packaging first}"
+```
+
+Assembly rejects duplicate archive names and empty archive sets. Check the seven-day `safeparts-release-dry-run-${RELEASE_VERSION}` artifact: `SHA256SUMS.txt` should list every platform archive once by filename. Manual dispatch never publishes a GitHub Release. Only `v*` tag pushes publish `.tar.gz`, `.zip` and `SHA256SUMS.txt` files.

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Owns active Rust workspace members for core, CLI, WASM, and the desktop CXX adapter, plus the dormant UniFFI reference source.
+Owns Rust workspace members for core, CLI, WASM, and the desktop CXX adapter.
 
 ## Ownership
 
@@ -10,14 +10,13 @@ Owns active Rust workspace members for core, CLI, WASM, and the desktop CXX adap
 - `safeparts/`: script-friendly CLI binary and CLI integration tests.
 - `safeparts_wasm/`: wasm-bindgen facade consumed by `web/`.
 - `safeparts_desktop_bridge/`: generated CXX seam shared by the Mac and Windows Qt builds.
-- `safeparts_uniffi/`: retired native-app bridge retained as dormant reference, excluded from the active Cargo workspace.
 
 ## Local Contracts
 
 - Keep shared secret-handling logic in `safeparts_core`; front-ends should adapt IO and presentation only.
 - Treat share packets, passphrases, and reconstructed secrets as sensitive. Do not log or fixture real values.
 - Workspace lints forbid `unsafe`. The owner-approved desktop package exception exists only for generated `cxx::bridge` expansion; its declaration hash and safe handwritten operation module are enforced by `safeparts_desktop_bridge/scripts/policy_guard.sh`.
-- Workspace builds, all-feature tests and dependency checks include the desktop bridge. The production coverage summary and `v*` version checks cover core, CLI and WASM only. Release CI packages the CLI binary, not Qt. The UniFFI and Tauri manifests are explicitly excluded; restoring them may require manifest/workspace repair. No standalone buildability or parity is promised.
+- Workspace builds, all-feature tests and dependency checks include the desktop bridge. The production coverage summary and `v*` version checks cover core, CLI and WASM only. Release CI packages the CLI binary, not Qt.
 
 ## Work Guidance
 
@@ -39,4 +38,3 @@ Owns active Rust workspace members for core, CLI, WASM, and the desktop CXX adap
 - `safeparts/`: CLI binary and e2e tests.
 - `safeparts_wasm/`: browser/WASM binding layer.
 - `safeparts_desktop_bridge/`: generated desktop CXX adapter and its exception guard.
-- `safeparts_uniffi/`: dormant UniFFI reference source and its local retirement contract.

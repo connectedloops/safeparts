@@ -6,7 +6,7 @@ Status keys: `Yes` means implemented and exposed; `Core` means implemented in co
 
 ## Current coverage
 
-For the Qt app and CXX bridge, see [Mac desktop release](#mac-desktop-release) and [Windows desktop release](#windows-desktop-release). Retired applications and their dedicated UniFFI bridge are dormant reference, outside feature coverage and parity requirements. CLI archives support Linux, macOS, and Windows.
+For the Qt app and CXX bridge, see [Mac desktop release](#mac-desktop-release) and [Windows desktop release](#windows-desktop-release). CLI archives support Linux, macOS, and Windows.
 
 | Feature | Core | CLI | WASM | Web | Help docs | Tests | Update when changed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
