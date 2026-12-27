@@ -201,12 +201,20 @@ test.describe('Docs Site Accessibility @full', () => {
           await expect(link).toHaveAttribute('rel', /\bnoopener\b/)
           await expect(link).toHaveAttribute('rel', /\bnoreferrer\b/)
         }
-        await expect(page.locator('a[target="_blank"]:not([href="/"])')).toHaveCount(0)
-        const references = page.locator('a[href^="https://"]')
-        expect(await references.count()).toBeGreaterThan(0)
-        for (const link of await references.all()) {
-          await expect(link).not.toHaveAttribute('target', '_blank')
+        for (const label of ['GitHub', 'Discord']) {
+          const social = page.getByRole('link', { name: label, exact: true }).and(page.locator('header a'))
+          await expect(social).toBeVisible()
+          await expect(social).toHaveAttribute('rel', /\bme\b/)
+          await expect(social.locator('svg')).toHaveCount(1)
         }
+        const references = page.locator('a[href^="https://"], a[href^="http://"]')
+        for (const link of await references.all()) {
+          await expect(link).toHaveAttribute('target', '_blank')
+          await expect(link).toHaveAttribute('rel', /\bnoopener\b/)
+          await expect(link).toHaveAttribute('rel', /\bnoreferrer\b/)
+        }
+        await expect(page.locator('.sl-markdown-content a[href^="http"] svg')).toHaveCount(0)
+        await expect(page.locator('a[target="_blank"]:not([href="/"]):not([href^="http"])')).toHaveCount(0)
       })
     }
 
