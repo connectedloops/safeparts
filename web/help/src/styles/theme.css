@@ -316,13 +316,13 @@ main h1:lang(ar) {
   text-decoration-thickness: 2px;
 }
 
-.sl-markdown-content a[target="_blank"]:not(.sl-link-button) {
+.sl-markdown-content a[href="/"]:not(.sl-link-button) {
   display: inline-flex;
   align-items: baseline;
   gap: 0.25em;
 }
 
-.sl-markdown-content a[target="_blank"] svg {
+.sl-markdown-content a[href="/"] svg {
   flex: none;
   font-size: 1.125em;
   align-self: center;

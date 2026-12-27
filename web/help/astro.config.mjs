@@ -3,11 +3,25 @@ import { unified } from '@astrojs/markdown-remark';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
+const appOrigin = 'https://safeparts-web.mustafamohsen.workers.dev';
+
+/** @param {import('hast').Nodes} node */
+function externalLinks(node) {
+	if (node.type === 'element' && node.tagName === 'a') {
+		const { href } = node.properties;
+		if (typeof href === 'string' && /^https?:\/\//i.test(href) && new URL(href).origin !== appOrigin) {
+			node.properties.target = '_blank';
+			node.properties.rel = ['noopener', 'noreferrer'];
+		}
+	}
+	if ('children' in node) node.children.forEach(externalLinks);
+}
+
 // https://astro.build/config
 export default defineConfig({
 	devToolbar: { enabled: false },
 	// Preserve Markdown plugins and HTML-aware whitespace handling across Astro upgrades.
-	markdown: { processor: unified() },
+	markdown: { processor: unified({ rehypePlugins: [() => externalLinks] }) },
 	compressHTML: true,
 	// This Starlight site is deployed under the main web UI at `/help/`.
 	base: '/help',

@@ -71,7 +71,9 @@ Lowercase common concepts in running prose: secret, recovery share, threshold, s
 
 ## Links
 
-Keep ordinary references in the current tab. Links to the app use `target="_blank"` and `rel="noopener noreferrer"` so readers can keep the guide open. Show a short label and one decorative external-link icon. Put the new-tab notice only in the English or Arabic accessible name. Omit it from tooltips.
+Keep help links in the current tab. External HTTP(S) links open in a new tab without added icons or text. Use ordinary Markdown links in articles. In components, set `target="_blank"` and `rel="noopener noreferrer"` directly.
+
+Links to the app also open in a new tab with the same protections. For these links only, show a short label and one decorative external-link icon. Put the new-tab notice only in the English or Arabic accessible name. Omit it from tooltips.
 
 ## Bilingual parity
 
