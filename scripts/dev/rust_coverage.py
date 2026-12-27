@@ -13,7 +13,6 @@ from pathlib import Path
 COMPONENT_PREFIXES = {
     "core": "crates/safeparts_core/src/",
     "cli": "crates/safeparts/src/",
-    "tui": "crates/safeparts_tui/src/",
     "wasm": "crates/safeparts_wasm/src/",
 }
 
@@ -21,11 +20,6 @@ FLOORS = {
     "overall": 70.0,
     "core": 90.0,
     "cli": 75.0,
-    "tui": 50.0,
-}
-
-EXCLUDED_FILES = {
-    "crates/safeparts_tui/src/main.rs",
 }
 
 
@@ -92,9 +86,6 @@ def calculate_metrics(lcov: Path, repo: Path) -> tuple[LineMetric, dict[str, Lin
     totals = {name: [0, 0] for name in COMPONENT_PREFIXES}
 
     for relative_path, lines in records.items():
-        if relative_path in EXCLUDED_FILES:
-            continue
-
         component = next(
             (
                 name
@@ -158,7 +149,7 @@ def write_summary(
             }
             for name, metric in components.items()
         },
-        "excluded_files": sorted(EXCLUDED_FILES),
+        "excluded_files": [],
     }
     output.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 

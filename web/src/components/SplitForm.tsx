@@ -20,13 +20,6 @@ type SplitFormProps = {
   strings: Strings;
 };
 
-function toErrorMessage(err: unknown, strings: Strings): string {
-  const message = err instanceof Error ? err.message : String(err);
-  if (/wasm_pkg|safeparts_wasm|Cannot find module/i.test(message))
-    return strings.errorWasmMissing;
-  return message;
-}
-
 function resizeTextarea(textarea: HTMLTextAreaElement) {
   textarea.style.height = "auto";
   textarea.style.height = `${textarea.scrollHeight}px`;
@@ -88,8 +81,9 @@ export function SplitForm({ strings }: SplitFormProps) {
   // A rejected paste (null) must never mean “split without protection” ("").
   const [passphrase, setPassphrase] = useState<string | null>("");
   const [passphraseConfirmation, setPassphraseConfirmation] = useState<string | null>("");
+  const [editingConfirmation, setEditingConfirmation] = useState(false);
   const [shares, setShares] = useState<string[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<"errorWasmMissing" | "errorSplitFailed" | null>(null);
   const [busy, setBusy] = useState(false);
 
   const k = Number(kInput);
@@ -101,6 +95,8 @@ export function SplitForm({ strings }: SplitFormProps) {
   const countErrorId = countsValid ? undefined : "split-count-error";
   const passphrasesMatch =
     passphrase !== null && passphrase === passphraseConfirmation;
+  const confirmationInvalid = passphraseConfirmation === null ||
+    (!editingConfirmation && passphraseConfirmation !== "" && !passphrasesMatch);
   const canSplit = secret.length > 0 && countsValid && passphrasesMatch;
 
   function invalidateGeneratedShares() {
@@ -173,7 +169,8 @@ export function SplitForm({ strings }: SplitFormProps) {
       setShares(outShares);
     } catch (e) {
       if (operationId === splitOperationRef.current) {
-        setError(toErrorMessage(e, strings));
+        const message = e instanceof Error ? e.message : String(e);
+        setError(/wasm_pkg|safeparts_wasm|Cannot find module/i.test(message) ? "errorWasmMissing" : "errorSplitFailed");
       }
     } finally {
       if (operationId === splitOperationRef.current) {
@@ -359,7 +356,7 @@ export function SplitForm({ strings }: SplitFormProps) {
           </div>
           {!countsValid ? (
             <p id={countErrorId} role="alert" className="mt-2 field-error">
-              {validK && validN ? strings.tooFewShares : strings.invalidCounts}
+              {validK && validN ? strings.tooFewShares.replace("{minimum}", String(k)) : strings.invalidCounts}
             </p>
           ) : null}
         </div>
@@ -393,7 +390,11 @@ export function SplitForm({ strings }: SplitFormProps) {
               </div>
 
               {passphrase ? (
-                <div className="block">
+                <div
+                  className="block"
+                  onInput={() => setEditingConfirmation(true)}
+                  onBlur={() => setEditingConfirmation(false)}
+                >
                   <div className="flex flex-wrap items-baseline gap-x-3">
                     <label
                       className="field-label"
@@ -413,17 +414,17 @@ export function SplitForm({ strings }: SplitFormProps) {
                     autoComplete="new-password"
                     labelledBy="split-passphrase-confirmation-label"
                     describedBy={
-                      passphrasesMatch
-                        ? "split-passphrase-notice"
-                        : "split-passphrase-mismatch split-passphrase-notice"
+                      confirmationInvalid
+                        ? "split-passphrase-mismatch split-passphrase-notice"
+                        : "split-passphrase-notice"
                     }
                     showLabel={strings.showPassphraseConfirmation}
                     hideLabel={strings.hidePassphraseConfirmation}
                     pasteLabel={strings.pastePassphraseConfirmation}
                     clearLabel={strings.clearPassphraseConfirmation}
-                    invalid={!passphrasesMatch}
+                    invalid={confirmationInvalid}
                   />
-                  {!passphrasesMatch ? (
+                  {confirmationInvalid ? (
                     <p className="mt-1 field-error" id="split-passphrase-mismatch" role="alert">
                       {passphraseConfirmation === null ? strings.passphraseLineBreakError : strings.passphraseMismatch}
                     </p>
@@ -450,9 +451,9 @@ export function SplitForm({ strings }: SplitFormProps) {
         </div>
 
         {error ? (
-          <div className="alert-error" role="alert" aria-live="assertive">
-            {error}
-          </div>
+          <p className="field-error sm:justify-self-end" role="alert">
+            {strings[error]}
+          </p>
         ) : null}
       </div>
 

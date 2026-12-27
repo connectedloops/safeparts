@@ -6,12 +6,12 @@ Owns the `safeparts` command-line interface.
 
 ## Ownership
 
-- `src/main.rs`: clap command definitions, stdin/stdout/file IO, passphrase file handling, TUI launcher.
+- `src/main.rs`: clap command definitions, stdin/stdout/file IO, and passphrase file handling.
 - `tests/e2e.rs` and `tests/mnemonic_input.rs`: black-box command behavior and mnemonic recovery framing.
 
 ## Local Contracts
 
-- The CLI is non-interactive by default and script-friendly.
+- The CLI exposes two non-interactive commands: `split` and `combine`.
 - `split` and `combine` must report stdout write or flush failures with a nonzero exit. Keep file output on the atomic `private_file::write` path.
 - `split` rejects an explicit empty passphrase before writing shares. Omission means no encryption. `combine` accepts explicit empty passphrases for legacy recovery. Strip only trailing CR/LF bytes from passphrase files; preserve all other whitespace.
 - Keep secret-sharing behavior in `safeparts_core`.

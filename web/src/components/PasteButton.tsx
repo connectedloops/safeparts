@@ -6,6 +6,7 @@ type PasteButtonProps = {
   label: string;
   disabled?: boolean;
   onPaste: (text: string) => void | Promise<void>;
+  onPasteFailure?: () => void;
   className?: string;
 };
 
@@ -46,42 +47,25 @@ export function PasteButton({
   label,
   disabled = false,
   onPaste,
+  onPasteFailure,
   className,
 }: PasteButtonProps) {
-  const [pasteSupported, setPasteSupported] = useState(false);
+  const [granted, setGranted] = useState(false);
+  const canRead = window.isSecureContext && typeof navigator.clipboard?.readText === "function";
+  const canPrompt = !!onPasteFailure;
 
   useEffect(() => {
+    if (!canRead || canPrompt || !navigator.permissions?.query) return;
     let cancelled = false;
 
     async function detectPasteSupport() {
-      const hasClipboardReadText =
-        typeof navigator !== "undefined" &&
-        !!navigator.clipboard &&
-        typeof navigator.clipboard.readText === "function";
-      const secureContext =
-        typeof window === "undefined" ? true : window.isSecureContext;
-
-      if (!hasClipboardReadText || !secureContext) {
-        if (!cancelled) setPasteSupported(false);
-        return;
-      }
-
-      if (
-        typeof navigator === "undefined" ||
-        !navigator.permissions ||
-        typeof navigator.permissions.query !== "function"
-      ) {
-        if (!cancelled) setPasteSupported(false);
-        return;
-      }
-
       try {
         const status = await navigator.permissions.query({
           name: "clipboard-read" as PermissionName,
         });
-        if (!cancelled) setPasteSupported(status.state === "granted");
+        if (!cancelled) setGranted(status.state === "granted");
       } catch {
-        if (!cancelled) setPasteSupported(false);
+        if (!cancelled) setGranted(false);
       }
     }
 
@@ -89,20 +73,23 @@ export function PasteButton({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [canRead, canPrompt]);
 
-  if (!pasteSupported) return null;
+  if (!canRead || !(canPrompt || granted)) return null;
 
-  async function onClick() {
+  async function onClick({ currentTarget }: React.MouseEvent<HTMLButtonElement>) {
     if (disabled) return;
 
+    let text = "";
     try {
-      const text = await navigator.clipboard.readText();
-      if (!text) return;
-      await onPaste(text);
+      text = await navigator.clipboard.readText();
     } catch {
-      // Ignore clipboard failures (permissions, insecure context, etc.).
+      // A denied read and an empty clipboard both need manual paste.
     }
+    // Filling or removing the field unmounts its Paste button.
+    if (!currentTarget.isConnected) return;
+    if (text) await onPaste(text);
+    else onPasteFailure?.();
   }
 
   return (

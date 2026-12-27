@@ -1,6 +1,7 @@
 """Regression tests at the supported workload and build-input boundaries."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -13,23 +14,22 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RELEASE_CRATES = {
-    "crates/safeparts_core", "crates/safeparts", "crates/safeparts_tui",
-    "crates/safeparts_wasm",
+    "crates/safeparts_core", "crates/safeparts", "crates/safeparts_wasm",
 }
 WORKSPACE_CRATES = RELEASE_CRATES | {"crates/safeparts_desktop_bridge"}
-RETIRED = ("desktop/src-tauri", "macos/", "windows/", "safeparts_uniffi", "tauri", "uniffi")
+RETIRED = ("macos/", "windows/", "tauri", "uniffi")
 
 
-class RetirementTests(unittest.TestCase):
+class WorkloadBoundaryTests(unittest.TestCase):
     def test_workspace_and_default_tasks_require_only_supported_surfaces(self) -> None:
         workspace = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]
-        self.assertEqual(set(workspace["members"]), WORKSPACE_CRATES)
-        self.assertTrue({"desktop/src-tauri", "crates/safeparts_uniffi"} <= set(workspace["exclude"]))
+        self.assertCountEqual(workspace["members"], WORKSPACE_CRATES)
+        self.assertNotIn("exclude", workspace)
         tasks = tomllib.loads((ROOT / "mise.toml").read_text())["tasks"]
         for name, task in tasks.items():
             with self.subTest(task=name):
                 for retired in RETIRED:
-                    self.assertNotIn(retired, name + str(task))
+                    self.assertNotIn(retired, (name + str(task)).lower())
         self.assertEqual(set(tasks["verify"]["depends"]), {
             "verify:rust", "web:build:site", "dx:verify", "workflow:check",
         })
@@ -54,11 +54,15 @@ class RetirementTests(unittest.TestCase):
                         "PLAYWRIGHT_BASE_URL=http://127.0.0.1:4173", "python3 -m http.server"):
             self.assertIn(command, web)
 
-    def test_release_preserves_cli_tui_hosts_and_checksum_safety(self) -> None:
+    def test_release_preserves_cli_hosts_and_checksum_safety(self) -> None:
         release = (ROOT / ".github/workflows/release.yml").read_text()
         build = release.split("  build:\n", 1)[1].split("  assemble:\n", 1)[0]
         self.assertEqual(set(re.findall(r"^            id: (.+)$", build, re.MULTILINE)), {"linux", "windows", "macos-x86_64", "macos-aarch64"})
-        self.assertIn("-p safeparts -p safeparts_tui", build)
+        command = "cargo build --release --locked -p safeparts"
+        self.assertCountEqual(
+            [line.strip() for line in build.splitlines() if "cargo build" in line],
+            [command, command + " --target ${{ matrix.target }}"],
+        )
         self.assertIn("target: x86_64-apple-darwin", build)
         self.assertIn("target: aarch64-apple-darwin", build)
         publish = release.split("  publish:\n", 1)[1]
@@ -80,40 +84,88 @@ class RetirementTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("asset names must be unique", result.stderr)
 
-    def test_release_version_validation_ignores_dormant_manifests(self) -> None:
+    def test_archive_requires_only_the_cli_and_packages_it_with_the_license(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            script = root / "scripts/release/package.py"
+            script.parent.mkdir(parents=True)
+            shutil.copyfile(ROOT / "scripts/release/package.py", script)
+            (root / "LICENSE").write_bytes(b"license")
+            release = root / "target/release"
+            release.mkdir(parents=True)
+            (release / "unrelated").write_bytes(b"ignore")
+            command = [sys.executable, str(script), "--version", "v9.8.7"]
+            result = subprocess.run(command, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("missing CLI binary", result.stderr)
+
+            cli = "safeparts.exe" if sys.platform in ("win32", "cygwin") else "safeparts"
+            (release / cli).write_bytes(b"cli")
+            result = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            archive = Path(result.stdout.strip())
+            digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+            self.assertEqual((archive.parent / "SHA256SUMS.txt").read_text(), f"{digest}  {archive.name}\n")
+            unpacked = root / "unpacked"
+            shutil.unpack_archive(archive, unpacked)
+            [bundle] = unpacked.iterdir()
+            self.assertEqual({p.name: p.read_bytes() for p in bundle.iterdir()}, {cli: b"cli", "LICENSE": b"license"})
+            if cli == "safeparts":
+                self.assertEqual((bundle / cli).stat().st_mode & 0o111, 0o111)
+
+    def test_version_check_requires_only_release_crates(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             checker = root / "scripts/release/check-version.py"
             checker.parent.mkdir(parents=True)
             shutil.copyfile(ROOT / "scripts/release/check-version.py", checker)
-            for crate in RELEASE_CRATES:
+            matching = '[package]\nversion = "9.8.7"\n'
+            mismatch = '[package]\nversion = "1.0.0"\n'
+            for crate in WORKSPACE_CRATES:
                 manifest = root / crate / "Cargo.toml"
                 manifest.parent.mkdir(parents=True)
-                manifest.write_text('[package]\nversion = "9.8.7"\n')
-            for dormant in ("desktop/src-tauri/Cargo.toml", "crates/safeparts_uniffi/Cargo.toml"):
-                manifest = root / dormant
-                manifest.parent.mkdir(parents=True)
-                manifest.write_text('not a valid active manifest')
-            result = subprocess.run([sys.executable, str(checker), "v9.8.7"], capture_output=True, text=True)
+                manifest.write_text(matching if crate in RELEASE_CRATES else mismatch)
+            command = [sys.executable, str(checker), "v9.8.7"]
+            result = subprocess.run(command, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
-            (root / "crates/safeparts/Cargo.toml").write_text('[package]\nversion = "1.0.0"\n')
-            result = subprocess.run([sys.executable, str(checker), "v9.8.7"], capture_output=True, text=True)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("release version mismatch", result.stderr)
+            self.assertIn("across 3 manifests", result.stdout)
+            for crate in RELEASE_CRATES:
+                with self.subTest(crate=crate):
+                    manifest = root / crate / "Cargo.toml"
+                    manifest.write_text(mismatch)
+                    result = subprocess.run(command, capture_output=True, text=True)
+                    manifest.write_text(matching)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("release version mismatch", result.stderr)
+                    self.assertIn(f"{crate}/Cargo.toml", result.stderr)
 
-    def test_docker_build_inputs_resolve_without_retired_source(self) -> None:
+    def test_docker_context_allows_only_web_build_inputs(self) -> None:
+        rules = (ROOT / ".dockerignore").read_text().splitlines()
+        rules = [rule for rule in rules if rule and not rule.startswith("#")]
+        self.assertEqual(rules[0], "*")
+        includes = [rule for rule in rules if rule.startswith("!")]
+        self.assertCountEqual(includes, [
+            "!Cargo.lock", "!crates/safeparts_core/", "!crates/safeparts_wasm/", "!web/",
+        ])
+        exclusions = rules[rules.index(includes[-1]) + 1:]
+        for pattern in ("**/.env", "**/.env.*", "**/node_modules/", "web/help/.astro/"):
+            self.assertIn(pattern, exclusions)
+
+    def test_docker_stages_only_isolated_wasm_workspace_inputs(self) -> None:
         dockerfile = (ROOT / "web/Dockerfile").read_text()
-        ignore = (ROOT / ".dockerignore").read_text().splitlines()
-        for retired in ("desktop/", "macos/", "windows/", "crates/safeparts_uniffi/"):
-            self.assertIn(retired, ignore)
-        # Rehearse the real Cargo COPY boundary without requiring a Docker daemon.
         stage = dockerfile.split("FROM rust-tools AS wasm-builder\n", 1)[1].split("FROM ${BUN_IMAGE}", 1)[0]
+        copies = [line.split() for line in stage.splitlines() if re.match(r"\s*(COPY|ADD)\b", line, re.I)]
+        self.assertCountEqual(copies, [
+            ["COPY", "web/docker/wasm-workspace.toml", "./Cargo.toml"],
+            ["COPY", "Cargo.lock", "./Cargo.lock"],
+            ["COPY", "crates/safeparts_core", "./crates/safeparts_core"],
+            ["COPY", "crates/safeparts_wasm", "./crates/safeparts_wasm"],
+        ])
+        # Rehearse the real Cargo COPY boundary without requiring a Docker daemon.
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            for source, destination in re.findall(r"^COPY (\S+) (\S+)$", stage, re.MULTILINE):
+            for _, source, destination in copies:
                 src, dst = ROOT / source, root / destination
-                for retired in RETIRED:
-                    self.assertNotIn(retired, source)
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 if src.is_dir():
                     shutil.copytree(src, dst)

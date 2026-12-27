@@ -105,7 +105,7 @@
   }
 
   .field-hint {
-    @apply text-muted;
+    @apply text-sm text-muted;
   }
 
   .input,
@@ -120,7 +120,7 @@
 
   .input[aria-invalid="true"],
   .input-stepper-shell:has([aria-invalid="true"]) {
-    @apply border-ink ring-1 ring-inset ring-ink;
+    @apply border-amber-300;
   }
 
   textarea.input,
@@ -214,17 +214,8 @@
     @apply h-5 w-5;
   }
 
-  .field-error,
-  .alert-error {
-    @apply border-s-4 border-ink font-semibold;
-  }
-
   .field-error {
-    @apply ps-2 text-sm;
-  }
-
-  .alert-error {
-    @apply rounded-lg bg-canvas px-4 py-3;
+    @apply text-sm font-medium text-amber-300;
   }
 
   .results {

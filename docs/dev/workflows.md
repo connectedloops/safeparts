@@ -9,7 +9,7 @@ Use these checklists to keep future changes predictable.
 3. For multi-surface work, copy [change-checklist.md](change-checklist.md) into your issue, PR, or task notes.
 4. Update [feature-matrix.md](feature-matrix.md) with intended surface coverage.
 5. Add the lowest-level tests first.
-6. Update each exposed supported boundary: CLI, TUI, Qt/CXX, WASM, web, help docs, and release packaging.
+6. Update each exposed supported boundary: CLI, Qt/CXX, WASM, web, help docs, and release packaging.
 7. Update the nearest `AGENTS.md` if contracts changed.
 8. Update developer docs under `docs/dev/`.
 9. Update user docs only when the change is user-visible and the task includes that scope.
@@ -43,7 +43,7 @@ Use these checklists to keep future changes predictable.
 
 1. Add the core encode/decode implementation and strict validation.
 2. Add round-trip, malformed input, checksum, and auto-detection tests where relevant.
-3. Add CLI/TUI support if the encoding is part of the Rust toolchain.
+3. Add CLI support if the encoding is part of the Rust toolchain.
 4. Add WASM support through the shared core encoding API.
 5. Decide whether the web or Qt app exposes it. Test each selected UI and its binding.
 6. Update `docs/dev/feature-matrix.md`, `docs/dev/surfaces/core.md`, and affected surface guides.
@@ -55,7 +55,7 @@ Use these checklists to keep future changes predictable.
 2. Keep split/combine local to the browser.
 3. Build WASM before running the app.
 4. Keep accessibility labels, live regions, keyboard behavior, and RTL support intact.
-5. Update help guidance when user-visible behavior changes. Retired applications have no parity requirement.
+5. Update help guidance when user-visible behavior changes.
 6. Run web build, typecheck, and the relevant browser checks.
 
 ## Work on the Qt Windows app
@@ -89,15 +89,11 @@ Follow the [Windows build guide](desktop-windows.md) on a native host. Test both
 7. Do not add provider build hooks, source rebuilds, or live installer commands.
 8. Verify every configured provider serves the retained commit and content digests.
 
-## Dormant application source
+## Change CLI release packaging
 
-Tauri, SwiftUI, WinUI, and their dedicated UniFFI bridge are retired. Preserve their source and user-owned files as reference; supported feature work does not update or verify them. Reactivation requires a separate decision.
-
-## Change CLI/TUI release packaging
-
-1. Preserve CLI/TUI archives for Linux, macOS, and Windows.
-2. Keep the `v*` workflow separate from the desktop releases and retired installers. Leave historical releases unchanged.
-3. Run the CLI/TUI package checks and `mise run workflow:check`.
+1. Preserve CLI archives for Linux, macOS, and Windows.
+2. Keep the `v*` workflow separate from the desktop releases. Leave historical releases unchanged.
+3. Run the CLI package checks and `mise run workflow:check`.
 4. Verify archive layout, filenames, and the checksum manifest against the published asset set.
 5. Preserve pinned inputs, read-only assembly, tag-only publication permissions, and artifact-only web deployment.
 6. Update the release workflow, release guide, feature matrix, and public download guidance together.

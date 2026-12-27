@@ -5,8 +5,6 @@ const externalBaseUrl = process.env.PLAYWRIGHT_BASE_URL
 
 export default defineConfig({
   testDir: './tests',
-  // Retired application tests remain dormant reference source.
-  testIgnore: '**/desktop-*.spec.ts',
   fullyParallel: true,
   forbidOnly: isCi,
   retries: isCi ? 2 : 0,

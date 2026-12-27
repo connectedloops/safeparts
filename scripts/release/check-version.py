@@ -30,7 +30,6 @@ def main() -> int:
     sources = {
         "crates/safeparts/Cargo.toml": toml_version,
         "crates/safeparts_core/Cargo.toml": toml_version,
-        "crates/safeparts_tui/Cargo.toml": toml_version,
         "crates/safeparts_wasm/Cargo.toml": toml_version,
     }
 

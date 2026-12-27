@@ -1,6 +1,6 @@
 ---
 title: استرداد سر
-description: استعد النص أو الملف الأصلي من الحصص المحفوظة باستخدام المتصفح أو الطرفية.
+description: استعد النص أو الملف الأصلي من الحصص المحفوظة باستخدام المتصفح أو سطر الأوامر.
 ---
 
 import { Icon } from '@astrojs/starlight/components';
@@ -11,7 +11,7 @@ import { Icon } from '@astrojs/starlight/components';
 
 ## استعادة نص في المتصفح
 
-يقبل [تطبيق الويب](../web-ui/#الاسترداد) الحصص بصيغة كلمات <span class="token" dir="ltr">mnemo-words</span> أو أحرف <span class="token" dir="ltr">base64url</span>. [استخدم الطرفية](#recover-a-file) للملفات والصيغ الأخرى وأي بيانات ليست نصاً بترميز <span class="token" dir="ltr">UTF-8</span>.
+يقبل [تطبيق الويب](../web-ui/#الاسترداد) الحصص بصيغة كلمات <span class="token" dir="ltr">mnemo-words</span> أو أحرف <span class="token" dir="ltr">base64url</span>. [استخدم سطر الأوامر](#recover-a-file) للملفات والصيغ الأخرى وأي بيانات ليست نصاً بترميز <span class="token" dir="ltr">UTF-8</span>.
 
 1. <a href="/" target="_blank" rel="noopener noreferrer" aria-label="افتح تطبيق الويب (علامة تبويب جديدة)">افتح تطبيق الويب<Icon name="external" /></a> واختر <samp>استعادة</samp>.
 2. الصق حصة كاملة في كل مربع وتحقّق من الصيغة التي اختارها التطبيق.
@@ -21,12 +21,11 @@ import { Icon } from '@astrojs/starlight/components';
 
 ## <span id="recover-a-file">استعادة ملف</span>
 
-تستطيع [أداتا الطرفية](../build-and-run/#terminal) اكتشاف [الترميزات الأربعة للحصص](../encodings/). احفظ البايتات المستعادة في ملف جديد لإبقاء النسخ الأصلية سليمة.
+تستطيع [أداة سطر الأوامر](../build-and-run/#terminal) اكتشاف [الترميزات الأربعة للحصص](../encodings/). احفظ البايتات المستعادة في ملف جديد لإبقاء النسخ الأصلية سليمة.
 
-- في [الطرفية التفاعلية](../tui/#إدخال-حصص-الاسترداد)، حمّل الحصص المختارة معاً في تبويب <samp dir="ltr">Combine</samp> من ملف مؤقت واحد خاص بك بترميز <span class="token" dir="ltr">UTF-8</span>. ضع كل حصة مختصرة في سطر مستقل، أو اترك سطراً فارغاً بين قوائم الكلمات. تحميل ملف آخر يستبدل المدخلات الحالية.
-- عند استخدام [سطر الأوامر](../cli/#الاسترداد)، ضع كل حصة كاملة في سطر مستقل داخل ملف مؤقت خاص. شغّل `safeparts combine` مع الخيارين `--in` و`--out`. إذا استخدمت عبارة مرور، فراجع [طريقة قراءة ملف عبارة المرور](../cli/#passphrase-file-bytes).
+ضع كل حصة كاملة في سطر مستقل داخل ملف مؤقت خاص بترميز <span class="token" dir="ltr">UTF-8</span>. شغّل [`safeparts combine`](../cli/#الاسترداد) مع الخيارين `--in` و`--out`. إذا استخدمت عبارة مرور، فراجع [طريقة قراءة ملف عبارة المرور](../cli/#passphrase-file-bytes).
 
-يمكنك أيضاً فتح ملفات الحصص باستخدام [تطبيق سطح المكتب](../desktop/) على ويندوز بمعالج <span dir="ltr">x64</span> أو ماك بمعالج <span dir="ltr">Apple silicon</span>. وتظل حصص [التطبيقات التي توقّف دعمها](../desktop/#retired-apps) صالحة للاسترداد عبر المتصفح أو الطرفية بحسب الصيغة.
+يمكنك أيضاً فتح ملفات الحصص باستخدام [تطبيق سطح المكتب](../desktop/) على ويندوز بمعالج <span dir="ltr">x64</span> أو ماك بمعالج <span dir="ltr">Apple silicon</span>. وتظل حصص [التطبيقات التي توقّف دعمها](../desktop/#retired-apps) صالحة للاسترداد عبر سطر الأوامر أو المتصفح بحسب الصيغة.
 
 ## بعد الاسترداد
 

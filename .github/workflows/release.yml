@@ -75,13 +75,13 @@ jobs:
         shell: bash
         run: rustup target add ${{ matrix.target }}
 
-      - name: Build release binaries
+      - name: Build release CLI
         shell: bash
         run: |
           if [ -n "${{ matrix.target }}" ]; then
-            cargo build --release --locked -p safeparts -p safeparts_tui --target ${{ matrix.target }}
+            cargo build --release --locked -p safeparts --target ${{ matrix.target }}
           else
-            cargo build --release --locked -p safeparts -p safeparts_tui
+            cargo build --release --locked -p safeparts
           fi
 
       - name: Package

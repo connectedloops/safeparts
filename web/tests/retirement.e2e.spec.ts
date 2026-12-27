@@ -3,20 +3,20 @@ import { expect, test } from '@playwright/test'
 const desktopRelease = 'https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0'
 const releaseTitle = 'Safeparts Desktop 0.1.0'
 const macZip = 'Safeparts-Desktop-0.1.0-macos-arm64.zip'
-const interfaces = ['web-ui', 'desktop', 'cli', 'tui']
+const interfaces = ['web-ui', 'desktop', 'cli']
 
 for (const locale of ['', 'ar/']) {
   const root = `/help/${locale}`
   const desktopTitle = locale ? 'تطبيق Safeparts لويندوز وماك' : 'Safeparts Desktop for Windows and Mac'
   const macTitle = locale ? 'تطبيق Safeparts للماك' : 'Safeparts Desktop for Mac'
 
-  test(`downloads distinguish desktop downloads from terminal archives and retired installers: ${root} @smoke`, async ({ page }) => {
+  test(`downloads distinguish desktop downloads from CLI archives and retired installers: ${root} @smoke`, async ({ page }) => {
     await page.goto(`${root}build-and-run/`)
     const main = page.locator('main')
-    const terminalDownloads = locale
-      ? 'أرشيفات CLI وTUI على Linux وWindows وmacOS'
-      : 'CLI and TUI archives for Linux, Windows, and macOS'
-    await expect(main.getByRole('link', { name: terminalDownloads })).toHaveAttribute(
+    const cliDownloads = locale
+      ? 'أرشيفات CLI على Linux وWindows وmacOS'
+      : 'CLI archives for Linux, Windows, and macOS'
+    await expect(main.getByRole('link', { name: cliDownloads })).toHaveAttribute(
       'href', 'https://github.com/connectedloops/safeparts/releases/latest',
     )
     await expect(main).toContainText('safeparts-<version>-<platform>-<arch>')
@@ -87,7 +87,7 @@ for (const locale of ['', 'ar/']) {
       await expect(token).toHaveAttribute('dir', 'ltr')
     }
     await expect(main).toContainText(locale ? 'البايتات بدقة' : 'exact bytes')
-    for (const slug of ['web-ui', 'cli', 'tui', 'troubleshooting']) {
+    for (const slug of ['web-ui', 'cli', 'troubleshooting']) {
       await expect(main.locator(`a[href="../${slug}/"]`)).toBeVisible()
     }
     await expect(main.locator('a[href="../cli/#passphrase-file-bytes"]')).toBeVisible()

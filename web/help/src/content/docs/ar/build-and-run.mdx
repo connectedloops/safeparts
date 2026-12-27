@@ -9,9 +9,9 @@ import { Steps } from '@astrojs/starlight/components';
 
 يتوفر تطبيق سطح المكتب بنسختين، واحدة [لويندوز بمعالج x64](#windows) وأخرى [لماك بمعالج Apple silicon](#mac). يعمل [تطبيق الويب](../web-ui/) دون تثبيت.
 
-### <span id="terminal">أدوات الطرفية لأنظمة Linux وWindows وmacOS</span>
+### <span id="terminal">أداة سطر الأوامر لأنظمة Linux وWindows وmacOS</span>
 
-يوفر إصدار أدوات الطرفية [أرشيفات CLI وTUI على Linux وWindows وmacOS](https://github.com/connectedloops/safeparts/releases/latest). نزّل `SHA256SUMS.txt` وأرشيفاً واحداً يضمّ الأداتين. يبدأ اسم الملف بـ `safeparts-<version>-<platform>-<arch>` وينتهي بـ `.tar.gz` على Linux وmacOS أو `.zip` على Windows.
+من صفحة [أرشيفات CLI على Linux وWindows وmacOS](https://github.com/connectedloops/safeparts/releases/latest)، نزّل الأرشيف المناسب لجهازك وملف `SHA256SUMS.txt`. يبدأ اسم الملف بـ `safeparts-<version>-<platform>-<arch>` وينتهي بـ `.tar.gz` على Linux وmacOS أو `.zip` على Windows.
 
 ابحث عن `x86_64` لأجهزة ماك بمعالجات Intel والحواسيب بمعالجات x64، وعن `aarch64` لأجهزة ماك بمعالجات Apple silicon. مثلاً، اسم أرشيف <span dir="ltr">v0.3.2</span> لأجهزة Apple silicon هو `safeparts-0.3.2-macos-aarch64.tar.gz`. [تحقّق من الأرشيف](#checksum) قبل فكّ الضغط.
 
@@ -36,16 +36,16 @@ import { Steps } from '@astrojs/starlight/components';
 
 ### <span id="checksum">تحقّق من تجزئة SHA-256</span>
 
-احفظ الملف الذي نزّلته و`SHA256SUMS.txt` من الإصدار الموثوق نفسه في مجلد جديد. نفّذ الأمر المناسب للتنزيل من ذلك المجلد. إذا نزّلت CLI وTUI، فاستبدل اسم الملف في المثال باسم ملفك.
+احفظ الملف الذي نزّلته و`SHA256SUMS.txt` من الإصدار الموثوق نفسه في مجلد جديد. نفّذ الأمر المناسب للتنزيل من ذلك المجلد. إذا نزّلت أرشيف CLI، فاستبدل اسم الملف في المثال باسم ملفك.
 
 | النظام وبيئة الأوامر | الأمر |
 | --- | --- |
 | Linux، Bash | `sha256sum safeparts-release.tar.gz` |
 | نسخة الماك، الطرفية | `shasum -a 256 Safeparts-Desktop-0.1.0-macos-arm64.zip` |
-| <span dir="ltr">macOS CLI/TUI</span>، Bash | `shasum -a 256 safeparts-release.tar.gz` |
+| <span dir="ltr">macOS CLI</span>، Bash | `shasum -a 256 safeparts-release.tar.gz` |
 | ملف EXE لويندوز، PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\Safeparts-Portable-x64.exe` |
 | أرشيف ZIP لويندوز، PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\Safeparts-folder-x64.zip` |
-| <span dir="ltr">Windows CLI/TUI</span>، PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\safeparts-release.zip` |
+| <span dir="ltr">Windows CLI</span>، PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath .\safeparts-release.zip` |
 
 قارن محارف التجزئة الـ64 بالسطر الخاص باسم الملف في `SHA256SUMS.txt`، وتجاهل اختلاف حالة الأحرف. **توقّف عند عدم التطابق أو غياب السطر.** تؤكّد المطابقة أن الملف يوافق التجزئة المنشورة، لكنها لا تثبت هوية الناشر.
 
@@ -53,7 +53,7 @@ import { Steps } from '@astrojs/starlight/components';
 
 إذا نزّلت نسخة الماك وتطابقت التجزئة، ففكّ ضغط الأرشيف وانقل Safeparts إلى مجلد التطبيقات ثم [جرّب تقسيم ملاحظة](../desktop/).
 
-### تثبيت CLI وTUI
+### تثبيت أداة سطر الأوامر
 
 بعد تطابق التجزئة، استبدل اسم الأرشيف في المثال باسم ملفك وفكّ الضغط في مجلد جديد.
 
@@ -63,12 +63,11 @@ import { Steps } from '@astrojs/starlight/components';
 تشرح Microsoft طريقة استخدام [Get-FileHash](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash) و[Expand-Archive](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.archive/expand-archive).
 
 <Steps>
-1. افتح المجلد الذي يحمل رقم الإصدار داخل `safeparts-release`. يمكنك إضافته إلى `PATH` لتشغيل الأداتين من أي مجلد بعد فتح طرفية جديدة.
+1. افتح المجلد الذي يحمل رقم الإصدار داخل `safeparts-release`. يمكنك إضافته إلى `PATH` لتشغيل `safeparts` من أي مجلد بعد فتح طرفية جديدة.
 2. لعرض [مساعدة سطر الأوامر](../cli/)، شغّل `./safeparts --help` على Linux أو macOS، أو `.\safeparts.exe --help` في PowerShell.
-3. شغّل [الطرفية التفاعلية](../tui/) باستخدام `./safeparts-tui` أو `.\safeparts-tui.exe`. اضغط <kbd>F1</kbd> للمساعدة أو <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Q</kbd></span> للخروج.
 </Steps>
 
-## بناء الملفات التنفيذية من المصدر
+## بناء أداة سطر الأوامر من المصدر
 
 اتبع [متطلبات إعداد المستودع](https://github.com/connectedloops/safeparts/blob/main/docs/dev/onboarding.md) أولاً. شغّل هذه الأوامر في Bash من جذر المستودع. استخدم إصدار Rust المحدد مع `rustfmt` و`clippy`.
 
@@ -84,10 +83,10 @@ cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 ```
 
-للحصول على النسختين المحسّنتين من CLI وTUI في `target/release/`، شغّل الأمر التالي.
+للحصول على نسخة محسّنة من أداة سطر الأوامر في `target/release/`، شغّل الأمر التالي.
 
 ```bash
-cargo build --release -p safeparts -p safeparts_tui
+cargo build --release -p safeparts
 ```
 
 ## تطبيق الويب

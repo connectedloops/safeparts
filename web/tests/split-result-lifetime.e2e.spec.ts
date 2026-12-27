@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 
-import { openSplitOptions, waitForWasmReady } from './a11y-utils'
+import { expectNoA11yViolations, openSplitOptions, waitForWasmReady } from './a11y-utils'
 
 const splitPanel = (page: Page) => page.locator('#split-panel')
 const recoverySharesHeading = (page: Page) =>
@@ -229,12 +229,24 @@ for (const language of ['en', 'ar']) {
     await expect(notice).toBeVisible()
     const confirmation = splitPanel(page).locator('#split-passphrase-confirmation')
     const mismatch = splitPanel(page).locator('#split-passphrase-mismatch')
-    const mismatchText = language === 'en' ? 'Passphrases must match exactly.' : 'يجب أن تتطابق عبارتا المرور تماماً.'
+    const mismatchText = language === 'en' ? 'Doesn’t match.' : 'غير متطابقة.'
+    await expect(mismatch).toHaveCount(0)
+    await expect(confirmation).toHaveAccessibleDescription(noticeText)
+    await expect(confirmation).toHaveAttribute('aria-invalid', 'false')
+    await expect(splitPanel(page).getByRole('button', { name: /^(split|قسم)$/i })).toBeDisabled()
+    await confirmation.pressSequentially('synthetic-')
+    await expect(mismatch).toHaveCount(0)
+    await expect(confirmation).toHaveAttribute('aria-invalid', 'false')
+    await confirmation.fill('different')
+    await expect(mismatch).toHaveCount(0)
+    await confirmation.blur()
     await expect(mismatch).toHaveCount(1)
     await expect(mismatch).toHaveText(mismatchText)
     await expect(mismatch).toHaveAttribute('role', 'alert')
     await expect(confirmation).toHaveAccessibleDescription(`${mismatchText} ${noticeText}`)
     await expect(confirmation).toHaveAttribute('aria-invalid', 'true')
+    await page.setViewportSize({ width: 320, height: 800 })
+    await expectNoA11yViolations(page)
     expect(await mismatch.evaluate((alert) => {
       const input = document.getElementById('split-passphrase-confirmation')
       if (!input) throw new Error('Missing confirmation input')
@@ -246,9 +258,12 @@ for (const language of ['en', 'ar']) {
     await expect(mismatch).not.toBeVisible()
     await expect(splitPanel(page).getByRole('button', { name: /^(split|قسم)$/i })).toBeDisabled()
     await advanced.click()
-    await expect(confirmation).toHaveValue('')
+    await expect(confirmation).toHaveValue('different')
     await expect(mismatch).toBeVisible()
+    await confirmation.clear()
+    await expect(mismatch).toHaveCount(0)
     await confirmation.fill('synthetic-disclosure-passphrase')
+    await expect(splitPanel(page).getByRole('button', { name: /^(split|قسم)$/i })).toBeEnabled()
     await expect(confirmation).toHaveAccessibleDescription(noticeText)
     await advanced.click()
     await generateRecoveryShares(page)

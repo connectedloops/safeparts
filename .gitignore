@@ -11,12 +11,19 @@ __pycache__/
 /web/dist
 /web/src/wasm_pkg
 web/test-results
+
 # Desktop
-/desktop/node_modules
-/desktop/dist
 /apps/desktop/prototype/build/
 
-# Native Windows
+# Build artifacts left in older checkouts
+/desktop/node_modules
+/desktop/dist
+/desktop/**/target/
+/macos/**/.build/
+/macos/**/Native/
+/macos/**/*.xcodeproj/
+/mobile/**/node_modules/
+/mobile/src-native/target/
 /windows/**/bin
 /windows/**/obj
 

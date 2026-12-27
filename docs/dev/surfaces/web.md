@@ -25,7 +25,7 @@ Read [the web dependency review](web-dependencies.md) before changing build or p
 
 ## Navigation and packaging
 
-Keep the changelog in the footer. Help/changelog links preserve the app session in an opener-isolated tab. Supported web changes do not require retired-app parity; see [dormant references](../README.md#dormant-reference).
+Keep the changelog in the footer. Help/changelog links preserve the app session in an opener-isolated tab.
 
 Treat the tested `web/dist` app/help output as one release unit. Netlify and Cloudflare consume the retained artifact without rebuilding source.
 
@@ -42,7 +42,7 @@ bun run test:wasm
 python3 ../scripts/dev/test_web_deploy.py
 ```
 
-The **development-server automated suite**, `bun run test:e2e:full`, starts Vite/Astro unless `PLAYWRIGHT_BASE_URL` is set. Install Chromium once with `bun run test:a11y:install`. Use the [built-site recipe](../verification.md#built-site-browser-suite) to test the combined artifact instead.
+Use the [development-server recipe](../verification.md#development-server-automated-suite) for smoke or full tests against Vite and Astro. To test the combined artifact, use the [built-site recipe](../verification.md#built-site-browser-suite).
 
 Use local browser tooling for manual smoke checks; Playwright remains the automated CI runner. Before changing provider configuration, use the credential-free package checks in the [deployment guide](../../deployment/web-artifact.md).
 

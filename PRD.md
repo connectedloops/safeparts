@@ -2,7 +2,7 @@
 
 ## Title
 
-**Safeparts** - Threshold secret sharing toolkit (Rust core, CLI, TUI, desktop apps, web and help)
+**Safeparts** - Threshold secret sharing toolkit (Rust core, CLI, desktop apps, web and help)
 
 ---
 
@@ -16,16 +16,12 @@ The project ships as a single repo with multiple deliverables:
 
 - Rust core library: `crates/safeparts_core/`
 - CLI: `crates/safeparts/` (`safeparts`)
-- TUI: `crates/safeparts_tui/` (`safeparts-tui`) + a `safeparts tui` launcher
 - Safeparts Desktop for Windows and Mac (Qt Widgets): `apps/desktop/` and `crates/safeparts_desktop_bridge/`
 - WASM bindings for the browser: `crates/safeparts_wasm/`
 - Web UI (Vite + React): `web/`
 - Help website (Astro Starlight, i18n): `web/help/`
 
-CLI/TUI archives support Linux, macOS, and Windows. [Safeparts Desktop 0.1.0](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0) targets Windows x64 and Apple silicon Macs. Tauri, native SwiftUI macOS,
-native WinUI Windows, and their dedicated UniFFI bridge are retired. Their source
-remains dormant reference outside supported builds, tests, packaging, and feature
-parity.
+CLI archives support Linux, macOS, and Windows. [Safeparts Desktop 0.1.0](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0) targets Windows x64 and Apple silicon Macs.
 
 Primary use cases:
 
@@ -75,7 +71,7 @@ Web UI currently supports:
 - `base64url`
 - `mnemo-words`
 
-The CLI, TUI and both desktop apps support all four encodings.
+The CLI and both desktop apps support all four encodings.
 
 ### 2.3 CLI
 
@@ -85,8 +81,7 @@ Commands:
 
 ```bash
 safeparts split -k 2 -n 3 -e mnemo-words
-safeparts combine --encoding base64
-safeparts tui
+safeparts combine --encoding mnemo-words
 ```
 
 Requirements:
@@ -97,22 +92,7 @@ Requirements:
 - Passphrase is provided via `--passphrase` or `--passphrase-file`.
 - `combine` supports encoding auto-detection when `--encoding` is omitted.
 
-### 2.4 TUI
-
-The TUI provides an interactive workflow for:
-
-- entering a secret
-- selecting `k`, `n`, encoding, passphrase
-- splitting and copying shares
-- pasting shares and reconstructing
-
-Requirements:
-
-- Keyboard-first operation.
-- Clipboard support (system clipboard when possible; OSC52 fallback where supported).
-- Load/save secrets and shares from/to files.
-
-### 2.5 Web UI
+### 2.4 Web UI
 
 The Web UI is a static site built with Vite + React and uses WASM bindings for all
 cryptographic operations.
@@ -124,7 +104,7 @@ Requirements:
 - Share encoding auto-detection when pasting shares in the combine UI.
 - i18n: English + Arabic (RTL) UI.
 
-### 2.6 Help Website
+### 2.5 Help Website
 
 Safeparts includes a documentation site built with Astro Starlight.
 
@@ -132,10 +112,10 @@ Requirements:
 
 - Served under `/help/` on the same domain as the main app.
 - i18n: English + Arabic (RTL).
-- Includes docs for the Web UI, CLI, TUI, desktop apps, recovery from retired apps,
+- Includes docs for the Web UI, CLI, desktop apps, recovery from retired apps,
   build/run instructions, encodings, and security notes.
 
-### 2.7 Safeparts Desktop for Windows and Mac
+### 2.6 Safeparts Desktop for Windows and Mac
 
 - Split a note (UTF-8 with LF line endings) or one file (exact bytes). Default to 2 of 3, Words and no passphrase. Keep Needed to recover at or below Shares to create without changing the other count. The passphrase switch reveals two fields that must match exactly.
 - Combine pasted or loaded shares using Auto by default or an explicit encoding. Recover unprotected V1/V2 and protected V2 shares within [desktop limits](docs/dev/feature-matrix.md#mac-desktop-release).
@@ -161,7 +141,7 @@ Local-first:
 
 Portability:
 
-- The core and terminal tools support Linux, macOS, and Windows.
+- The core and CLI support Linux, macOS, and Windows.
 - The Windows x64 build comes as an unsigned portable EXE or ZIP. ARM64 remains a development target.
 - The Mac build targets macOS 15.5 on Apple silicon. It has an ad hoc signature and no Apple notarization. Testing on a development Mac does not establish clean-install, offline, minimum-version or Gatekeeper behavior.
 - Web and docs build into a single static bundle for easy self-hosting.
@@ -173,7 +153,7 @@ Portability:
 Rust:
 
 - Linux Rust CI checks the CXX bridge policy and runs formatting, Clippy and all-feature workspace tests, including the bridge. [Qt tests and packaging](docs/dev/verification.md#mac-desktop-release) run separately on a development Mac.
-- The `v*` release workflow publishes CLI/TUI archives and checksums only. The Windows and Mac builds share one `desktop-v*` release and checksum manifest.
+- The `v*` release workflow publishes CLI archives and checksums only. The Windows and Mac builds share one `desktop-v*` release and checksum manifest.
 
 Web and help:
 
@@ -194,7 +174,7 @@ Implemented:
 
 - Core split/combine + integrity + optional passphrase encryption.
 - Base64url, Base58check, mnemo-words, mnemo-bip39 encodings in Rust.
-- CLI + TUI.
+- CLI for splitting and combining data from files or standard input.
 - Windows and Mac desktop apps for text and files.
 - WASM bindings.
 - Web UI (split/combine) with encoding auto-detection.
@@ -205,7 +185,7 @@ Backlog / future ideas (not required for current release):
 - Web UI support for Base58check and mnemo-bip39.
 - QR code export.
 - Optional import/export compatibility with other tools.
-- Improved CLI/TUI archive distribution and release integrity.
+- Improved CLI archive distribution and release integrity.
 
 ## Contributor workflow
 

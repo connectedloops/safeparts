@@ -13,8 +13,8 @@ Owns the core library for secret splitting, combining, packets, encodings, integ
 - `src/error.rs`: typed core errors.
 - `src/lib.rs`: public API.
 - `tests/fixtures/share_compatibility/`: immutable released-version compatibility evidence.
-- `tests/fixtures/surface_interoperability/`: immutable synthetic UTF-8 output captured from active and experimental boundaries for cross-surface checks.
-- `tests/fixtures/binary_surface_interoperability/`: immutable synthetic arbitrary-byte output captured from CLI, TUI, WASM, and desktop boundaries.
+- `tests/fixtures/surface_interoperability/`: immutable synthetic UTF-8 captures for cross-surface checks.
+- `tests/fixtures/binary_surface_interoperability/`: immutable synthetic arbitrary-byte captures for cross-surface checks.
 
 ## Local Contracts
 

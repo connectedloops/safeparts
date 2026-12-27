@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import os
 import platform
 import re
 import shutil
@@ -48,10 +47,6 @@ def _sha256_hex(path: Path) -> str:
     return h.hexdigest()
 
 
-def _binary_name(base: str, os_id: str) -> str:
-    return f"{base}.exe" if os_id == "windows" else base
-
-
 def _target_release_dir(repo_root: Path, cargo_target: str | None) -> Path:
     if cargo_target:
         return repo_root / "target" / cargo_target / "release"
@@ -59,7 +54,7 @@ def _target_release_dir(repo_root: Path, cargo_target: str | None) -> Path:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Package Safeparts release binaries")
+    parser = argparse.ArgumentParser(description="Package the Safeparts CLI")
     parser.add_argument(
         "--version",
         required=True,
@@ -92,33 +87,23 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     release_dir = _target_release_dir(repo_root, args.target)
-    cli_path = release_dir / _binary_name("safeparts", os_id)
-    tui_path = release_dir / _binary_name("safeparts-tui", os_id)
-
-    missing = [p for p in (cli_path, tui_path) if not p.exists()]
-    if missing:
-        missing_list = ", ".join(str(p) for p in missing)
-        raise RuntimeError(
-            "missing built binaries (run cargo build --release first): " + missing_list
-        )
+    cli_path = release_dir / ("safeparts.exe" if os_id == "windows" else "safeparts")
+    if not cli_path.is_file():
+        raise RuntimeError(f"missing CLI binary: {cli_path} (run cargo build --release --locked -p safeparts first)")
 
     stage_dir = out_dir / f"safeparts-{version}-{os_id}-{arch}"
     if stage_dir.exists():
         shutil.rmtree(stage_dir)
     stage_dir.mkdir(parents=True)
 
-    shutil.copy2(cli_path, stage_dir / cli_path.name)
-    shutil.copy2(tui_path, stage_dir / tui_path.name)
+    staged_cli = stage_dir / cli_path.name
+    shutil.copy2(cli_path, staged_cli)
+    if os_id != "windows":
+        staged_cli.chmod(staged_cli.stat().st_mode | 0o111)
 
     license_path = repo_root / "LICENSE"
     if license_path.exists():
         shutil.copy2(license_path, stage_dir / "LICENSE")
-
-    # Ensure binaries are executable on unix-like systems.
-    if os_id != "windows":
-        for p in (stage_dir / cli_path.name, stage_dir / tui_path.name):
-            mode = p.stat().st_mode
-            p.chmod(mode | 0o111)
 
     base_name = stage_dir.name
     if os_id == "windows":
@@ -140,8 +125,7 @@ def main() -> int:
     # Local-only checksums for convenience.
     sums_path = out_dir / "SHA256SUMS.txt"
     sha = _sha256_hex(archive_path)
-    with sums_path.open("w", encoding="utf-8") as f:
-        f.write(f"{sha}  {archive_path.name}{os.linesep}")
+    sums_path.write_text(f"{sha}  {archive_path.name}\n", encoding="utf-8")
 
     print(str(archive_path))
     return 0

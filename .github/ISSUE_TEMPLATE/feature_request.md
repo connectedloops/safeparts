@@ -16,7 +16,6 @@ What should this help a user or developer do?
 
 - [ ] Core library
 - [ ] CLI
-- [ ] TUI
 - [ ] Windows desktop (x64)
 - [ ] Mac desktop (Apple silicon)
 - [ ] WASM

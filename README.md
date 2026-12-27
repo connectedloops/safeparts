@@ -9,7 +9,7 @@ Safeparts splits a secret into recovery shares. With a 2-of-3 setup, any two dis
 
 - [Safeparts Desktop 0.1.0](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0): split and recover notes or files on [Windows x64](#windows-app) or [Apple silicon Macs](#mac-app).
 - [Web app](https://safeparts-web.mustafamohsen.workers.dev/): work with text locally in your browser.
-- [Stable terminal downloads](https://github.com/connectedloops/safeparts/releases/latest): CLI and TUI for Linux, macOS, and Windows.
+- [Stable CLI downloads](https://github.com/connectedloops/safeparts/releases/latest) for Linux, macOS, and Windows.
 - Integration APIs: [Rust library](#rust-library) and [WASM bindings](docs/dev/surfaces/wasm.md).
 - Help: [English](https://safeparts-web.mustafamohsen.workers.dev/help/) and [Arabic](https://safeparts-web.mustafamohsen.workers.dev/help/ar/). Changelog: [repository](CHANGELOG.md) or [docs page](https://safeparts-web.mustafamohsen.workers.dev/help/changelog/).
 
@@ -57,9 +57,9 @@ Choose **Inputs** to review the form, then scroll back to the result. Editing th
 
 Keep your original until you've verified recovery from your saved shares. For files, use Save to preserve the exact bytes. See the desktop guide in [English](https://safeparts-web.mustafamohsen.workers.dev/help/desktop/) or [Arabic](https://safeparts-web.mustafamohsen.workers.dev/help/ar/desktop/).
 
-### Terminal tools (stable)
+### Command line (stable)
 
-Choose the `safeparts-<version>-<platform>-<arch>` archive from the [latest terminal release](https://github.com/connectedloops/safeparts/releases/latest). It includes `safeparts` for scripts and `safeparts-tui` for interactive use. Follow the [installation and checksum steps](https://safeparts-web.mustafamohsen.workers.dev/help/build-and-run/). Older desktop installers are [retired](#existing-desktop-users).
+Choose the `safeparts-<version>-<platform>-<arch>` archive from the [latest CLI release](https://github.com/connectedloops/safeparts/releases/latest). Follow the [installation and checksum steps](https://safeparts-web.mustafamohsen.workers.dev/help/build-and-run/). Older desktop installers are [retired](#existing-desktop-users).
 
 ## CLI quickstart
 
@@ -83,8 +83,6 @@ For optional passphrase protection, use `--passphrase-file` (`-P`) rather than a
 
 `split` supports `base64url` (CLI alias: `base64`), `base58check` (alias: `base58`), `mnemo-words`, and `mnemo-bip39`. `combine` auto-detects the encoding when you omit `--encoding`.
 
-For the interactive workflow, run `safeparts-tui` or `safeparts tui` in a terminal. Press F1 for help and Ctrl+Q to quit. See the [TUI guide](https://safeparts-web.mustafamohsen.workers.dev/help/tui/) for shortcuts.
-
 ## Safety
 
 Handle recovery shares as carefully as the secret.
@@ -99,7 +97,7 @@ The web app processes secrets and recovery shares locally in your browser. Use a
 
 Safeparts uses Shamir-style sharing over `GF(256)`. Optional passphrase protection uses Argon2id and ChaCha20-Poly1305 before splitting. A BLAKE3 digest detects corruption during recovery; it does not authenticate the sender or prevent replacement with another valid set. See [technical design](https://safeparts-web.mustafamohsen.workers.dev/help/technical-design/) for packet metadata and integrity limits.
 
-Safeparts does not keep a backup for you. Anyone with enough valid shares and the passphrase, if used, can recover the secret. Mnemonic shares are encodings, **not wallet seeds**. The web UI offers `base64url` and `mnemo-words`; the CLI, TUI, and desktop app support all four encodings.
+Safeparts does not keep a backup for you. Anyone with enough valid shares and the passphrase, if used, can recover the secret. Mnemonic shares are encodings, **not wallet seeds**. The web UI offers `base64url` and `mnemo-words`; the CLI and desktop app support all four encodings.
 
 ## Rust library
 
@@ -156,9 +154,9 @@ These are not the full CI suite. See [verification](docs/dev/verification.md) fo
 
 The older Tauri, SwiftUI and WinUI apps are retired. Keep your saved recovery shares and any passphrase. You don't need to split again or install the new desktop app. Supported tools retain decoding for released Safeparts V1 and V2 shares.
 
-Use CLI/TUI file output for all encodings and exact binary recovery; use the web app for text workflows. Keep originals until you have checked the recovered bytes in a trusted environment. Never send shares or passphrases to support.
+For exact binary recovery with any share encoding, use [CLI file output](#cli-quickstart). Use the web app for text. Keep originals until you have checked the recovered bytes in a trusted environment. Never send shares or passphrases to support.
 
-For older apps, see the recovery section below the desktop instructions in the [desktop guide](https://safeparts-web.mustafamohsen.workers.dev/help/desktop/) ([Arabic](https://safeparts-web.mustafamohsen.workers.dev/help/ar/desktop/)) or the [dormant source references](docs/dev/README.md#dormant-reference).
+Follow the recovery steps for older desktop apps in [English](https://safeparts-web.mustafamohsen.workers.dev/help/desktop/#retired-apps) or [Arabic](https://safeparts-web.mustafamohsen.workers.dev/help/ar/desktop/#retired-apps).
 
 ## Contributing
 

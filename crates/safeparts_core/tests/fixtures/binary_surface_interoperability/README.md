@@ -22,4 +22,4 @@ mise exec -- cargo run -q -p safeparts -- split -k 2 -n 3 -e <encoding> -i <secr
 
 Temporary, unretained Rust drivers invoked `Operation::create_with_passphrase` for desktop and `safeparts_tui::domain::split_secret` for TUI with the literal bytes above. The WASM capture ran `cd web && bun run build:wasm`, initialized `web/src/wasm_pkg/safeparts_wasm_bg.wasm` from a temporary Bun driver, and passed a `Uint8Array` to the generated `split_secret` export. `SHA256SUMS` pins every secret/share fixture byte.
 
-All four active boundaries can create and recover arbitrary bytes, so no producer direction is inapplicable. Consumption evidence covers the core library, CLI process, TUI domain, desktop operation, and this generated real-WASM module in headless Chrome. This is boundary evidence only; it does not claim that the web UI exposes a binary-file workflow.
+Recovery tests cover the core library, CLI process, desktop operation, and generated WASM module in headless Chrome. The WASM test exercises the module directly, not a binary-file workflow in the web UI.
