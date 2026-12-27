@@ -15,7 +15,6 @@ REQUIRED_FEATURE_MATRIX_COLUMNS = [
     "Feature",
     "Core",
     "CLI",
-    "TUI",
     "WASM",
     "Web",
     "Help docs",
@@ -148,9 +147,10 @@ def check_feature_matrix(result: CheckResult) -> None:
 
     text = path.read_text(encoding="utf-8")
     header_line = next((line for line in text.splitlines() if line.startswith("| Feature |")), "")
-    for column in REQUIRED_FEATURE_MATRIX_COLUMNS:
-        if f"| {column} " not in header_line and not header_line.endswith(f"| {column} |"):
-            result.error(f"feature matrix missing column: {column}")
+    columns = [cell.strip() for cell in header_line.strip("| ").split("|")]
+    if columns != REQUIRED_FEATURE_MATRIX_COLUMNS:
+        result.error("expected feature matrix columns: " + " | ".join(REQUIRED_FEATURE_MATRIX_COLUMNS))
+        return
     result.ok("feature matrix columns checked")
 
 
@@ -158,7 +158,6 @@ def check_surface_guides(result: CheckResult) -> None:
     required = [
         "core.md",
         "cli.md",
-        "tui.md",
         "wasm.md",
         "web.md",
         "help-docs.md",

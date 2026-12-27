@@ -1,6 +1,6 @@
 # Surface interoperability fixtures
 
-These synthetic V2, 2-of-3 share sets capture output from the supported CLI, TUI domain boundary, and web WASM boundary, plus the experimental Qt desktop bridge. Each producer emitted all four concrete encodings from its public split path at source commit `e085fb7ce2a68dfe3b555394854dcd970d3397b7`.
+At source commit `e085fb7ce2a68dfe3b555394854dcd970d3397b7`, each producer below generated synthetic V2 2-of-3 share sets in all four encodings through its public split path.
 
 | Directory | Expected recovered UTF-8 bytes | Producer boundary |
 | --- | --- | --- |

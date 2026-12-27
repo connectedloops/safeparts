@@ -27,7 +27,6 @@ SEMVER = (rf"{NUMBER}\.{NUMBER}\.{NUMBER}(?:-{PRERELEASE}(?:\.{PRERELEASE})*)?"
 ACTIVE_CRATES = {
     "crates/safeparts_core",
     "crates/safeparts",
-    "crates/safeparts_tui",
     "crates/safeparts_wasm",
     "crates/safeparts_desktop_bridge",
 }

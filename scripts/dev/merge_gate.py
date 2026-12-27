@@ -21,7 +21,6 @@ RUST_PATHS = (
     "crates/safeparts/**",
     "crates/safeparts_core/**",
     "crates/safeparts_desktop_bridge/**",
-    "crates/safeparts_tui/**",
     "crates/safeparts_wasm/**",
     "scripts/dev/**",
     "scripts/release/**",

@@ -43,8 +43,8 @@ jobs:
       - uses: {PINNED_BUN}
         with:
           bun-version: '1.3.11'
-      - name: Build release binaries
-        run: cargo build --release --locked -p safeparts -p safeparts_tui
+      - name: Build release CLI
+        run: cargo build --release --locked -p safeparts
       - name: Package
         run: python scripts/release/package.py --version "$RELEASE_VERSION" --arch x86_64
   publish:

@@ -6,7 +6,7 @@ import rust_coverage
 
 
 class RustCoverageTests(unittest.TestCase):
-    def test_inline_tests_and_launch_shims_are_excluded(self) -> None:
+    def test_inline_tests_and_desktop_bridge_are_excluded(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             repo = Path(temporary)
             core = repo / "crates/safeparts_core/src/lib.rs"
@@ -15,20 +15,19 @@ class RustCoverageTests(unittest.TestCase):
                 "fn covered() {}\nfn missed() {}\n#[cfg(test)]\nmod tests {}\n",
                 encoding="utf-8",
             )
-            launch = repo / "crates/safeparts_tui/src/main.rs"
-            launch.parent.mkdir(parents=True)
-            launch.write_text("fn main() {}\n", encoding="utf-8")
+            bridge = repo / "crates/safeparts_desktop_bridge/src/lib.rs"
+            bridge.parent.mkdir(parents=True)
+            bridge.write_text("fn synthetic() {}\n", encoding="utf-8")
             lcov = repo / "coverage.lcov"
             lcov.write_text(
                 f"SF:{core}\nDA:1,1\nDA:2,0\nDA:4,1\nend_of_record\n"
-                f"SF:{launch}\nDA:1,0\nend_of_record\n",
+                f"SF:{bridge}\nDA:1,0\nend_of_record\n",
                 encoding="utf-8",
             )
 
             overall, components = rust_coverage.calculate_metrics(lcov, repo)
 
             self.assertEqual(components["core"], rust_coverage.LineMetric(2, 1))
-            self.assertEqual(components["tui"], rust_coverage.LineMetric(0, 0))
             self.assertEqual(overall, rust_coverage.LineMetric(2, 1))
 
     def test_retired_source_cannot_change_supported_coverage(self) -> None:
@@ -45,8 +44,8 @@ class RustCoverageTests(unittest.TestCase):
             lcov.write_text("".join(records))
             overall, components = rust_coverage.calculate_metrics(lcov, repo)
             self.assertEqual(overall, rust_coverage.LineMetric(1, 1))
-            self.assertEqual(set(components), {"core", "cli", "tui", "wasm"})
-            self.assertEqual(rust_coverage.FLOORS, {"overall": 70.0, "core": 90.0, "cli": 75.0, "tui": 50.0})
+            self.assertEqual(set(components), {"core", "cli", "wasm"})
+            self.assertEqual(rust_coverage.FLOORS, {"overall": 70.0, "core": 90.0, "cli": 75.0})
 
     def test_floor_failures_name_each_low_component(self) -> None:
         passing = {
@@ -54,13 +53,13 @@ class RustCoverageTests(unittest.TestCase):
             for name in rust_coverage.COMPONENT_PREFIXES
         }
         passing["cli"] = rust_coverage.LineMetric(100, 70)
-        passing["tui"] = rust_coverage.LineMetric(100, 40)
+        passing["core"] = rust_coverage.LineMetric(100, 89)
 
         failures = rust_coverage.failing_floors(
             rust_coverage.LineMetric(600, 500), passing
         )
 
-        self.assertEqual([name for name, _, _ in failures], ["cli", "tui"])
+        self.assertEqual([name for name, _, _ in failures], ["core", "cli"])
 
 
 if __name__ == "__main__":

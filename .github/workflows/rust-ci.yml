@@ -10,7 +10,6 @@ on:
       - 'crates/safeparts/**'
       - 'crates/safeparts_core/**'
       - 'crates/safeparts_desktop_bridge/**'
-      - 'crates/safeparts_tui/**'
       - 'crates/safeparts_wasm/**'
       - 'scripts/dev/**'
       - 'scripts/release/**'
@@ -26,7 +25,6 @@ on:
       - 'crates/safeparts/**'
       - 'crates/safeparts_core/**'
       - 'crates/safeparts_desktop_bridge/**'
-      - 'crates/safeparts_tui/**'
       - 'crates/safeparts_wasm/**'
       - 'scripts/dev/**'
       - 'scripts/release/**'
@@ -86,16 +84,12 @@ jobs:
       - name: Record behavioral scope
         shell: bash
         run: |
-          echo "Runs existing CLI/TUI tests on ${{ matrix.id }} for relevant Rust/workflow PRs."
-          echo "Coverage includes CLI recovery e2e, TUI file save/load/recovery tests, and private-file cleanup tests."
+          echo "Runs CLI tests on ${{ matrix.id }}, including recovery and private-file cleanup."
           echo "Linux-only jobs keep fmt, clippy, coverage, and WASM browser tests."
           echo "Focused evidence includes sensitive_output_files_are_owner_only_even_when_overwritten and failed_replace_removes_temporary_output where supported."
 
       - name: CLI behavior tests
         run: cargo test -p safeparts --all-features
-
-      - name: TUI behavior tests
-        run: cargo test -p safeparts_tui --all-features
 
       - name: Install Qt for desktop safety tests
         if: matrix.id == 'macos-native'

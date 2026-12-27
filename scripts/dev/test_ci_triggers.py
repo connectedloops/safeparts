@@ -35,6 +35,7 @@ class CiTriggerPolicyTests(unittest.TestCase):
             "rust-ci.yml": (
                 "Cargo.toml",
                 "apps/desktop/**",
+                "crates/safeparts/**",
                 "crates/safeparts_core/**",
                 "crates/safeparts_desktop_bridge/**",
                 "crates/safeparts_wasm/**",
@@ -102,7 +103,12 @@ class CiTriggerPolicyTests(unittest.TestCase):
         text = self.workflow_text("rustsec.yml")
 
         self.assertIn("  pull_request:\n  push:\n    branches: [main]\n", text)
-        self.assert_paths_include(text, ("crates/safeparts_desktop_bridge/Cargo.toml",))
+        self.assert_paths_include(text, (
+            "crates/safeparts/Cargo.toml",
+            "crates/safeparts_core/Cargo.toml",
+            "crates/safeparts_desktop_bridge/Cargo.toml",
+            "crates/safeparts_wasm/Cargo.toml",
+        ))
         self.assertIn("  workflow_dispatch:\n", text)
         self.assertNotIn("  schedule:", text)
 
@@ -157,8 +163,10 @@ class CiTriggerPolicyTests(unittest.TestCase):
         self.assertIn("os: windows-2025", job)
         self.assertIn("os: macos-15\n            id: macos-native", job)
         self.assertIn("toolchain: '1.93.0'", job)
-        self.assertIn("cargo test -p safeparts --all-features", job)
-        self.assertIn("cargo test -p safeparts_tui --all-features", job)
+        self.assertEqual(
+            [line.strip() for line in job.splitlines() if "cargo test" in line],
+            ["run: cargo test -p safeparts --all-features"],
+        )
         self.assertIn("sensitive_output_files_are_owner_only_even_when_overwritten", job)
         self.assertIn("failed_replace_removes_temporary_output", job)
         self.assertNotIn("cargo fmt", job)

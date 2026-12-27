@@ -7,12 +7,12 @@ Owns repository automation scripts.
 ## Ownership
 
 - `dev/`: local developer diagnostics and DX verification helpers.
-- `release/`: local CLI/TUI archive packaging, release script tests, and documentation of platform release ownership.
+- `release/`: local CLI archive packaging, release script tests, and documentation of platform release ownership.
 
 ## Local Contracts
 
 - Scripts must be deterministic, explicit about inputs/outputs, and avoid embedding secrets.
-- Release packaging behavior must match `scripts/release/README.md`: CLI/TUI archives for Linux, Windows, and both macOS architectures. Retired GUI applications and their UniFFI bridge are outside active setup, verification, dependency policy, and future releases; preserve their implementation source as dormant reference.
+- Release packaging behavior must match `scripts/release/README.md`: package only the CLI and license for Linux, Windows, and both macOS architectures. Retired GUI applications and their UniFFI bridge are outside active setup, verification, dependency policy, and future releases; preserve their implementation source as dormant reference.
 
 ## Work Guidance
 

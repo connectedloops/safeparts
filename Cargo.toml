@@ -4,7 +4,6 @@ members = [
   "crates/safeparts_core",
   "crates/safeparts",
   "crates/safeparts_wasm",
-  "crates/safeparts_tui",
   "crates/safeparts_desktop_bridge",
 ]
 # Retained reference source; restoring these manifests may require workspace repair.
