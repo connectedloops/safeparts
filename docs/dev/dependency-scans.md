@@ -12,7 +12,7 @@ You need Python 3.11 or newer, Trivy 0.74.0, Bun 1.3.11 and the repository's Rus
 
 | Graph | Products covered |
 | --- | --- |
-| `Cargo.lock` | Core, CLI, TUI, WASM, and the desktop CXX adapter, including platform and development dependencies |
+| `Cargo.lock` | Core, CLI, WASM, and the desktop CXX adapter, including platform and development dependencies |
 | `web/bun.lock` | Web app, build tools, deployment tools and test dependencies |
 | `web/help/bun.lock` | English and Arabic help, including build and development dependencies |
 

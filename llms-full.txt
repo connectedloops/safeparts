@@ -1,6 +1,6 @@
 # Safeparts
 
-> Safeparts is a local-first Rust toolkit for splitting bytes into threshold shares and recombining them through a core library, CLI, TUI, Qt desktop apps, WASM bindings and web UI.
+> Safeparts is a local-first Rust toolkit for splitting bytes into threshold shares and recombining them through a core library, CLI, Qt desktop apps, WASM bindings and web UI.
 
 LLM integration + maintenance guide for this repository.
 This is not end-user documentation. It exists to help an LLM locate the right code, use the APIs correctly, and make safe changes.
@@ -20,7 +20,6 @@ If you only read one section, read "Non-negotiable safety rules".
 ## What this repo ships
 - Rust library for integration: `safeparts_core` (`crates/safeparts_core/`)
 - CLI: `safeparts` (`crates/safeparts/`)
-- TUI: `safeparts-tui` (`crates/safeparts_tui/`) + `safeparts tui` launcher
 - [Safeparts Desktop 0.1.0](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0): unsigned Windows x64 portable EXE and ZIP, plus an ad hoc signed, unnotarized Apple silicon Mac ZIP. Check all downloads against that release's `SHA256SUMS.txt`.
 - WASM bindings: `safeparts_wasm` (`crates/safeparts_wasm/`)
 - Web UI: `web/` (Vite + React; split/combine runs locally in the browser via WASM)
@@ -29,7 +28,6 @@ If you only read one section, read "Non-negotiable safety rules".
 Repo map (quick)
 - Core logic: `crates/safeparts_core/src/`
 - CLI: `crates/safeparts/src/main.rs`
-- TUI: `crates/safeparts_tui/src/app.rs` + `crates/safeparts_tui/src/domain.rs`
 - Windows and Mac desktop apps: `apps/desktop/` + `crates/safeparts_desktop_bridge/`
 - WASM exports: `crates/safeparts_wasm/src/lib.rs`
 - Web UI: `web/src/`
@@ -189,7 +187,6 @@ Implementation: `crates/safeparts/src/main.rs`
 Commands
 - `safeparts split -k <K> -n <N> [-e <encoding>] [-p <pass>] [-P <file>] [-i <file>] [-o <file>]`
 - `safeparts combine [-e <encoding>] [-p <pass>] [-P <file>] [-i <file>] [-o <file>]`
-- `safeparts tui` (launcher for `safeparts-tui`)
 
 Flag alias note
 - `combine --encoding` also accepts `--from`.
@@ -224,32 +221,6 @@ Mnemonic parsing (CLI combine)
 
 Tests that define the CLI contract
 - `crates/safeparts/tests/e2e.rs`
-
-### TUI: `safeparts-tui`
-Entrypoint: `crates/safeparts_tui/src/main.rs`
-
-Core logic
-- UI + key handling: `crates/safeparts_tui/src/app.rs`
-- Encoding and parsing rules: `crates/safeparts_tui/src/domain.rs`
-
-Share parsing rules (TUI)
-- base64url/base58check: whitespace-separated tokens.
-- Mnemonics use the core wrapped parser: first decode every nonempty line as a complete share. If that fails, try blank-line-separated wrapped shares. Both attempts consume all input and accept LF/CRLF with Auto or explicit encoding.
-
-Keybindings (high signal)
-- `Ctrl+Q`: quit
-- `F1`: help from normal focus outside a modal; `?` opens help only outside text entry
-- `Tab` / `Shift+Tab`: focus next/prev
-- `Alt+Left` / `Alt+Right`: switch operations; unmodified arrows navigate focused text
-- `Enter`: run the focused action
-- `Ctrl+L`: load (context-sensitive)
-- `Ctrl+S`: save (context-sensitive)
-- `Ctrl+C`: copy (context-sensitive)
-- `Ctrl+V`: paste (context-sensitive)
-- Passphrase field: `Ctrl+U` clears
-
-Clipboard
-- Uses system clipboard when available, otherwise OSC52 (`crates/safeparts_tui/src/clipboard.rs`).
 
 ### Windows and Mac desktop apps
 - [Qt](apps/desktop/AGENTS.md) handles editors and explicit OS I/O. One worker calls the [CXX adapter](crates/safeparts_desktop_bridge/AGENTS.md). Rust owns validation, packets, recovery state and recovered bytes.
@@ -298,7 +269,7 @@ const recovered = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).dec
 Important limitations (current behavior)
 - The web UI currently treats the secret as UTF-8 text.
   - Split uses `TextEncoder().encode(secretString)`.
-  - Combine uses `TextDecoder('utf-8', { fatal: true, ignoreBOM: true })`: reject invalid UTF-8 and preserve a leading BOM as part of the secret. It refuses display/copy of invalid UTF-8 and directs users to CLI/TUI file recovery.
+  - Combine uses `TextDecoder('utf-8', { fatal: true, ignoreBOM: true })`: reject invalid UTF-8 and preserve a leading BOM as part of the secret. It refuses display/copy of invalid UTF-8 and directs users to CLI file recovery.
 - The web UI only exposes `base64url` and `mnemo-words` in the encoding selector.
   - This is enforced by the `Encoding` union in `web/src/components/ui/encoding-selector.tsx`.
 
@@ -352,13 +323,12 @@ Where tests live
 Add a new encoding end-to-end
 1. Core encode/decode: `crates/safeparts_core/src/`
 2. CLI mapping + auto-detect (if relevant): `crates/safeparts/src/main.rs`
-3. TUI enum + parsing/detect: `crates/safeparts_tui/src/domain.rs`
-4. WASM string mapping: `crates/safeparts_wasm/src/lib.rs`
-5. Web UI exposure (optional):
+3. WASM string mapping: `crates/safeparts_wasm/src/lib.rs`
+4. Web UI exposure (optional):
    - `web/src/components/ui/encoding-selector.tsx` (type union)
    - `web/src/components/SplitForm.tsx` and `web/src/components/CombineForm.tsx` (options + UX)
-6. For desktop exposure, update the CXX mapping and Qt Share format menu. Test Auto and explicit formats.
-7. Tests:
+5. For desktop exposure, update the CXX mapping and Qt Share format menu. Test Auto and explicit formats.
+6. Tests:
    - round-trip tests in the encoding module
    - CLI e2e coverage in `crates/safeparts/tests/e2e.rs`
 
@@ -386,7 +356,7 @@ Add binary-secret support to the web UI
 - `k=1` is valid but provides no threshold secrecy.
 
 ## Release packaging
-- `scripts/release/package.py` and the `v*` workflow package CLI/TUI binaries for Linux, macOS and Windows. Web deployment is separate.
+- `scripts/release/package.py` and the `v*` workflow package the `safeparts` CLI for Linux, macOS and Windows. Web deployment is separate.
 - The [Windows release](docs/dev/desktop-windows.md) uses `build_windows.ps1 -MinGW -Portable` on x64. Both downloads include GNU runtime DLLs and need no Visual C++ Redistributable. The portable launcher, Qt and GNU runtime DLLs lack CFG and CET compatibility. ARM64 remains a development build. Verify SHA-256 before launching the portable EXE or extracting the ZIP.
 - The MIT license covers Safeparts only. See the [Windows release assets](docs/dev/surfaces/release.md#windows-x64): `Windows-Third-Party-Notices.zip`, `MinGW-Sources.zip` and `qtbase-everywhere-src-6.9.1.tar.xz`.
 - The [Mac release](docs/dev/surfaces/release.md#mac-desktop-release) targets macOS 15.5 and is not notarized. Development-host tests do not verify clean installs, offline use, minimum macOS or Gatekeeper. Local `.app` staging does not produce the published ZIP. See [library sources and replacement limits](docs/dev/desktop-macos-license-material.md#published-release).

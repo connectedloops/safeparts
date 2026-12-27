@@ -4,4 +4,4 @@ The native application in [`windows/`](../../../windows/) and its dedicated [`Un
 
 Retain source, generated reference files, and user-owned local files. No preview promotion or Tauri cutover is pending: both applications are retired. For the separate Qt port in `apps/desktop/`, see [Windows development builds](../desktop-windows.md). See [`windows/AGENTS.md`](../../../windows/AGENTS.md) and the [bridge contract](../../../crates/safeparts_uniffi/AGENTS.md).
 
-CLI/TUI support on Windows continues. Existing users should keep their recovery shares and passphrase and follow the [supported recovery guidance](../../../README.md#existing-desktop-users). Historical releases remain unchanged.
+CLI support on Windows continues. Existing users should keep their recovery shares and passphrase and follow the [supported recovery guidance](../../../README.md#existing-desktop-users). Historical releases remain unchanged.

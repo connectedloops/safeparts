@@ -8,12 +8,11 @@ Capability:
 Affected surfaces:
 - Core:
 - CLI:
-- TUI:
 - Windows and Mac releases (Qt and CXX bridge):
 - WASM:
 - Web:
 - Help docs:
-- Terminal archives / separate desktop release assets:
+- CLI archives / separate desktop release assets:
 
 Source of truth:
 

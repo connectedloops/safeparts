@@ -94,7 +94,7 @@ Default section order:
 
 - `.agents/`: repository-local agent skills and skill support files.
 - `apps/desktop/`: shared Qt Widgets app, Windows x64 and Apple silicon releases, and experimental Windows ARM64 builds.
-- `crates/`: Rust workspace crates for core algorithms, CLI, TUI, WASM, and the generated desktop CXX adapter.
+- `crates/`: Rust workspace crates for core algorithms, CLI, WASM, and the generated desktop CXX adapter.
 - `web/`: Vite + React web app, WASM build integration, browser tests, and docs child site.
   - `web/help/`: Astro + Starlight help docs served under `/help/`.
 - `desktop/`: retired Tauri app, retained as dormant source reference.
@@ -128,7 +128,6 @@ Use the single-context domain model in `CONTEXT.md` and relevant records under `
 - Rust Cargo workspace (edition 2024):
   - `crates/safeparts_core/` (core algorithms + encodings + optional encryption)
   - `crates/safeparts/` (CLI wrapper; binary: `safeparts`)
-  - `crates/safeparts_tui/` (interactive terminal UI; binary: `safeparts-tui`)
   - `crates/safeparts_wasm/` (wasm-bindgen exports for the web UI)
   - `crates/safeparts_desktop_bridge/` (generated CXX adapter for the Qt app)
 - Web app: `web/` (Vite + React) which expects a WASM build step.
@@ -136,7 +135,7 @@ Use the single-context domain model in `CONTEXT.md` and relevant records under `
 
 ## Supported product scope
 
-- Support core, CLI, TUI, WASM, web, and help. CLI/TUI remain supported on Linux, macOS, and Windows. The [desktop release](docs/dev/surfaces/release.md#desktop-release) covers Windows x64 and Apple silicon Macs. Windows ARM64 remains a development build. Keep release status separate from platform qualification.
+- Support core, CLI, WASM, web, and help. The CLI supports Linux, macOS, and Windows. The [desktop release](docs/dev/surfaces/release.md#desktop-release) covers Windows x64 and Apple silicon Macs. Windows ARM64 remains a development build. Keep release status separate from platform qualification.
 - Tauri, SwiftUI, WinUI, and their dedicated `crates/safeparts_uniffi/` bridge are retired. Retain their source as dormant reference; exclude them from supported setup, workspace builds, tests, coverage, releases, and UI parity requirements.
 - Do not port active web changes into retired apps or restore their automation. Reinstatement requires a separate explicit decision.
 - Before new desktop work, read the [approved implementation brief](https://github.com/connectedloops/safeparts/issues/126#issuecomment-5740930939) and its linked decisions/checklist. The [completed Wayfinder map](https://github.com/connectedloops/safeparts/issues/126) indexes the rationale. Work in `apps/desktop/` and reuse `safeparts_core` through the CXX adapter. Keep retired implementations out of the design. Planning completion does not authorize implementation, certify runtime/platform behavior, or reinstate retired products.
@@ -181,7 +180,7 @@ Use the single-context domain model in `CONTEXT.md` and relevant records under `
 ## Developer experience
 
 - Keep developer-only guidance in `docs/dev/` and agent instructions in `AGENTS.md` / `docs/agents/`.
-- Update `docs/dev/feature-matrix.md` when feature behavior changes across core, CLI, TUI, the Qt app, WASM, web, help docs, or release packaging.
+- Update `docs/dev/feature-matrix.md` when feature behavior changes across core, CLI, the Qt app, WASM, web, help docs, or release packaging.
 - Local DX diagnostics: `mise run doctor`, `mise run dx:verify`.
 - Keep full root `CHANGELOG.md` and both help changelogs generated together from main and published releases. Read `scripts/dev/README.md#changelog-snapshots` when changing their generator or CI. Only the configured CI writer may publish automatically; agent pushes still require explicit permission.
 - `mise run verify` uses `web:build:site` for the complete static site; keep standalone app/help writers out of its parallel dependencies. Build ordering and final-route checks are owned by `web/scripts/`.
@@ -189,7 +188,7 @@ Use the single-context domain model in `CONTEXT.md` and relevant records under `
 
 ## Release packaging
 
-- For terminal archives, follow `scripts/release/README.md`. Keep `release.yml` limited to CLI/TUI archives and checksums, with publication only on `v*` tag pushes.
+- For CLI archives, follow `scripts/release/README.md`. Keep `release.yml` limited to CLI archives and checksums, with publication only on `v*` tag pushes.
 - For Mac and Windows builds, follow `apps/desktop/AGENTS.md`. Keep local staging and Windows CI separate from public assets. Neither authorizes publication.
 
 ## OpenSpec tooling

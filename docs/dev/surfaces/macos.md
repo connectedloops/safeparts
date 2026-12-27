@@ -4,4 +4,4 @@ The native application in [`macos/`](../../../macos/) and its dedicated [`UniFFI
 
 Retain source, generated reference files, and user-owned local files. The [Qt Mac app](../desktop-text-round-trip.md) uses `apps/desktop/` and a separate CXX bridge. See [`macos/AGENTS.md`](../../../macos/AGENTS.md) and the [bridge contract](../../../crates/safeparts_uniffi/AGENTS.md).
 
-CLI/TUI support on macOS continues. Existing users should keep their recovery shares and passphrase and follow the [supported recovery guidance](../../../README.md#existing-desktop-users). Historical releases remain unchanged.
+CLI support on macOS continues. Existing users should keep their recovery shares and passphrase and follow the [supported recovery guidance](../../../README.md#existing-desktop-users). Historical releases remain unchanged.

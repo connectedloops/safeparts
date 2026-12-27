@@ -6,7 +6,7 @@ Contracts: [Qt app](../../../apps/desktop/AGENTS.md), [release scripts](../../..
 
 [Safeparts Desktop 0.1.0](https://github.com/connectedloops/safeparts/releases/tag/desktop-v0.1.0) includes Windows x64 and Apple silicon builds of the same Qt app. Use one GitHub release and one `SHA256SUMS.txt` covering the three app downloads and the four notice and source archives below. Check the final files against that manifest, not the local staging hashes.
 
-Tag a commit on main as `desktop-v0.1.0` and publish a regular GitHub release with `--latest=false` so the terminal downloads stay at `/releases/latest`. Desktop tags do not trigger `release.yml`. Local staging and CI do not publish or qualify desktop builds.
+Tag a commit on main as `desktop-v0.1.0` and publish a regular GitHub release with `--latest=false` so the CLI downloads stay at `/releases/latest`. Desktop tags do not trigger `release.yml`. Local staging and CI do not publish or qualify desktop builds.
 
 ### Windows x64
 
@@ -25,13 +25,13 @@ Check `Safeparts.app/Contents/Info.plist` for `CFBundleShortVersionString` `0.1.
 - [Local packaging](../desktop-text-round-trip.md#local-apple-silicon-bundle-material) stages an `.app` for testing. It neither assembles the public ZIP nor authorizes another release.
 - AppKit can load an entire clipboard item into memory before Safeparts enforces the paste limit. The limit applies to input the app accepts.
 
-## CLI and TUI archives
+## CLI archives
 
-[`scripts/release/package.py`](../../../scripts/release/package.py) puts both `safeparts` and `safeparts-tui` in each platform archive. On `v*` tag pushes, [release.yml](../../../.github/workflows/release.yml) publishes Linux, Windows, Intel Mac and Apple silicon Mac archives and a `SHA256SUMS.txt` listing those archives. A manual dispatch produces only a short-lived dry-run artifact. Version validation covers core, CLI, TUI and WASM, not the desktop bridge or app.
+[`scripts/release/package.py`](../../../scripts/release/package.py) packages `safeparts` (`safeparts.exe` on Windows) in each platform archive. On `v*` tag pushes, [release.yml](../../../.github/workflows/release.yml) publishes Linux, Windows, Intel Mac and Apple silicon Mac archives and a `SHA256SUMS.txt` listing those archives. A manual dispatch produces only a short-lived dry-run artifact. Version validation covers core, CLI and WASM, not the desktop bridge or app.
 
 Keep retired Tauri, SwiftUI, WinUI and UniFFI output out of this workflow. Leave historical assets unchanged. Netlify and Cloudflare deploy the [tested web artifact](../../deployment/web-artifact.md) separately.
 
-## CLI/TUI change rules
+## CLI change rules
 
 - Keep packaging deterministic in inputs, layout, naming, and validation.
 - Do not embed secrets in scripts, archives, or logs.
@@ -40,7 +40,7 @@ Keep retired Tauri, SwiftUI, WinUI and UniFFI output out of this workflow. Leave
 
 ## Pinned inputs and publication permissions
 
-The release workflow uses immutable commit SHAs for third-party actions. Each `uses:` line keeps the reviewed action version beside the SHA. CLI/TUI build jobs use the Rust version from `mise.toml` and fixed GitHub-hosted runner labels. They do not use Bun. Web builds and deployments have separate Bun/Node requirements.
+The release workflow uses immutable commit SHAs for third-party actions. Each `uses:` line keeps the reviewed action version beside the SHA. CLI build jobs use the Rust version from `mise.toml` and fixed GitHub-hosted runner labels. They do not use Bun. Web builds and deployments have separate Bun/Node requirements.
 
 Workflow permissions default to `contents: read`. Artifact assembly stays read-only. The separate `publish` job runs only for a pushed tag and is the only job granted `contents: write`. A manual dispatch still builds, validates, downloads, checksums, and uploads the full candidate, but it cannot create a GitHub Release.
 
@@ -71,7 +71,7 @@ Treat a Rust compiler update as one coordinated change:
 ```bash
 mise run workflow:check
 cargo test --all-features
-cargo build --release -p safeparts -p safeparts_tui
+cargo build --release -p safeparts
 python3 scripts/release/package.py --version 0.3.1
 
 # Full remote dry run; this assembles artifacts but does not publish a release.
@@ -88,5 +88,5 @@ Update:
 - `scripts/release/README.md`
 - [`docs/dev/verification.md`](../verification.md)
 - [`docs/dev/feature-matrix.md`](../feature-matrix.md)
-- supported CLI/TUI download guidance
+- supported CLI download guidance
 - `.github/workflows/release.yml`

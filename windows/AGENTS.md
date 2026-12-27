@@ -20,7 +20,7 @@ Retains the retired native Windows application as dormant reference under approv
 
 ## Work Guidance
 
-- See `docs/dev/surfaces/windows.md` for reference status. CLI/TUI support on Windows continues.
+- See `docs/dev/surfaces/windows.md` for reference status. CLI support on Windows continues.
 
 ## Verification
 

@@ -19,7 +19,7 @@ Retains the retired Tauri application as dormant reference under approved issue 
 
 ## Work Guidance
 
-- Supported product work belongs in core, CLI, TUI, WASM, web, and help. Do not copy web changes here to maintain parity.
+- Follow the [supported product scope](../AGENTS.md#supported-product-scope). Do not copy web changes here to maintain parity.
 - See `docs/dev/surfaces/desktop.md` for reference status and recovery pointers.
 
 ## Verification

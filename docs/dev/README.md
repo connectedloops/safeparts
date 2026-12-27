@@ -16,7 +16,7 @@ Start here when you work on Safeparts as a contributor or maintainer.
 ## What to read
 
 - [Onboarding](onboarding.md): first setup, common commands, and first PR flow.
-- [Architecture](architecture.md): how the Rust core connects to the terminal tools, Qt app and browser.
+- [Architecture](architecture.md): how the Rust core connects to the CLI, Qt app and browser.
 - [Feature matrix](feature-matrix.md): the cross-surface map you update when behavior changes.
 - [Workflows](workflows.md): repeatable steps for features, bugs, encodings, UI work, docs, and releases.
 - [Developer manuals](manuals/README.md): longer guides for Rust library integration and CLI automation.
@@ -30,17 +30,16 @@ Start here when you work on Safeparts as a contributor or maintainer.
 
 - [Core library](surfaces/core.md)
 - [CLI](surfaces/cli.md)
-- [TUI](surfaces/tui.md)
 - [Qt Mac app](desktop-text-round-trip.md): local builds, text and file workflows, package checks and evidence limits.
 - [Qt Windows app](desktop-windows.md): build and test the x64 release or the experimental ARM64 app.
 - [WASM bindings](surfaces/wasm.md)
 - [Web app](surfaces/web.md)
 - [Help docs](surfaces/help-docs.md)
-- [Release packaging](surfaces/release.md): CLI/TUI automation and the separate Windows and Mac desktop release.
+- [Release packaging](surfaces/release.md): CLI automation and the separate Windows and Mac desktop release.
 
 ## Dormant reference
 
-These sources are unsupported reference, outside active builds, tests, packaging, and parity. See the linked notices for boundaries and recovery guidance. CLI/TUI support on Linux, macOS, and Windows continues.
+These sources are unsupported reference, outside active builds, tests, packaging, and parity. See the linked notices for boundaries and recovery guidance. The CLI supports Linux, macOS, and Windows.
 
 - [Retired Tauri application](surfaces/desktop.md)
 - [Retired SwiftUI application](surfaces/macos.md)

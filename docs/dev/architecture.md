@@ -7,7 +7,6 @@ Safeparts is a local-first threshold secret-sharing toolkit. Supported interface
 ```text
 crates/safeparts_core/   Core split/combine, packets, encodings, optional encryption
 crates/safeparts/        CLI binary: safeparts
-crates/safeparts_tui/    Terminal UI binary: safeparts-tui
 crates/safeparts_wasm/   wasm-bindgen facade for the browser app
 crates/safeparts_desktop_bridge/  Generated CXX adapter for the Qt app
 apps/desktop/            Qt Widgets Windows and Mac releases for text and files
@@ -27,7 +26,7 @@ secret bytes
   -> Shamir-style split over GF(256)
   -> SharePacket values
   -> selected share encoding
-  -> CLI, TUI, WASM, web, or Qt presentation
+  -> CLI, WASM, web, or Qt presentation
 ```
 
 Combine reverses that path:
@@ -45,9 +44,9 @@ share text
 ## Source of truth
 
 - Cryptography, packet parsing, validation, and encodings live in `crates/safeparts_core/`.
-- CLI, TUI, WASM, web, and the Qt app adapt IO and presentation rather than forking secret-sharing rules.
+- CLI, WASM, web, and the Qt app adapt IO and presentation rather than forking secret-sharing rules.
 - The desktop adapter retains operation state in Rust; Qt sends bounded inputs to one worker and receives typed statuses or bounded presentation copies.
-- Release CI packages CLI/TUI archives for Linux, macOS, and Windows. The [desktop release](surfaces/release.md#desktop-release) pairs Windows x64 with Apple silicon. Local scripts stage a Mac bundle or a [Windows app folder](desktop-windows.md) for testing.
+- Release CI packages CLI archives for Linux, macOS, and Windows. The [desktop release](surfaces/release.md#desktop-release) pairs Windows x64 with Apple silicon. Local scripts stage a Mac bundle or a [Windows app folder](desktop-windows.md) for testing.
 - The help site is user-facing documentation. Developer workflow docs live under `docs/dev/`.
 
 ## Boundary rules
@@ -62,8 +61,8 @@ share text
 
 | Change | Primary owner | Usually also update |
 | --- | --- | --- |
-| New split/combine rule | `safeparts_core` | CLI, TUI, WASM, web and desktop tests, feature matrix |
-| New share encoding | `safeparts_core::encoding` | CLI/TUI choices, WASM and CXX mappings, UI choices if exposed, docs, tests |
+| New split/combine rule | `safeparts_core` | CLI, WASM, web and desktop tests, feature matrix |
+| New share encoding | `safeparts_core::encoding` | CLI choices, WASM and CXX mappings, UI choices if exposed, docs, tests |
 | CLI flag | `crates/safeparts` | CLI tests, help docs if user-visible, feature matrix |
 | Web workflow | `web/src` | Web tests, WASM boundary if changed, help guidance |
 | Mac text or file workflow | `apps/desktop`, `crates/safeparts_desktop_bridge` | Core admission tests, CXX/Qt action tests, feature matrix |

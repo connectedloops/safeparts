@@ -35,7 +35,7 @@ bun run dev
 
 ## Old native build commands fail
 
-Tauri, SwiftUI, WinUI, and their dedicated UniFFI bridge are retired and excluded from supported setup. Their old build commands are unsupported. For the Qt Mac app, use [the desktop build and test guide](verification.md#mac-desktop-release) instead. CLI/TUI host support on Linux, macOS, and Windows continues.
+Tauri, SwiftUI, WinUI, and their dedicated UniFFI bridge are retired and excluded from supported setup. Their old build commands are unsupported. For the Qt Mac app, use [the desktop build and test guide](verification.md#mac-desktop-release) instead. The CLI supports Linux, macOS, and Windows.
 
 ## `dx:verify` reports a stale AGENTS child path
 

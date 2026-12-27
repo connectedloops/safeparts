@@ -17,7 +17,7 @@ Retains dormant mobile prototype artifacts and native workspace remnants.
 
 ## Work Guidance
 
-- Supported work belongs in core, CLI, TUI, WASM, web, and help.
+- Follow the [supported product scope](../AGENTS.md#supported-product-scope).
 
 ## Verification
 

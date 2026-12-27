@@ -4,7 +4,7 @@ This SwiftUI application and its dedicated UniFFI bridge are dormant reference. 
 
 Keep the source, generated reference files, and user-owned local files. A replacement needs a new decision; there is no plan or timeline. Historical releases remain unchanged.
 
-CLI/TUI archives remain available for macOS, Linux, and Windows. Existing users should keep their recovery shares and passphrase and follow the [supported recovery guidance](../README.md#existing-desktop-users). The CLI and TUI support exact binary-file recovery and all Share encodings; the web app supports text workflows.
+CLI archives remain available for macOS, Linux, and Windows. Existing users should keep their recovery shares and passphrase and follow the [supported recovery guidance](../README.md#existing-desktop-users). The CLI supports exact binary-file recovery and all share encodings; the web app supports text workflows.
 
 The retained app keeps operation state in memory, but Swift, Foundation, UniFFI, and the system clipboard may make copies that it cannot fully erase. Other apps may read clipboard contents.
 

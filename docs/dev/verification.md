@@ -40,7 +40,7 @@ It is not a claim of full CI equivalence. Run additional checks for the affected
 | WASM browser bindings | `(cd web && bun run test:wasm)` |
 | Browser end-to-end and accessibility | [Built-site recipe](#built-site-browser-suite) below |
 | Docker image/runtime smoke | `bash web/tests/container-smoke.sh` |
-| Native Windows/macOS CLI/TUI behavior | Host jobs in `.github/workflows/rust-ci.yml` |
+| Native Windows/macOS CLI behavior | Host jobs in `.github/workflows/rust-ci.yml` |
 
 Complete [onboarding](onboarding.md#2-install-tools) before these commands. Browser suites need both web/help dependencies, generated WASM, and the browser install step below.
 
@@ -48,7 +48,7 @@ Complete [onboarding](onboarding.md#2-install-tools) before these commands. Brow
 
 Changes under `apps/desktop/` or `crates/safeparts_desktop_bridge/` trigger Rust CI on pull requests and main pushes. The PR merge gate requires the matching Rust jobs. Linux runs `crates/safeparts_desktop_bridge/scripts/policy_guard.sh` and `cargo test --all-features --workspace`, including the bridge's `capacity-test-hooks` tests. Linux also runs `protected_reinspection_at_retained_limit_allows_recovery` separately. Capacity measurements still require the [fresh-process runner](desktop-text-round-trip.md#automated-issue-147-evidence). The `macos-native` job builds and runs only `desktop-file-io` and `desktop-paste-admission` for Qt. The separate [Windows workflow](../../.github/workflows/desktop-windows.yml) builds and tests MSVC stages on GitHub-hosted x64 and ARM64 runners. It does not verify MinGW-w64, publish a package or qualify a release.
 
-Relevant Rust, desktop, dependency, and workflow pull requests also run `cargo test -p safeparts --all-features` and `cargo test -p safeparts_tui --all-features` on pinned Windows and one native macOS runner. GitHub records the hosted job timings; documentation-only changes outside the Rust workflow path filters do not start those host jobs.
+Relevant Rust, desktop, dependency, and workflow pull requests also run `cargo test -p safeparts --all-features` on pinned Windows and native macOS runners. GitHub records the hosted job timings; documentation-only changes outside the Rust workflow path filters do not start those host jobs.
 
 ## Dependency reports
 
@@ -78,7 +78,7 @@ Coverage:
 mise run coverage
 ```
 
-This is the same production-only line metric used by Rust CI. It stops counting a source file at its first `#[cfg(test)]` section and excludes trivial launch shims. The gate requires 70% overall, with floors of 90% for core, 75% for CLI, and 50% for TUI. WASM line coverage remains informational because its browser tests do not currently produce a stable LLVM profile. The production summary excludes the desktop bridge.
+Rust CI measures production lines in core, CLI and WASM only. It stops counting each file at its first `#[cfg(test)]` section. The gate requires 70% overall, 90% for core and 75% for CLI. WASM has no separate floor because its browser tests do not currently produce a stable LLVM profile.
 
 Reports are written to `target/coverage/`: `production-summary.json` is the floor result, `rust.lcov` is machine-readable coverage, and `html/index.html` is the browsable report. CI uploads the directory as the `rust-coverage` artifact and runs the headless Chrome WASM suite separately.
 
@@ -96,7 +96,6 @@ Targeted examples:
 cargo test -p safeparts_core encoding::
 cargo test -p safeparts_core --test share_compatibility
 cargo test -p safeparts --test e2e explicit_dash_paths_use_stdin_and_stdout
-cargo test -p safeparts_tui app::tests
 cargo test -p safeparts_wasm
 (cd web && bun run test:wasm)
 ```
@@ -244,11 +243,11 @@ From the repo root:
 ```bash
 mise run workflow:check
 cargo test --all-features
-cargo build --release -p safeparts -p safeparts_tui
+cargo build --release -p safeparts
 python3 scripts/release/package.py --version 0.3.1
 ```
 
-The `v*` workflow packages CLI/TUI archives for Linux, macOS and Windows only. It does not publish desktop releases or retired installers. The assembly job generates one checksum manifest that lists only published assets by their release-page filenames. On `workflow_dispatch`, it uploads the complete result as a short-lived dry-run artifact instead of creating a GitHub Release. With explicit authorization for a remote dry run, run the full platform matrix with `gh workflow run release.yml --ref <branch> -f version=v0.3.1`.
+The `v*` workflow packages CLI archives for Linux, macOS and Windows only. It does not publish desktop releases or retired installers. The assembly job generates one checksum manifest that lists only published assets by their release-page filenames. On `workflow_dispatch`, it uploads the complete result as a short-lived dry-run artifact instead of creating a GitHub Release. With explicit authorization for a remote dry run, run the full platform matrix with `gh workflow run release.yml --ref <branch> -f version=v0.3.1`.
 
 The release workflow pins every third-party action to a reviewed commit SHA and records the action version in a comment. Release jobs use fixed GitHub-hosted runner labels and the same Rust version from `mise.toml` as Rust CI. Bun/Node belong to web build and deployment tooling, not the Rust archive jobs. Repository permissions default to `contents: read`; only the tag-only `publish` job has `contents: write`. Follow the pin-review procedure in [`surfaces/release.md`](surfaces/release.md) before updating these inputs.
 

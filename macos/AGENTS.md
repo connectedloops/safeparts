@@ -20,7 +20,7 @@ Retains the retired native macOS application as dormant reference under approved
 
 ## Work Guidance
 
-- See `README.md` and `docs/dev/surfaces/macos.md` for reference status. CLI/TUI support on macOS continues.
+- See `README.md` and `docs/dev/surfaces/macos.md` for reference status. CLI support on macOS continues.
 
 ## Verification
 

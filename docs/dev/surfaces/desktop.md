@@ -6,4 +6,4 @@ Retain the source, generated reference files, and user-owned local files. For th
 
 Owning contracts: [`desktop/AGENTS.md`](../../../desktop/AGENTS.md), [`src/AGENTS.md`](../../../desktop/src/AGENTS.md), and [`src-tauri/AGENTS.md`](../../../desktop/src-tauri/AGENTS.md).
 
-Existing users should keep their recovery shares and passphrase and use supported tools. See [recovery guidance](../../../README.md#existing-desktop-users). CLI/TUI archives remain available for Linux, macOS, and Windows.
+Existing users should keep their recovery shares and passphrase and use supported tools. See [recovery guidance](../../../README.md#existing-desktop-users). CLI archives remain available for Linux, macOS, and Windows.
