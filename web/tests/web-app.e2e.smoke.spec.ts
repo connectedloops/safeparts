@@ -244,15 +244,14 @@ test.describe('Web App E2E Smoke @smoke', () => {
     }
   })
 
-  test('refuses invalid UTF-8 without changing the clipboard', async ({ page, context }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-    await page.evaluate(() => navigator.clipboard.writeText('clipboard-sentinel'))
+  test('refuses invalid UTF-8 without changing the clipboard', async ({ page }) => {
+    await instrumentClipboard(page)
     const shares = await splitSyntheticBytes([0xff, 0xfe, 0x41])
 
     await recoverShares(page, shares, 'base64url')
 
-    await expect(page.locator('#combine-panel .alert-error')).toContainText(
-      'This recovered Secret is not valid UTF-8 text. Use the CLI or TUI with file output to recover the exact bytes.',
+    await expect(page.getByRole('alert')).toContainText(
+      'Not UTF-8 text. Use CLI or TUI file output to recover the exact bytes.',
     )
     await expect(page.getByRole('heading', { name: /recovered secret/i })).toHaveCount(0)
     await expect(
@@ -260,9 +259,7 @@ test.describe('Web App E2E Smoke @smoke', () => {
         .locator('#combine-panel')
         .getByRole('button', { name: /^Copy recovered Secret$/ }),
     ).toHaveCount(0)
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(
-      'clipboard-sentinel',
-    )
+    expect(await clipboardWrites(page)).toEqual([])
   })
 
   test('localizes invalid UTF-8 guidance in Arabic', async ({ page }) => {
@@ -271,8 +268,8 @@ test.describe('Web App E2E Smoke @smoke', () => {
 
     await recoverShares(page, shares, 'base64url')
 
-    await expect(page.locator('#combine-panel .alert-error')).toContainText(
-      'السر المستعاد ليس نصًا صالحًا بترميز UTF-8. استخدم CLI أو TUI مع ملف إخراج لاستعادة البايتات بدقة.',
+    await expect(page.getByRole('alert')).toContainText(
+      'السر ليس نصًا بترميز UTF-8. استخدم CLI أو TUI لاستعادة البايتات بدقة في ملف.',
     )
     await expect(page.getByRole('heading', { name: /السر المستعاد/i })).toHaveCount(0)
   })
@@ -286,7 +283,7 @@ test.describe('Web App E2E Smoke @smoke', () => {
     await shareFields.nth(1).fill('')
 
     await page.getByRole('button', { name: /^(combine|استعادة)$/i }).click()
-    await expect(page.locator('#combine-panel .alert-error')).toContainText(/add 1 more share to recover this secret/i)
+    await expect(page.getByRole('alert')).toHaveText('Add 1 more share.')
     await expect(page.locator('#combine-panel textarea[aria-invalid="true"]')).toHaveCount(1)
   })
 
@@ -298,7 +295,7 @@ test.describe('Web App E2E Smoke @smoke', () => {
     const placeholder = page.locator('#combine-panel [aria-hidden="true"]').filter({ hasText: 'الصق الحصة هنا…' }).first()
 
     await expect(placeholder).toBeVisible()
-    await expect(placeholder).toHaveAttribute('dir', 'rtl')
+    await expect(placeholder).toHaveCSS('direction', 'rtl')
     await expect(shareField).toHaveAttribute('dir', 'ltr')
 
     const padding = await shareField.evaluate((node) => {
@@ -309,7 +306,7 @@ test.describe('Web App E2E Smoke @smoke', () => {
       }
     })
 
-    expect(padding).toEqual({ left: '12px', right: '48px' })
+    expect(padding).toEqual({ left: '48px', right: '12px' })
   })
 
   test('passphrase fields are masked and reveal controls are keyboard operable', async ({ page }) => {
@@ -343,9 +340,11 @@ test.describe('Web App E2E Smoke @smoke', () => {
 
     await expect(page.getByLabel('Confirm passphrase')).toBeVisible()
     await expect(splitButton).toBeDisabled()
-    await expect(page.getByText('Passphrases must match exactly.')).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveCount(0)
 
     await page.getByLabel('Confirm passphrase').fill('Case-sensitive-passphrase')
+    await page.getByLabel('Confirm passphrase').blur()
+    await expect(page.getByRole('alert')).toHaveText('Doesn’t match.')
     await expect(splitButton).toBeDisabled()
 
     await page.getByLabel('Confirm passphrase').fill('case-sensitive-passphrase')
@@ -492,7 +491,7 @@ test.describe('Web App E2E Smoke @smoke', () => {
     await page.getByLabel('Passphrase (optional)').fill('wrong-passphrase')
 
     await page.getByRole('button', { name: /^(combine|استعادة)$/i }).click()
-    await expect(page.locator('#combine-panel .alert-error')).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveText('Check the passphrase and shares.')
   })
 
   test('Split renders the custody rule in English and Arabic', async ({ page }) => {
@@ -549,7 +548,7 @@ test.describe('Web App E2E Smoke @smoke', () => {
       .locator('#split-panel')
       .getByRole('button', { name: 'Copy Recovery share 1' })
       .click()
-    await expect(errorRegion).toContainText('Could not copy to the clipboard.')
+    await expect(errorRegion).toContainText('Copy failed. Copy manually.')
     await expect(errorRegion).not.toContainText('synthetic-clipboard-failure-secret')
     await expect(errorRegion).toBeEmpty({ timeout: 2_000 })
 
@@ -561,7 +560,7 @@ test.describe('Web App E2E Smoke @smoke', () => {
     await expect(page.getByRole('heading', { name: /recovered secret|السر المستعاد/i })).toBeVisible()
 
     await page.keyboard.press(`${mod}+Shift+C`)
-    await expect(errorRegion).toContainText('Could not copy to the clipboard.')
+    await expect(errorRegion).toContainText('Copy failed. Copy manually.')
     await expect(errorRegion).not.toContainText('synthetic-clipboard-failure-secret')
   })
 
@@ -574,8 +573,12 @@ test.describe('Web App E2E Smoke @smoke', () => {
     await expect(page.getByRole('button', { name: 'إظهار عبارة المرور' })).toBeVisible()
 
     await splitPassphrase.fill('عبارة-اختبار')
-    await expect(page.getByRole('textbox', { name: 'تأكيد عبارة المرور', exact: true })).toBeVisible()
-    await expect(page.getByText('يجب أن تتطابق عبارتا المرور تماماً.')).toBeVisible()
+    const confirmation = page.getByLabel('تأكيد عبارة المرور', { exact: true })
+    await expect(confirmation).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await confirmation.fill('مختلفة')
+    await confirmation.blur()
+    await expect(page.getByRole('alert')).toHaveText('غير متطابقة.')
 
     await page.getByRole('tab', { name: 'استعادة' }).click()
     await expect(page.getByLabel('عبارة مرور (اختياري)')).toHaveAttribute('type', 'password')

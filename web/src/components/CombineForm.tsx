@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAnnouncement } from "../context/LiveRegionContext";
 import type { Lang, Strings } from "../i18n";
-import { recoveryFeedback } from "../lib/recovery-error";
+import { recoveryFeedback, type RecoveryFeedback } from "../lib/recovery-error";
 import { ensureWasm, recoveredSecretText } from "../wasm";
 
 import { ClearButton } from "./ClearButton";
@@ -65,10 +65,9 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
     createShareBox(),
   ]);
   const [manualPasteId, setManualPasteId] = useState<string | null>(null);
-  const [invalidShareBoxIds, setInvalidShareBoxIds] = useState<string[]>([]);
   const [shareBoxFlashIds, setShareBoxFlashIds] = useState<string[]>([]);
   const [secret, setSecret] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<RecoveryFeedback | null>(null);
   const [busy, setBusy] = useState(false);
 
   const [encodingFlash, setEncodingFlash] = useState(false);
@@ -216,10 +215,6 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
     setShareBoxes((prev) =>
       prev.map((b) => (b.id === id ? { ...b, value } : b)),
     );
-
-    if (invalidShareBoxIds.includes(id) && value.trim().length > 0) {
-      setInvalidShareBoxIds((prev) => prev.filter((v) => v !== id));
-    }
   }
 
   function addShareBox() {
@@ -231,7 +226,6 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
     if (shareBoxes.length <= 2) return;
     invalidateRecoveryResult();
     setShareBoxes((prev) => prev.filter((b) => b.id !== id));
-    setInvalidShareBoxIds((prev) => prev.filter((v) => v !== id));
   }
 
   function updatePassphrase(value: string) {
@@ -246,7 +240,6 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
     setBusy(true);
     setError(null);
     setSecret("");
-    setInvalidShareBoxIds([]);
 
     try {
       const wasm = await ensureWasm();
@@ -267,9 +260,8 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
       if (recoveryVersion !== recoveryInputVersionRef.current) return;
 
       const recoveredText = recoveredSecretText(out);
-      setInvalidShareBoxIds([]);
       if (recoveredText === null) {
-        setError(strings.errorRecoveredSecretNotText);
+        setError({ key: "errorRecoveredSecretNotText" });
         return;
       }
 
@@ -278,14 +270,7 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
     } catch (e) {
       if (recoveryVersion !== recoveryInputVersionRef.current) return;
 
-      const { message, missing } = recoveryFeedback(e, strings);
-      setError(message);
-      if (missing !== undefined) {
-        const emptyBoxIds = shareBoxes
-          .filter((b) => parseSharesFromBox(b.value).length === 0)
-          .map((b) => b.id);
-        setInvalidShareBoxIds(emptyBoxIds.slice(0, missing));
-      }
+      setError(recoveryFeedback(e));
     } finally {
       if (recoveryVersion === recoveryInputVersionRef.current) {
         setBusy(false);
@@ -294,6 +279,9 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
   }
 
   const canCombine = shares.length > 0;
+  const passphraseRequired = error?.key === "errorPassphraseRequired";
+  const missing = error?.missing;
+  const missingBoxes = missing ? shareBoxes.filter((box) => !box.value.trim()).slice(0, missing) : [];
   const hasLineBreaks = /[\r\n]/.test(passphrase);
 
   return (
@@ -315,8 +303,8 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
         <div>
           <div className="grid grid-cols-1 gap-4">
             {shareBoxes.map((box, i) => {
-              const isInvalid = invalidShareBoxIds.includes(box.id);
-              const isFlashing = shareBoxFlashIds.includes(box.id);
+              const isInvalid = missingBoxes.includes(box);
+              const isFlashing = !isInvalid && shareBoxFlashIds.includes(box.id);
 
               return (
                 <div key={box.id}>
@@ -359,9 +347,7 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
                       rows={2}
                       className={`input ${lang === "ar" ? "pl-12" : "pr-12"} ${isFlashing ? "flash" : ""}`}
                       aria-labelledby={`share-${box.id}-label`}
-                      aria-describedby={
-                        isInvalid ? `share-${box.id}-error` : undefined
-                      }
+                      aria-describedby={isInvalid ? "missing-shares" : undefined}
                       aria-invalid={isInvalid}
                     />
                     {box.value.length === 0 ? (
@@ -396,22 +382,25 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
                   {manualPasteId === box.id && (
                     <p className="mt-1 field-hint" role="status">{strings.manualPasteShare}</p>
                   )}
-                  {isInvalid && (
-                    <p className="mt-1 field-error" id={`share-${box.id}-error`} role="alert">
-                      {strings.shareRequired}
-                    </p>
-                  )}
                 </div>
               );
             })}
           </div>
-          <button
-            type="button"
-            className="btn-secondary mt-3 w-full sm:w-auto"
-            onClick={addShareBox}
-          >
-            {strings.addShare}
-          </button>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <button
+              type="button"
+              className="btn-secondary w-full sm:w-auto"
+              aria-describedby={missing ? "missing-shares" : undefined}
+              onClick={addShareBox}
+            >
+              {strings.addShare}
+            </button>
+            {missing && (
+              <p className="field-error" id="missing-shares" role="alert">
+                {strings[error.key].replace("{missing}", String(missing))}
+              </p>
+            )}
+          </div>
         </div>
 
         <div className="block text-start">
@@ -420,7 +409,7 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
             id="recover-passphrase-label"
             htmlFor="recover-passphrase"
           >
-            {strings.passphraseLabel}
+            {passphraseRequired ? strings.requiredPassphraseLabel : strings.passphraseLabel}
           </label>
           <PassphraseInput
             id="recover-passphrase"
@@ -431,12 +420,18 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
             onChange={updatePassphrase}
             autoComplete="current-password"
             labelledBy="recover-passphrase-label"
-            describedBy={hasLineBreaks ? "recover-passphrase-breaks" : undefined}
+            invalid={passphraseRequired}
+            describedBy={passphraseRequired ? "recover-passphrase-error" : hasLineBreaks ? "recover-passphrase-breaks" : undefined}
             showLabel={strings.showPassphrase}
             hideLabel={strings.hidePassphrase}
             pasteLabel={strings.pastePassphrase}
             clearLabel={strings.clearPassphrase}
           />
+          {passphraseRequired && (
+            <p className="field-error mt-1" id="recover-passphrase-error" role="alert">
+              {strings.errorPassphraseRequired}
+            </p>
+          )}
           {hasLineBreaks ? (
             <p className="field-hint mt-1" id="recover-passphrase-breaks" role="status">
               {strings.passphraseLineBreakNotice}
@@ -455,11 +450,11 @@ export function CombineForm({ lang, strings }: CombineFormProps) {
           {busy ? strings.working : strings.combineCta}
         </button>
 
-        {error ? (
-          <div className="alert-error" role="alert" aria-live="assertive">
-            {error}
-          </div>
-        ) : null}
+        {error && !missing && !passphraseRequired && (
+          <p className="field-error sm:justify-self-end" role="alert">
+            {strings[error.key]}
+          </p>
+        )}
       </div>
 
       {secret ? (
