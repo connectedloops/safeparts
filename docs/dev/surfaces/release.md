@@ -68,18 +68,7 @@ Treat a Rust compiler update as one coordinated change:
 
 ## Useful checks
 
-```bash
-mise run workflow:check
-cargo test --all-features
-cargo build --release -p safeparts
-python3 scripts/release/package.py --version 0.3.1
-
-# Full remote dry run; this assembles artifacts but does not publish a release.
-gh workflow run release.yml --ref <branch> -f version=v0.3.1
-gh run watch
-```
-
-Check archive layout and filenames, then verify `SHA256SUMS.txt` lists exactly the published assets. The remote dry run requires explicit authorization; local documentation checks do not require GitHub writes.
+Run `mise run workflow:check`, then [build and package the CLI locally](../../../scripts/release/README.md#cli-archives). Check the archive layout and filenames. With explicit authorization, run the [multi-platform dry run](../../../scripts/release/README.md#release-workflow-controls) and verify that `SHA256SUMS.txt` lists exactly the four release archives.
 
 ## When release behavior changes
 

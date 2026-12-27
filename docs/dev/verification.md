@@ -238,16 +238,7 @@ Tauri, SwiftUI, WinUI, and the dedicated UniFFI bridge retain source and tests a
 
 ## Release packaging
 
-From the repo root:
-
-```bash
-mise run workflow:check
-cargo test --all-features
-cargo build --release -p safeparts
-python3 scripts/release/package.py --version 0.3.1
-```
-
-The `v*` workflow packages CLI archives for Linux, macOS and Windows only. It does not publish desktop releases or retired installers. The assembly job generates one checksum manifest that lists only published assets by their release-page filenames. On `workflow_dispatch`, it uploads the complete result as a short-lived dry-run artifact instead of creating a GitHub Release. With explicit authorization for a remote dry run, run the full platform matrix with `gh workflow run release.yml --ref <branch> -f version=v0.3.1`.
+Follow the [CLI archive checks](surfaces/release.md#useful-checks) for local packaging and the optional remote dry run. The `v*` workflow publishes CLI archives for Linux, macOS and Windows, not desktop releases or retired installers. Manual runs upload a short-lived artifact instead of creating a GitHub Release.
 
 The release workflow pins every third-party action to a reviewed commit SHA and records the action version in a comment. Release jobs use fixed GitHub-hosted runner labels and the same Rust version from `mise.toml` as Rust CI. Bun/Node belong to web build and deployment tooling, not the Rust archive jobs. Repository permissions default to `contents: read`; only the tag-only `publish` job has `contents: write`. Follow the pin-review procedure in [`surfaces/release.md`](surfaces/release.md) before updating these inputs.
 

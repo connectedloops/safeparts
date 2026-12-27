@@ -21,7 +21,9 @@ mise run workflow:check
 
 This checks release pins and permissions, supported workload boundaries, archive contents and checksums. Release version validation reads only the core, CLI and WASM manifests. Dormant manifests may need repair before they can be built again.
 
-To exercise the multi-platform path without publishing a GitHub Release, dispatch the workflow from the branch containing the proposed pins:
+For the next CLI release, add the [prepared note](../../.github/RELEASE_NOTES.md) to the release description alongside GitHub's generated notes.
+
+With explicit authorization, test the platform builds without publishing a GitHub Release. Use the version in the branch's release manifests in place of `v0.3.2` if it differs:
 
 ```bash
 gh workflow run release.yml --ref <branch> -f version=v0.3.2
