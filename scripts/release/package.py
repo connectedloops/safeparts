@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import os
 import platform
 import re
 import shutil
@@ -126,8 +125,7 @@ def main() -> int:
     # Local-only checksums for convenience.
     sums_path = out_dir / "SHA256SUMS.txt"
     sha = _sha256_hex(archive_path)
-    with sums_path.open("w", encoding="utf-8") as f:
-        f.write(f"{sha}  {archive_path.name}{os.linesep}")
+    sums_path.write_text(f"{sha}  {archive_path.name}\n", encoding="utf-8")
 
     print(str(archive_path))
     return 0
